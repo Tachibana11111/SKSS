@@ -71,3 +71,6 @@ Dựng bằng `python -X utf8 tools/build_setup_preview.py` từ chính các b�
 
 ## Đoàn tàu ở màn hình chính (mt_*_head.png, mt_*_mid.png, mt.js)
 Dựng bằng `python -X utf8 tools/build_menu_trains.py` từ chính các bản vẽ ở trên (rail.kychung.com, CC BY-NC-ND 4.0, chỉ dùng cá nhân) cho N700S, N700, N700S-8000 (Kamome), E5, E7, E6, E8: toa mũi và một toa giữa ở độ phân giải gốc; `mt.js` (window.MENU_TRAINS) ghi số toa, kích thước ảnh, độ rộng, cao, bước và vị trí các cửa sổ đã đo. `index.html` ghép đoàn đủ số toa (lặp toa giữa), dán 5 logo JR lên 5 cửa sổ liền nhau ở toa giữa. W7 dùng hình E7.
+
+## Logo tuyến cạnh nhãn tàu trên HUD (lineicons/*.svg)
+7 tệp SVG (tokaido, kyushu, nishi_kyushu, tohoku, hokkaido, yamagata, akita; 1,4–2,8 KB) tải về nguyên bản từ `https://www.haisenryakuzu.net/documents/jr/shinkansen/icons/` (配線略図.net, CC BY 4.0), người dùng đồng ý tải 28/11/2026. Dùng theo mác tàu trong `Sim.logosOf` (sim.js): Tokaido cho Nozomi/Hikari/Kodama/Mizuho/Sakura (San-yo dùng chung hình như trang nguồn), Kyushu cho Tsubame, Nishi-Kyushu cho Kamome, Tohoku cho Hayabusa/Hayate/Yamabiko/Nasuno và cả Joetsu/Hokuriku (trang nguồn dùng chung một hình), Hokkaido khi tàu Tohoku quá Shin-Aomori, Yamagata cho Tsubasa, Akita cho Komachi. Tàu kiểm tra không có logo.

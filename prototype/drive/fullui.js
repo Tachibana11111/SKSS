@@ -3,6 +3,7 @@
 // File này dùng các hàm/biến toàn cục của index.html (ctx, txt, panel, button, lamp, btns, doAct, W, T, SPR, FR, TP, AUD, radio, wrapText, hhmm, fmt, Tutorial...).
 const ui = { main: 'cab', focus: false, radio: true, cur: 'classic' };
 const FW = 1920, FH = 1080, TOPH = 58, DASH_Y = 676;
+const LOGOS = {}; function logoImg(k) { if (!LOGOS[k]) { const im = new Image(); im.src = 'assets/lineicons/' + k + '.svg'; LOGOS[k] = im; } return LOGOS[k]; }      // logo tuyến (HUD): tải khi cần
 const MAIN_R = [0, TOPH, FW, DASH_Y - TOPH];
 const SLOT_NAT = [1566, 74, 336, 212];                  // ô bản đồ toàn quốc bám theo tàu ta: chế độ tập trung (không có bảng điều khiển) đặt ở góc trên phải
 const SLOT_NATP = [1468, DASH_Y + 14 + 12, 432, 232];     // ô bản đồ toàn quốc trong bảng điều khiển (chỗ camera đuôi tàu cũ, đã bỏ)
@@ -115,11 +116,13 @@ function drawRadioFull(x, y, w, h) {
 function drawTopBar(blink) {
   ctx.fillStyle = '#0b1117'; ctx.fillRect(0, 0, FW, TOPH); ctx.fillStyle = '#243447'; ctx.fillRect(0, TOPH - 1, FW, 1);
   const pt = Sim.plannedTime(T), delay = W.t - pt, M = T.M;
-  txt(Sim.hudLabel(W, T) + ' · ' + T.veh.name + ' · ' + hhmm(W.trip.t0 + W.t), 16, 24, '#fff', 'bold 17px system-ui');
-  txt(_ln(W.line) + ' · ' + Sim.DIFF[W.diffKey].name + ' · ' + Sim.WEATHER[W.weatherKind] + (replaying ? _t(' · XEM LẠI') : '') + (paused ? _t(' · TẠM DỪNG') : ''), 16, 45, '#8aa0b5', '12px system-ui');
+  // logo tuyến bên trái hai dòng chữ (cao 44 px phủ cả hai dòng; đoàn ghép: hai logo; tàu kiểm tra: không có); cả hai dòng dời sang phải theo số logo
+  let lgx = 16; for (const k of Sim.logosOf(W, T)) { const im = logoImg(k); if (im.complete) { try { ctx.drawImage(im, lgx, 7, 44, 44); } catch (e) { } } lgx += 50; }
+  txt(Sim.hudLabel(W, T) + ' · ' + T.veh.name + ' · ' + hhmm(W.trip.t0 + W.t), lgx, 24, '#fff', 'bold 17px system-ui');
+  txt(_ln(W.line) + ' · ' + Sim.DIFF[W.diffKey].name + ' · ' + Sim.WEATHER[W.weatherKind] + (replaying ? _t(' · XEM LẠI') : '') + (paused ? _t(' · TẠM DỪNG') : ''), lgx, 45, '#8aa0b5', '12px system-ui');
   // thanh hành trình (mockup docs/mockups/route_strip.html, 24/11/2026): hai đầu mút cố định là ga đầu và ga cuối của chuyến (đổi khi kết thúc sớm), con trỏ tròn đứng giữa; ga dừng/thông qua và sự kiện trôi qua con trỏ theo khoảng cách thật,
   // tầm nhìn nửa thanh ±25 km. Tàu đứng ở ga đầu: đầu mút trái ngay dưới con trỏ (thanh chỉ còn nửa phải); chạy thì đầu mút lùi sang trái tới chỗ cố định. Ga cuối: đầu mút phải tiến về con trỏ khi tàu tới gần, xoá phần đường sau nó.
-  const x0 = 470, x1 = 1560, xc = (x0 + x1) / 2, ly = 49, NFS = 22, SPAN = 25000, kx = (x1 - x0) / 2 / SPAN, X = s => xc + (s - T.x) * kx, lastI = M.length - 1;
+  const x0 = 595, x1 = 1320, xc =(x0 + x1) / 2, ly = 49, NFS = 22, SPAN = 25000, kx = (x1 - x0) / 2 / SPAN, X = s => xc + (s - T.x) * kx, lastI = M.length - 1;
   const xo = Math.max(x0, X(M[0].s)), xd = Math.min(x1, X(M[lastI].s)), j = Sim.nextTarget(T);
   ctx.strokeStyle = '#3b516a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(xo, ly); ctx.lineTo(xd, ly); ctx.stroke();
   // sự kiện nhuộm màu thẳng lên đoạn đường bị ảnh hưởng (sự cố toàn chuyến vẽ trước, dưới các sự kiện theo đoạn)
