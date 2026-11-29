@@ -3,7 +3,7 @@
 // Chuỗi bố trí viết theo chiều chạy XUỐNG (km tăng), trái -> phải khi nhìn từ buồng lái; Nhật chạy bên trái nên đường xuống nằm bên trái đường lên.
 //   d/u = đường dừng chiều xuống/lên, D/U = đường thông qua chiều xuống/lên, P = sân ga.
 (function (root) {
-  const TOK = { '2-2-0': 'PduP', '2-2-1': 'PdDUuP', '2-3-1': 'PdDUuPu', '2-3-1c': 'dPdDUuP', '2-3-0': 'PduPu', '2-3-0n': 'PduPu', '2-4-1y': 'PDdPdd', '1-2-1o': 'dPD', '2-2-1y': 'PDdP', '3-3-0y': 'PddPuP', '0-2-0j': 'du', '2-2-1n': 'PdDP', '2-3-0k': 'PduPu', '2-3-0m': 'dPduP', '2-3-1d': 'dPdDP', '2-2-1k': 'PdDP', '2-3-1m': 'dPDdP', '1-2-1s': 'dPD', '2-2-1i': 'PDPd', '2-2-0a': 'dPuP', '2-2-0f': 'dPuP', '2-2-0e': 'PduP', '2-2-0y': 'PduP', '2-4-0': 'dPduPu', '2-4-0s': 'dPduPu', '2-4-1': 'dPdDUuPu', '2-4-1k': 'dPdDUuPu', '2-4-1f': 'dPdDUuPu', '1-2-1': 'DdPuU', '3-6-0': 'dPddPuuPu', '5-8-0': 'PdPddPduPuuPu', '1-2-0': 'dPu', '1-2-0t': 'dPu', '2-2-0w': 'PddP', '3-4-0': 'PdPduPu', '2-4-0t': 'dPddPu', '2-3-0a': 'PdduP', '2-3-0b': 'PduuP', '2-3-0c': 'dPduP', '1-1-0': 'dP', '2-2-1s': 'PDdP', '1-1-0m': 'Pd', '1-3-1k': 'dPDd', '2-3-1t': 'PdDPd', '2-3-1h': 'dPdDP', '2-2-1o': 'PDPd', '0-2-1s': 'dD', '0-2-1n': 'Dd', '1-2-1n': 'PDd', '1-2-1w': 'PDd' };      // 0-2-1s / 0-2-1n: tín hiệu trường Shidonai / Ochizawa (không sân ga; đường tránh phía nam / phía bắc)      // 2-3-0c: Chikugo-Funagoya (Kyushu 010_02): đường tránh nằm ở phía đường xuống, sân ga đảo giữa đường tránh và đường chính xuống [D sơ đồ]; ảnh gương của 2-3-0 (PduPu). 2-3-0a / 2-3-0b: Okutsugaru-Imabetsu / Kikonai theo hình 010_02 / 010_04 (hai đường chính cạnh hai sân ga ngoài + một đường 1435 mm mảnh sát một sân ga; chiều xuống: ga a dừng ở đường mảnh phía trên, ga b dừng ngay trên đường chính xuống) [D sơ đồ, I vai trò đường mảnh; vẫn tính là ga tránh được như mã cũ 2-2-1]. 2-4-0t: Tokyo (Tohoku/Joetsu/Hokuriku) theo sơ đồ ray HaisenNet: 3 đường nhập đường chính xuống, 1 đường nhập đường chính lên [D sơ đồ, I hướng]
+  const TOK = { '2-2-0': 'PduP', '2-2-1': 'PdDUuP', '2-3-1': 'PdDUuPu', '2-3-1c': 'dPdDUuP', '2-3-0': 'PduPu', '2-3-0n': 'PduPu', '2-4-1y': 'PDdPdd', '1-2-1o': 'dPD', '2-2-1y': 'PDdP', '3-3-0y': 'PddPuP', '0-2-0j': 'du', '2-2-1n': 'PdDP', '2-3-0k': 'PduPu', '2-3-0m': 'dPduP', '2-3-1d': 'dPdDP', '2-2-1k': 'PdDP', '3-4-1o': 'dPDdPuUPu', '2-3-1m': 'dPDdP', '1-2-1s': 'dPD', '2-2-1i': 'PDPd', '2-2-0a': 'dPuP', '2-2-0f': 'dPuP', '2-2-0e': 'PduP', '2-2-0y': 'PduP', '2-4-0': 'dPduPu', '2-4-0s': 'dPduPu', '2-4-1': 'dPdDUuPu', '2-4-1k': 'dPdDUuPu', '2-4-1f': 'dPdDUuPu', '1-2-1': 'DdPuU', '3-6-0': 'dPddPuuPu', '5-8-0': 'PdPddPduPuuPu', '1-2-0': 'dPu', '1-2-0t': 'dPu', '2-2-0w': 'PddP', '3-4-0': 'PdPduPu', '2-4-0t': 'dPddPu', '2-3-0a': 'PdduP', '2-3-0b': 'PduuP', '2-3-0c': 'dPduP', '1-1-0': 'dP', '2-2-1s': 'PDdP', '1-1-0m': 'Pd', '1-3-1k': 'dPDd', '2-3-1t': 'PdDPd', '2-3-1h': 'dPdDP', '2-2-1o': 'PDPd', '0-2-1s': 'dD', '0-2-1n': 'Dd', '1-2-1n': 'PDd', '1-2-1w': 'PDd' };      // 0-2-1s / 0-2-1n: tín hiệu trường Shidonai / Ochizawa (không sân ga; đường tránh phía nam / phía bắc)      // 2-3-0c: Chikugo-Funagoya (Kyushu 010_02): đường tránh nằm ở phía đường xuống, sân ga đảo giữa đường tránh và đường chính xuống [D sơ đồ]; ảnh gương của 2-3-0 (PduPu). 2-3-0a / 2-3-0b: Okutsugaru-Imabetsu / Kikonai theo hình 010_02 / 010_04 (hai đường chính cạnh hai sân ga ngoài + một đường 1435 mm mảnh sát một sân ga; chiều xuống: ga a dừng ở đường mảnh phía trên, ga b dừng ngay trên đường chính xuống) [D sơ đồ, I vai trò đường mảnh; vẫn tính là ga tránh được như mã cũ 2-2-1]. 2-4-0t: Tokyo (Tohoku/Joetsu/Hokuriku) theo sơ đồ ray HaisenNet: 3 đường nhập đường chính xuống, 1 đường nhập đường chính lên [D sơ đồ, I hướng]
   // Ga trên đường ĐƠN có đường chính (thông qua D) + đường nhánh/đường tránh (d), tuyến Tazawako (sơ đồ 配線略図.net tazawako/010_01–010_04): tàu chạy suốt bám đường chính ở CẢ HAI chiều, tàu phải dừng/chờ rẽ vào đường nhánh. Chiều lên chỉ đảo trái-phải (không đổi d↔u/D↔U).
   // Không có đường ngược chiều thật (đường ảo trùng đường chính, như ga một đường). Mỗi đường nhánh có ĐÚNG MỘT ghi mỗi đầu (không chữ X); bảng HIER theo chuỗi token CHIỀU XUỐNG: [chỉ số đường, đường mẹ, in0, len tách, out0, len nhập] đổi từ tọa độ sơ đồ (1 đv ≈ 8,15 m; z = 20 + (x_đầu_tây_sân_ga − x)·8,15).
   const MAINUP = new Set(['2-4-1y', '1-2-1o', '2-2-1y', '2-2-1n', '2-3-1d', '2-2-1k', '2-3-1m', '1-2-1s', '2-2-1i', '2-2-1s', '1-3-1k', '2-3-1t', '2-3-1h', '2-2-1o', '0-2-1s', '0-2-1n', '1-2-1n', '1-2-1w']);
@@ -48,6 +48,15 @@
   const FUK = '2-4-1f', FUK_T = [[2, 3, 700, 80, 224, 81], [0, 2, 620, 164, TKS_EXT, 50], [5, 4, 700, 80, 224, 81], [7, 5, 620, 164, TKS_EXT, 50]], FUK_LINK = { z0: 60, len: 164 };      // ghi nối đường rìa → đường nhánh (khung chiều xuống) ở z 60..224 m sau vạch; độ dài theo quy tắc ghi thật của game (1 m ngang ≈ 13 m dọc: rìa cách nhánh 10,7 m)
   const TKS_SHIFT = 400;                               // quay 180° (chiều lên): z' = -400 - z, vì sân ga chiếm -420..+20 ở cả hai chiều
   const physIdx = (j, n, dir, rev) => ((dir === 'up') !== !!rev) ? n - 1 - j : j;
+  // ---- Omiya (Tohoku; hình tohoku/010_02 + joetsu/010_01, docs/data/haisen/omiya_plan.html, 29/11/2026): sáu đường T1–T6, ba sân ga đảo; hai đường chính là T2 (xuống) và T5 (lên), T3/T4 là đường nối giữa hai đường chính,
+  // T1 (bắc) và T6 (nam) kéo dài sang đông thành đường Joetsu/Hokuriku (như hai đường rìa Fukushima): khoảng cách tới đường chính khép từ 10,7 m về 4,3 m (L1) và từ 30 m về 8,6 m (L4) trên z = 79…476 m; cụm chữ X và ghi chéo đơn ở z = 489…879 m [số đo mockup, trục mockup x = z + 321].
+  // Mỗi đường: [chỉ số vật lý, in0, len tách, vị trí ngang tiệm cận phía VÀO, out0, len nhập, vị trí ngang tiệm cận phía RA, rìa?] theo khung CHIỀU CHẠY (z so với vạch dừng; x so với đường chính của ta); khác ga thường: hai đầu đường có thể về HAI vị trí khác nhau (plainO).
+  const OMI = '3-4-1o', OMI_LINK = { z0: 759, len: 120 };
+  const OMI_ROWS = {
+    down: [[0, 971, 350, 0, 79, 397, 4.3, 1], [3, 977, 315, -19.3, 79, 90, 0, 0], [5, 621, 120, -19.3, 79, 90, -19.3, 0], [8, 807, 225, -19.3, 79, 397, -8.6, 1]],
+    up: [[8, 876, 397, 4.3, 182, 225, 0, 1], [5, 569, 90, 0, 101, 120, 0, 0], [3, 569, 90, -19.3, 262, 315, 0, 0], [0, 876, 397, -8.6, 221, 350, -19.3, 1]] };
+  // [a, b, z0, len] theo khung chiều xuống: đi từ đường a sang đường b theo chiều tiến z (chỉ số vật lý): W6 (T2→T3), XA (T1↔T2), XB (T5↔T6), XC (T2↔T5), SA (T2→T1), SB (T5→T6)
+  const OMI_LK = [[2, 3, -621, 160], [2, 0, 489, 120], [0, 2, 489, 120], [6, 8, 489, 120], [8, 6, 489, 120], [2, 6, 624, 120], [6, 2, 624, 120], [2, 0, 759, 120], [6, 8, 759, 120]];
   function tksTracks(tracks, n, dir, rev, X) {
     const byP = p => tracks.find(t => physIdx(t.i, n, dir, rev) === p);
     for (const [p, par, in0, len1, out0, len2] of TKS_T) { const t = byP(p), tp = byP(par); if (!t) continue;
@@ -74,6 +83,19 @@
   function fukLinks(tracks, n, dir, rev) {
     const byP = p => tracks.find(t => physIdx(t.i, n, dir, rev) === p), out = [];
     for (const [p, par] of [[0, 2], [7, 5]]) { const t = byP(p), tp = byP(par); if (t && tp) out.push({ z0: t.fkr.z0, len: t.fkr.len, a: dir === 'up' ? tp : t, b: dir === 'up' ? t : tp, det: true }); }      // chỉ đường rìa thuộc chiều ta (rìa bắc chiều xuống, rìa nam chiều lên) mới có ghi nối vẽ trong khung này; đường rìa ngược chiều vẽ ở khung kia
+    return out;
+  }
+  function omiTracks(tracks, n, dir, rev) {
+    const byP = p => tracks.find(t => !t.virt && physIdx(t.i, n, dir, rev) === p);
+    for (const [p, in0, len1, pIn, out0, len2, pOut, fr] of OMI_ROWS[dir === 'up' ? 'up' : 'down']) { const t = byP(p); if (!t) continue;
+      t.in0 = in0; t.len = len1; t.out0 = out0; t.len2 = len2; t.plain = pIn; if (pOut !== pIn) t.plainO = pOut; t.omi = p; if (fr) t.omr = dir === 'up' ? 'in' : 'out'; }      // omr: đường rìa có đuôi kéo dài tới ngã rẽ: 'out' (chiều xuống: đuôi ở phía ra), 'in' (chiều lên: đuôi ở phía vào)
+    for (const t of tracks) t.phys = physIdx(t.i, n, dir, rev);
+    if (dir !== 'up') { const t3 = byP(3); if (t3) t3.camIn = { z0: -621, len: 160 }; }      // camera chiều xuống: tới T3 từ đường chính xuống T2 qua ghi nối W6 (T2 → T3, z −621…−461 m), không phải từ T5 như hình ray T3
+    for (const [p, par] of dir === 'up' ? [[8, 6], [0, 2]] : [[0, 2], [8, 6]]) { const t = byP(p), tp = byP(par); if (t && tp) t.fkr = { par: tp, z0: dir === 'up' ? -TKS_SHIFT - OMI_LINK.z0 - OMI_LINK.len : OMI_LINK.z0, len: OMI_LINK.len, pre: dir === 'up' }; }
+  }
+  function omiLinks(tracks, n, dir, rev) {
+    const byP = p => tracks.find(t => !t.virt && physIdx(t.i, n, dir, rev) === p), out = [];
+    for (const [a, b, z0, len] of OMI_LK) { const ta = byP(a), tb = byP(b); if (!ta || !tb) continue; out.push(dir === 'up' ? { z0: -TKS_SHIFT - z0 - len, len, a: tb, b: ta } : { z0, len, a: ta, b: tb }); }
     return out;
   }
   function tksLinks(tracks, n, dir, rev) {
@@ -137,6 +159,7 @@
     if (HIER[code]) hierTracks(tracks, n, dir, rev, HIER[code]);
     if (code === TKS) tksTracks(tracks, n, dir, rev, X);
     if (code === FUK) fukTracks(tracks, n, dir, rev);
+    if (code === OMI) omiTracks(tracks, n, dir, rev);
     let detour = null;      // Sendai chiều xuống: đường ngoài phía bắc (vật lý 0) kéo dài thành đường chính tạm thời; đường chính (own, main) rẽ vào nó
     const dc = DETC[code];
     if (dc && dir === dc.own) { const DP = dc.p, oi = dc.out < 0 ? n - 1 : dc.out, tN = tracks.find(t => physIdx(t.i, n, dir, rev) === oi), mT = tracks.find(t => t.main && t.own); if (tN && mT) { tN.out0 = DP.z0 + DP.len + DP.hold; tN.len2 = DP.ret; if (dc.loop) { tN.in0 = -DP.z0; tN.len = DP.len; } /* loop: đường ngoài chính là đường chính uốn ra, không có sẵn từ xa */ tN.det = true; detour = { t: tN, main: mT, z0: DP.z0, len: DP.len, zEnd: tN.out0 + tN.len2 }; if (dc.loop) tracks.push(loopTrack(mT, tN.x, z => ease(ramp(DP.z0, DP.z0 + DP.len, z)) * (1 - ease(ramp(tN.out0, tN.out0 + tN.len2, z))), true)); } }      // loop: đường chính cũ ở lại làm đường vòng (đường phụ cố định)
@@ -145,7 +168,7 @@
     // đường dừng của ta: đường chiều ta (d) có sân ga kề bên
     const stops = tracks.filter(t => t.own && !t.thr && plats.some(p => Math.abs(Math.min(Math.abs(p.xa - t.x), Math.abs(p.xb - t.x)) - EDGE) < 0.01));
     if (!stops.length) { const nt = tracks.filter(t => t.own && !t.thr); (nt.length ? nt : tracks.filter(t => t.own)).forEach(t => stops.push(t)); }      // không sân ga (tín hiệu trường): đường dừng là đường tránh, không phải đường chính
-    const ours = pick === -1 ? (stops.find(t => !t.main) || stops[0]) : pick && typeof pick === 'object' ? (tracks.find(t => t.i === pick.i) || stops[0]) : stops[Math.abs(pick | 0) % stops.length];       // pick là đối tượng {i}: ép chọn đúng đường theo chỉ số trong chuỗi bố trí (camera sau)
+    const ours = pick === -1 ? (stops.find(t => !t.main) || stops[0]) : pick === -2 ? (stops.find(t => !t.main && !t.fkr) || stops[0]) : pick && typeof pick === 'object' ? (tracks.find(t => t.i === pick.i) || stops[0]) : stops[Math.abs(pick | 0) % stops.length];       // pick là đối tượng {i}: ép chọn đúng đường theo chỉ số trong chuỗi bố trí (camera sau)
     // sân ga kề đường dừng của ta
     const plat = plats.find(p => Math.abs(Math.min(Math.abs(p.xa - ours.x), Math.abs(p.xb - ours.x)) - EDGE) < 0.01) || null;
     const platSign = plat ? ((plat.xa + plat.xb) / 2 > ours.x ? 1 : -1) : 1;
@@ -154,20 +177,20 @@
     let oppDet = null;
     if (dc && dir !== dc.own) { const DP = dc.p, oi = dc.out < 0 ? n - 1 : dc.out, dn = station(code, dc.own, 0, false), nOwn = tokens(code, dc.own).length, tD = dn.tracks.find(t => physIdx(t.i, nOwn, dc.own, false) === oi), tU = tracks.find(t => physIdx(t.i, n, dir, rev) === oi), oM = tracks.find(t => t.i === opp);
       if (tD && tU && oM) { tU.in0 = TKS_SHIFT + tD.out0 + tD.len2; tU.len = tD.len2; tU.det = true; if (dc.loop) { tU.out0 = -TKS_SHIFT - DP.z0 - DP.len; tU.len2 = DP.len; } oppDet = { t: tU, main: oM, link: { z0: -TKS_SHIFT - DP.z0 - DP.len, len: DP.len }, zA: -TKS_SHIFT - (DP.z0 + DP.len + DP.hold + DP.ret), zB: -TKS_SHIFT - DP.z0, loop: !!dc.loop }; if (dc.loop) { const lt = loopTrack(oM, tU.x, z => ease(ramp(-tU.in0, -tU.in0 + tU.len, z)) * (1 - ease(ramp(oppDet.link.z0, oppDet.link.z0 + oppDet.link.len, z))), false); tracks.push(lt); oppDet.k = lt.lk; } } }
-    const links = code === TKS ? tksLinks(tracks, n, dir, rev) : code === FUK ? fukLinks(tracks, n, dir, rev) : dc && dc.loop ? [] : detour ? [{ z0: detour.z0, len: detour.len, a: detour.main, b: detour.t, det: true }] : oppDet ? [{ z0: oppDet.link.z0, len: oppDet.link.len, a: oppDet.t, b: oppDet.main, det: true }] : [];
+    const links = code === TKS ? tksLinks(tracks, n, dir, rev) : code === FUK ? fukLinks(tracks, n, dir, rev) : code === OMI ? omiLinks(tracks, n, dir, rev) : dc && dc.loop ? [] : detour ? [{ z0: detour.z0, len: detour.len, a: detour.main, b: detour.t, det: true }] : oppDet ? [{ z0: oppDet.link.z0, len: oppDet.link.len, a: oppDet.t, b: oppDet.main, det: true }] : [];
     return { code, dir, pb: code === '1-2-0t' ? 240 : 420, pf: 20, tracks, links, detour, oppDet, plats, stops, platTracks, ref, opp: X(opp), oppT, ours, plat, platSign, extent: [Math.min(...tracks.map(t => t.x), ...plats.map(p => p.xa)), Math.max(...tracks.map(t => t.x), ...plats.map(p => p.xb))] };
   }
   // trọng số "đã chia ra các đường của ga" tại vị trí s (m): 0 ở xa, 1 trong phạm vi sân ga; sM = vị trí vạch dừng
   // mức "đã toả hết" của cả ga (theo đường ngoài cùng): dùng cho bề rộng hành lang; từng đường có trackW riêng (ghi riêng)
   // vùng ghi của ga trên đường ĐƠN (đường ngược chiều tách khỏi / nhập vào đường của ta): [đầu, cuối vùng tây, đầu, cuối vùng đông] so với vạch dừng, khung chiều xuống; mã không có trong bảng dùng 760/430/40/380 (đối xứng cho cả hai chiều). Khung chiều lên là ảnh gương z' = -400 - z
-  const SPR = { '3-3-0y': [-784, -620, 220, 384], '0-2-0j': [-760, -430, 225, 306], '2-2-0y': [-581, -500, 40, 380], '2-3-0m': [-760, -430, 290, 371], '2-2-0a': [-620, -539, 40, 380], '2-2-0f': [-760, -430, 141, 222], '2-2-0e': [-909, -828, 40, 380] };
+  const SPR = { '3-3-0y': [-784, -620, 220, 384], '0-2-0j': [-760, -430, 225, 306], '2-2-0y': [-581, -500, 40, 380], '2-3-0m': [-760, -430, 290, 371], '2-2-0a': [-620, -539, 40, 380], '2-2-0f': [-760, -430, 141, 222], '2-2-0e': [-909, -828, 40, 380], '3-4-1o': [-1159, -1001, 184, 476] };
   const spread = (s, sM, code, dir) => { let z = SPR[code] || [-760, -430, 40, 380]; if (dir === 'up' && SPR[code]) z = [-400 - z[3], -400 - z[2], -400 - z[1], -400 - z[0]]; return smooth(sM + z[0], sM + z[1], s) * (1 - smooth(sM + z[2], sM + z[3], s)); };
   // ghi thật: dịch ngang tuyến tính (góc không đổi ~1:12), tách khỏi / nhập vào đường kia tại một điểm rõ ràng (hình chữ Y), không toả mượt mơ hồ
   const ramp = (a, b, x) => clamp((x - a) / (b - a), 0, 1);
   // vị trí ngang (X mô hình) đường ĐI của tàu ta tại vị trí s so với vạch dừng sM. Đường d: như cũ (x·trackW). Đường u (ga cuối: tàu xuất phát/đến ở nhóm đường nối vào đường chính ngược chiều):
   // đường ga nhập vào đường chính ngược chiều, rồi qua ghi chữ X (dài 150 m, ở xa vạch XA trước / XB sau vạch) để sang đường chính của ta. w = trackW của đường, sp = spread của ga; xa/xb theo hướng nhìn (camera sau đổi chỗ)
   const laneOf = (t, s, sM, w, sp, xa, xb) => {
-    const xt = t.main ? t.plain + (t.x - t.plain) * sp : t.plain + (t.x - t.plain) * w; if (t.own) return xt;
+    const xt = t.main ? t.plain + (t.x - t.plain) * sp : t.camIn ? trackX(t, s, sM) * smooth(sM + t.camIn.z0, sM + t.camIn.z0 + t.camIn.len, s) : t.plainO !== undefined && !t.omr ? trackX(t, s, sM) : t.plain + (t.x - t.plain) * w; if (t.own) return xt;
     const dz = sM - s, sm = u => smooth(0, 1, u), cin = sm((xa - dz) / 150), cout = sm((-dz - xb) / 150);
     return xt * cin * (1 - cout);
   };
@@ -182,11 +205,13 @@
   // đường vòng cố định (Niwasaka): tách khỏi đường chính ĐANG UỐN ở gần đầu đoạn uốn rồi về vị trí thẳng, trước khi nhập lại đường chính cũng làm ngược lại; a0..a1 = đoạn đường chính uốn ra, b0..b1 = đoạn uốn về (z so với vạch dừng); vị trí = thẳng + (ngoài − thẳng) · f · k, f = độ uốn của đường chính, k = phần còn lại của độ uốn
   const loopTrack = (base, outerX, f, up) => { const kd = z => Math.max(0, Math.min(1, 1 - ease(ramp(-640, -530, z)) + ease(ramp(210, 340, z)))), mp = z => up ? -TKS_SHIFT - z : z, k = z => kd(mp(z)), z0 = up ? -TKS_SHIFT - 340 : -640, z1 = up ? -TKS_SHIFT + 640 : 340;      // hình dạng cố định theo KHUNG CHIỀU XUỐNG (tách khỏi đường chính ở -640 m, thẳng từ -530 tới 210, nhập lại 340 m); chiều lên lấy ảnh gương z' = -400 - z
     return Object.assign({}, base, { i: 90, main: false, loop: true, plain: outerX, in0: -z0, len: 1, out0: z1 - 1, len2: 1, lk: k, lw: z => 1 - f(z) * k(z) }); };
-  const trackW = (t, s, sM) => t.lw ? t.lw(s - sM) : t.in0 === undefined ? 1 : ease(ramp(sM - t.in0, sM - t.in0 + t.len, s)) * (1 - ease(ramp(sM + t.out0, sM + t.out0 + (t.len2 || t.len), s)));
+  // vị trí ngang của đường ga t tại s: như plain + (x - plain)·w, nhưng đường có hai vị trí tiệm cận khác nhau (plainO: Omiya) về plain ở phía vào và về plainO ở phía ra
+  const trackX = (t, s, sM) => { if (t.plainO === undefined || t.in0 === undefined || t.lw) return t.plain + (t.x - t.plain) * trackW(t, s, sM); const wi = ease(ramp(sM - t.in0, sM - t.in0 + t.len, s)), wo = ease(ramp(sM + t.out0, sM + t.out0 + (t.len2 || t.len), s)); return (1 - wi) * t.plain + wi * ((1 - wo) * t.x + wo * t.plainO); };
+  const trackW = (t, s, sM) => t.lw ? t.lw(s - sM) : t.in0 === undefined ? 1 : (t.omr === 'in' ? 1 : ease(ramp(sM - t.in0, sM - t.in0 + t.len, s))) * (t.omr === 'out' ? 1 : 1 - ease(ramp(sM + t.out0, sM + t.out0 + (t.len2 || t.len), s)));      // omr: đường rìa Omiya chỉ khép lại gần đường chính (plainO) ở phía đuôi chứ không nhập vào nó; phía kia nó tách ra / nhập lại như đường thường
   // trọng số làn của CAMERA trên đường dừng t (Fukushima): tàu đi Yamagata (follow) bám đường rìa kéo dài; tàu khác (Tohoku, Akita) rời đường rìa qua ghi nối sang đường nhánh rồi nhập lại đường chính (chiều lên: đi từ đường chính qua đường nhánh vào đường rìa)
   const laneW = (t, s, sM, follow) => {
     const w = trackW(t, s, sM), r = t.fkr; if (!r || t.x === t.plain) return w;
-    const par = r.par, lp = par.plain + (par.x - par.plain) * trackW(par, s, sM), lr = lp + (t.x - lp) * w;      // đường rìa tách từ đường nhánh: ở w = 0 nó đi theo làn của đường nhánh (chưa phải x của đường nhánh)
+    const par = r.par, lp = par.plain + (par.x - par.plain) * trackW(par, s, sM), lr = t.omr ? trackX(t, s, sM) : lp + (t.x - lp) * w;      // đường rìa tách từ đường nhánh: ở w = 0 nó đi theo làn của đường nhánh (chưa phải x của đường nhánh)
     const e = ease(ramp(sM + r.z0, sM + r.z0 + r.len, s)), R = follow ? lr : (r.pre ? lp + (lr - lp) * e : lr + (lp - lr) * e);
     return (R - t.plain) / (t.x - t.plain);      // đổi về trọng số theo công thức laneOf (plain + (x - plain)·w)
   };
@@ -251,7 +276,7 @@
   function xovers(ls, dir, rear) {
     const xo = ls && ls.xo ? ls.xo : [['b', 'd'], ['a', 'd']], out = [];
     for (const [side, kind, gap, ext] of xo) { const sd = dir === 'up' ? (side === 'b' ? 'a' : 'b') : side;      // phần tử thứ tư ext (m, chỉ khi gap null/bỏ trống = vị trí cũ 1300/720 m): lệch THÊM ra xa ga, để đặt hai ghi đơn liên tiếp một bên (Urasa: ghi gần ở vị trí cũ, ghi xa lệch ~190 m = 150 m dài ghi + 40 m cách nhau theo hình)
-      if (gap !== undefined && gap !== null) { const z = sd === 'b' ? -(PL_BACK + gap) - XLEN : PL_FRONT + gap; out.push(rear ? { z: -z - XLEN, kind, flip: true } : { z, kind, flip: false }); continue; }      // gap: khoảng cách (m) từ đầu/cuối sân ga tới ghi chéo, theo sơ đồ
+      if (gap !== undefined && gap !== null) { const z = sd === 'b' ? -(PL_BACK + gap) - XLEN : PL_FRONT + gap; out.push(rear ? { z: -z - XLEN, kind, flip: true, g: true } : { z, kind, flip: false, g: true }); continue; }      // gap: khoảng cách (m) từ đầu/cuối sân ga tới ghi chéo, theo sơ đồ
       const z = sd === 'b' ? -(XA_M + (ext || 0)) : XB_M + (ext || 0); out.push(rear ? { z: kind === 'd' ? -z : -z - XLEN, kind, flip: true } : { z, kind, flip: false }); }
     return out;
   }
@@ -280,6 +305,6 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   // số cầu bộ hành trên cao của một ga theo mã bố trí: ≥ 3 sân ga → 3 lối; 2 sân ga và ≥ 4 đường → 2 lối; 2 sân ga ít đường → 1 lối; 1 sân ga → không có (ga ngầm do nơi gọi loại thêm)
   const _bn = {}; function bridgeCountOf(code) { if (_bn[code] === undefined) { const s = station(code, 'down', 0), np = s.plats.length; _bn[code] = np < 2 ? 0 : np >= 3 ? 3 : s.tracks.filter(t => !t.thr && !t.loop).length >= 4 ? 2 : 1; } return _bn[code]; }
-  root.Layout = { MAINUP, SPR, isSolo: code => SOLOS.has(code), isSingle: code => SOLOS.has(code) || MAINUP.has(code), HIER, SOLO, OMA, OMU, omTrack, omOurs, omOther, omRelOther, omRelTrack, omU, omZ, omPk, omPkCode, omLine, TKS, TKS_EXT, FUK, laneW, SEN, DET, detourX, oppDetourX, detourSpan, linksOf, hasThrough, refugeName, geoPoints, xovers, xoLines, XLEN, bridgeCountOf, laneOf, pickOf: (st, i, W) => W && W.termPick && W.termPick[i] !== undefined ? { i: W.termPick[i] } : st && st.side ? -1 : i, lateralTableBack, bearingAt, stopCount, diverts, TOK, ADJ, EDGE, tokens, station, spread, trackW, curvatureAt, curvatureSmooth, lateralTable, elevTable, ELEV, smooth };
+  root.Layout = { OMI, trackX, rimOK: (lineId, t) => !t.omr || lineId === 'jts' || lineId === 'hok', isFk: c => c === FUK || c === OMI, MAINUP, SPR, isSolo: code => SOLOS.has(code), isSingle: code => SOLOS.has(code) || MAINUP.has(code), HIER, SOLO, OMA, OMU, omTrack, omOurs, omOther, omRelOther, omRelTrack, omU, omZ, omPk, omPkCode, omLine, TKS, TKS_EXT, FUK, laneW, SEN, DET, detourX, oppDetourX, detourSpan, linksOf, hasThrough, refugeName, geoPoints, xovers, xoLines, XLEN, bridgeCountOf, laneOf, pickOf: (st, i, W) => W && W.termPick && W.termPick[i] !== undefined ? { i: W.termPick[i] } : st && st.side ? (st.side === 2 ? -2 : -1) : i, lateralTableBack, bearingAt, stopCount, diverts, TOK, ADJ, EDGE, tokens, station, spread, trackW, curvatureAt, curvatureSmooth, lateralTable, elevTable, ELEV, smooth };
   if (typeof module !== 'undefined') module.exports = root.Layout;
 })(typeof window !== 'undefined' ? window : globalThis);

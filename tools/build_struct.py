@@ -10,7 +10,7 @@ LAY = {
     '新神戸': '2-2-0', '西明石': '2-2-1', '姫路': '2-3-1', '相生': '2-2-1', '岡山': '2-4-0', '新倉敷': '2-2-1', '福山': '2-2-1', '新尾道': '2-2-1', '三原': '2-2-1', '東広島': '2-2-1', '広島': '2-4-0', '新岩国': '2-3-1',
     '徳山': '2-2-1', '新山口': '2-2-1', '厚狭': '2-2-1', '新下関': '2-3-1', '小倉': '2-4-0', '博多': '3-6-0',
     '新鳥栖': '2-4-0', '久留米': '2-2-0', '筑後船小屋': '2-3-0c', '新大牟田': '2-2-0', '新玉名': '2-2-0', '熊本': '2-4-0', '新八代': '2-2-0', '新水俣': '2-3-0', '出水': '2-2-0', '川内': '2-2-0', '鹿児島中央': '2-4-0',
-    '東京:toh': '2-4-0t', '東京:jts': '2-4-0t', '東京:hok': '2-4-0t', '上野': '2-4-0', '大宮': '3-6-0', '小山': '2-3-1', '宇都宮': '2-2-1', '那須塩原': '2-3-1c', '新白河': '2-2-1', '郡山': '2-3-1c', '福島': '2-4-1f', '白石蔵王': '2-3-1', '仙台': '2-4-0s', '古川': '2-2-1',
+    '東京:toh': '2-4-0t', '東京:jts': '2-4-0t', '東京:hok': '2-4-0t', '上野': '2-4-0', '大宮': '3-4-1o', '小山': '2-3-1', '宇都宮': '2-2-1', '那須塩原': '2-3-1c', '新白河': '2-2-1', '郡山': '2-3-1c', '福島': '2-4-1f', '白石蔵王': '2-3-1', '仙台': '2-4-0s', '古川': '2-2-1',
     'くりこま高原': '2-2-0', '一ノ関': '2-2-1', '水沢江刺': '2-2-0', '北上': '2-3-1c', '新花巻': '2-2-0', '盛岡': '2-4-0', 'いわて沼宮内': '2-2-0', '二戸': '2-2-0', '八戸': '2-4-0', '七戸十和田': '2-2-0', '新青森': '2-4-0',
     # Hokkaido (nối dài tuyến toh): 2面2線 + 通過線 một bên ở Okutsugaru-Imabetsu và Kikonai [N, trang Wikipedia JP; gán ga theo thứ tự trong bài nên có thể lệch [?]]
     '奥津軽いまべつ': '2-3-0a', '木古内': '2-3-0b', '新函館北斗': '2-2-0',
@@ -69,7 +69,7 @@ SEED = {'tsk': (20261021, 777), 'toh': (20261022, 778), 'jts': (20261023, 779), 
 # đoạn dùng chung đường với tuyến khác: sao chép kết cấu/đường cong của tuyến cha cho km < ngưỡng (để Tokyo–Omiya... giống nhau ở mọi tuyến)
 SHARE_FROM = {'jts': ('toh', 30.3), 'hok': ('jts', 105.0), 'yam': ('toh', 255.1), 'aki': ('toh', 496.5)}
 BASE_CURVE = {'jts': 4000, 'hok': 4000, 'nks': 4000}
-JUNC = {'yam': (256.1, 1.2, 1500, -1), 'aki': (498.5, 1.2, 1500, -1), 'jts': (32.3, 1.5, 4000, -1), 'hok': (107.0, 1.5, 4000, -1)}      # (km, chiều dài km, R m, dấu: -1 = rẽ trái khi đi xuống)
+JUNC = {'yam': (256.1, 1.2, 1500, -1), 'aki': (498.5, 1.2, 1500, -1), 'jts': (31.58, 1.5, 4000, -1), 'hok': (107.0, 1.5, 4000, -1)}      # (km, chiều dài km, R m, dấu: -1 = rẽ trái khi đi xuống)
 MINI = {'yam': 255.1, 'aki': 496.5}                                    # km bắt đầu phần đường sắt thường (mini-Shinkansen)
 SINGLE = {'yam': [(255.1 + 34.8, 311.2), (255.1 + 61.6, 323.4), (342.2, 388.8), (395.4, 403.7)], 'aki': [(498.5, 577.4), (586.4, 623.8)]}     # đường đơn (Akita: từ 22/11/2026 cả Morioka–Akita là đường đơn liền một mạch theo yêu cầu người chơi; trước đó có đoạn đôi Jingūji–Mineyoshikawa km 586–600); đoạn đôi: Fukushima–Sekine, Akayu–Kita-Akayu, Uzen-Nakayama–Yamagata, Ashisawa–Funagata [N tên đoạn, km là I]
 XING = {'yam': (41, 12), 'aki': (45, 0)}                                # số đường ngang: (Yamagata–Shinjo [N: 41 sau năm 1999]; phần Fukushima–Yamagata [I]) và Akita [I]
@@ -202,7 +202,7 @@ def apply(LINES):
         for st in ln['stations']:
             code = LAY.get(st['jp'] + ':' + lid) or LAY.get(st['jp']) or LAY[st['jp'] + ':toh']
             st['lay'] = code; st['loop'] = int(bool(re.match(r'^\d+-\d+-1', code)))     # có đường thông qua => ga tránh được (mã có thể có hậu tố chữ: 2-3-0a)
-            if st['jp'] in ('盛岡', '福島'): st['side'] = 1                  # ga ghép/tách đoàn: tàu dừng ở đường TRÁNH (không phải đường thông qua)
+            if st['jp'] in ('盛岡', '福島', '大宮'): st['side'] = 2 if st['jp'] == '大宮' and lid in ('toh', 'yam', 'aki') else 1      # side 1: đường rìa; Omiya của toh, yam, aki: side 2 = đường không phải đường rìa (tàu Tohoku/Hokkaido/Yamagata/Akita không bao giờ dùng hai đường rìa nối Joetsu/Hokuriku)                  # ga ghép/tách đoàn: tàu dừng ở đường TRÁNH (không phải đường thông qua)
             st['lat'], st['lon'] = COORD[st['jp']]
         ln['struct'] = gen_struct(lid, ln); ln['curves'] = gen_curves(lid, ln); DONE[lid] = ln
         ln['single'], ln['xings'] = gen_single_xing(lid, ln)

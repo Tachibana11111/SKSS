@@ -72,6 +72,8 @@ XO = {'nks': {'Takeo-Onsen': [['a', 'd']], 'Ureshino-Onsen': [], 'Shin-Omura': [
               'Shin-Aomori': [['b', 'd'], ['a', 'd']], 'Okutsugaru-Imabetsu': [['b', 's'], ['a', 'r']], 'Kikonai': [['b', 'r'], ['a', 's']], 'Shin-Hakodate-Hokuto': [['b', 'd']]}}
 # Morioka (2-4-0, hình tohoku/020_10, tazawako/010_05): X kép phía tây; phía đông hai ghi đơn liền nhau: 's' (gần ga) rồi 'r' cách 40 m (ext = 150 + 40 = 190) [D]; ga có đường ngoài nên giữ vị trí cũ 1300/720 m.
 # Yamagata và Akita chạy chung trục Tohoku (Tokyo – Fukushima / Tokyo – Morioka): cùng ga vật lý nên dùng cùng xo với tuyến 'toh' (trừ Tokyo, Ueno, Omiya, Fukushima, Morioka chưa làm: giữ mặc định)
+# Omiya (3-6-0o, docs/data/haisen/omiya_plan.html): mọi ghi chéo là ghi nối (links) của mã bố cục nên xo rỗng ở cả năm tuyến
+for _lid in ('toh', 'jts', 'hok'): XO[_lid]['Omiya'] = []
 for _lid in ('yam', 'aki'):
     _names = {_s['en'] for _s in LINES[_lid]['stations']}
     XO[_lid] = {_k: _v for _k, _v in XO['toh'].items() if _k in _names}

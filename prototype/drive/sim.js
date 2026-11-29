@@ -42,7 +42,7 @@
       grade: [[0, 515.4, 8, 20], [515.4, 1069.1, 9, 18], [1069.1, 1325.9, 13, 35]]   // [km0, km1, điển hình ‰, tối đa ‰]; hình dạng giả lập, tối đa theo docs/02
     },
     toh: {
-      pa: '東北・北海道', atc: 'DS', defVeh: 'E5', flipDown: false, junctions: [{ km: 32.3, side: -1, branch: true, R: 4000, len: 1.5, to: 'Joetsu / Hokuriku' }, { km: 256.1, side: -1, branch: true, R: 1500, len: 1.2, to: 'Yamagata', fk: { a0: 15, x0: -19.3, zb1: 600 } }, { km: 498.5, side: -1, branch: true, one: true, R: 1500, len: 1.2, to: 'Akita' }], coupleMini: { maxKm: 496.5, p: 0.4, mini: 'E6' }, snow: [[330, 400, 230, _t('tuyết Sendai–Morioka')], [520, 674, 200, _t('tuyết Morioka–Shin-Aomori')]],
+      pa: '東北・北海道', atc: 'DS', defVeh: 'E5', flipDown: false, junctions: [{ km: 32.58, side: -1, branch: true, R: 4000, len: 1.5, to: 'Joetsu / Hokuriku', fk: { a0: 4.3, x0: -8.6, zb1: 338, code: '3-4-1o' } }, { km: 256.1, side: -1, branch: true, R: 1500, len: 1.2, to: 'Yamagata', fk: { a0: 15, x0: -19.3, zb1: 600 } }, { km: 498.5, side: -1, branch: true, one: true, R: 1500, len: 1.2, to: 'Akita' }], coupleMini: { maxKm: 496.5, p: 0.4, mini: 'E6' }, snow: [[330, 400, 230, _t('tuyết Sendai–Morioka')], [520, 674, 200, _t('tuyết Morioka–Shin-Aomori')]],
       limits: [[0, 31.3, 110], [31.3, 109, 275], [109, 496.5, 320], [496.5, 703.8, 260], [703.8, 715.9, 140], [715.9, 769.8, 160], [769.8, 786.3, 140], [786.3, 823.7, 260]],   // Hokkaido: đoạn dùng chung ray ba với tàu hàng (Shin-Nakaoguni–Kikonai) 140 km/h ngoài hầm, 160 km/h trong hầm Seikan [N]
       tunnels: [[533, 559, 'Iwate-Ichinohe'], [641, 667, 'Hakkoda'], [715.9, 769.8, 'Seikan']],
       biomes: [[0, 36, 'urban'], [100, 112, 'urban'], [320, 330, 'urban'], [490, 500, 'urban'], [520, 565, 'mountain'], [636, 674.9, 'mountain'], [674.9, 715, 'mountain'], [769.8, 823.7, 'field']],
@@ -62,7 +62,7 @@
       pa: '山形', atc: 'DS', defVeh: 'E8', flipDown: false,
       snow: [[262, 300, 100, _t('tuyết đèo Itaya')], [300, 403.7, 110, _t('tuyết Yamagata–Shinjo')]],
       limits: [[0, 31.3, 110], [31.3, 109, 275], [109, 255.1, 300], [255.1, 403.7, 130]],        // Fukushima–Shinjo là đường sắt thường khổ chuẩn: tối đa 130 km/h [N]
-      curveA: 1.3, curveFrom: 255.1, tunnels: [], coupleMini: { maxKm: 255.1, p: 0.55, mini: 'E8' }, junctions: [{ km: 32.3, side: -1, branch: true, R: 4000, len: 1.5, to: 'Joetsu / Hokuriku' }, { km: 256.1, side: -1, line: 'toh', fk: { a0: 15, x0: -19.3, zb1: 600 } }],
+      curveA: 1.3, curveFrom: 255.1, tunnels: [], coupleMini: { maxKm: 255.1, p: 0.55, mini: 'E8' }, junctions: [{ km: 32.58, side: -1, branch: true, R: 4000, len: 1.5, to: 'Joetsu / Hokuriku', fk: { a0: 4.3, x0: -8.6, zb1: 338, code: '3-4-1o' } }, { km: 256.1, side: -1, line: 'toh', fk: { a0: 15, x0: -19.3, zb1: 600 } }],
       biomes: [[0, 36, 'urban'], [100, 112, 'urban'], [208, 220, 'urban'], [250, 262, 'urban'], [262, 292, 'mountain'], [292, 300, 'urban'], [336, 348, 'urban'], [348, 400, 'field'], [400, 403.7, 'urban']],
       grade: [[0, 36, 15, 25], [36, 255.1, 7, 15], [255.1, 296, 26, 37.5], [296, 403.7, 9, 20]],   // dốc tối đa 37,5‰ (đèo Itaya) [N]
       notes: [{ km: 255.1, dir: 'down', text: _t('Rời Shinkansen thật, vào đường sắt thường Ou (khổ chuẩn): ≤ 130 km/h, đường đơn gần hết chặng, nhiều đường ngang, cong gắt và dốc tới 37,5‰ ở đèo Itaya.') },
@@ -73,14 +73,14 @@
       pa: '秋田', atc: 'DS', defVeh: 'E6', flipDown: false,
       snow: [[330, 400, 230, _t('tuyết Sendai–Morioka')], [496.5, 545, 95, _t('tuyết Sengan-toge')], [545, 623.8, 110, _t('tuyết Akita')]],
       limits: [[0, 31.3, 110], [31.3, 109, 275], [109, 496.5, 320], [496.5, 623.8, 130]],
-      curveA: 1.3, curveFrom: 496.5, tunnels: [], coupleMini: { maxKm: 496.5, p: 0.6, mini: 'E6' }, junctions: [{ km: 32.3, side: -1, branch: true, R: 4000, len: 1.5, to: 'Joetsu / Hokuriku' }, { km: 256.1, side: -1, branch: true, R: 1500, len: 1.2, to: 'Yamagata', fk: { a0: 15, x0: -19.3, zb1: 600 } }, { km: 498.5, side: -1, line: 'toh', run: { km0: 497.8, km1: 497.65 } }],
+      curveA: 1.3, curveFrom: 496.5, tunnels: [], coupleMini: { maxKm: 496.5, p: 0.6, mini: 'E6' }, junctions: [{ km: 32.58, side: -1, branch: true, R: 4000, len: 1.5, to: 'Joetsu / Hokuriku', fk: { a0: 4.3, x0: -8.6, zb1: 338, code: '3-4-1o' } }, { km: 256.1, side: -1, branch: true, R: 1500, len: 1.2, to: 'Yamagata', fk: { a0: 15, x0: -19.3, zb1: 600 } }, { km: 498.5, side: -1, line: 'toh', run: { km0: 497.8, km1: 497.65 } }],
       biomes: [[0, 36, 'urban'], [100, 112, 'urban'], [320, 330, 'urban'], [490, 500, 'urban'], [515, 548, 'mountain'], [548, 616, 'field'], [616, 623.8, 'urban']],
       grade: [[0, 36, 15, 25], [36, 496.5, 7, 15], [496.5, 545, 22, 37], [545, 623.8, 8, 18]],
       notes: [{ km: 496.5, dir: 'down', text: _t('Rời Shinkansen thật tại Morioka, vào Tazawako Line (đường sắt thường khổ chuẩn): ≤ 130 km/h, đường đơn, đường ngang, đèo Sengan-toge cong và dốc.') },
               { km: 572.1, dir: 'down', text: _t('Tại Omagari tàu đổi chiều chạy (switchback): từ đây tới Akita ghế quay ngược chiều. (Mô hình giữ nguyên hướng nhìn.)') }]
     },
     jts: {
-      pa: '上越', atc: 'DS', defVeh: 'E7', flipDown: false, junctions: [{ km: 32.3, side: -1, line: 'toh', shared: true }, { km: 107.0, side: -1, branch: true, R: 4000, len: 1.5, to: 'Hokuriku', xb: true }], snow: [[151, 272, 200, _t('tuyết Jomo-Kogen–Nagaoka')]],
+      pa: '上越', atc: 'DS', defVeh: 'E7', flipDown: false, junctions: [{ km: 31.58, side: -1, line: 'toh', shared: true, fk: { a0: 4.3, x0: -8.6, zb1: 338, code: '3-4-1o' } }, { km: 107.0, side: -1, branch: true, R: 4000, len: 1.5, to: 'Hokuriku', xb: true }], snow: [[151, 272, 200, _t('tuyết Jomo-Kogen–Nagaoka')]],
       limits: [[0, 30.3, 110], [30.3, 113, 275], [113, 127.9, 260], [127.9, 333.9, 275]],       // hầm Nakayama có cong R=1.500 m: trang Wikipedia JP ghi 160 km/h (số cũ); lịch 2026 chạy nhanh hơn nhiều nên dùng 260 km/h [I]
       tunnels: [[113, 127.9, 'Nakayama'], [164, 186.2, 'Oshimizu']],
       biomes: [[0, 36, 'urban'], [60, 70, 'urban'], [100, 112, 'urban'], [112, 262, 'mountain'], [262, 275, 'urban'], [318, 333.9, 'urban']],
@@ -94,7 +94,7 @@
       grade: [[0, 66.0, 12, 30]]
     },
     hok: {
-      pa: '北陸', atc: 'DS', defVeh: 'E7', flipDown: true, junctions: [{ km: 32.3, side: -1, line: 'toh', shared: true }, { km: 107.0, side: -1, line: 'jts', shared: true, xb: true }], snow: [[140, 300, 200, _t('tuyết Karuizawa–Joetsu-Myoko')], [300, 575.6, 180, _t('tuyết Itoigawa–Tsuruga')]],
+      pa: '北陸', atc: 'DS', defVeh: 'E7', flipDown: true, junctions: [{ km: 31.58, side: -1, line: 'toh', shared: true, fk: { a0: 4.3, x0: -8.6, zb1: 338, code: '3-4-1o' } }, { km: 107.0, side: -1, line: 'jts', shared: true, xb: true }], snow: [[140, 300, 200, _t('tuyết Karuizawa–Joetsu-Myoko')], [300, 575.6, 180, _t('tuyết Itoigawa–Tsuruga')]],
       limits: [[0, 30.3, 110], [30.3, 105, 275], [105, 575.6, 260]],
       tunnels: [[254, 276.2, 'Iiyama'], [284, 295, 'Kubiki']],
       biomes: [[0, 36, 'urban'], [60, 70, 'urban'], [100, 112, 'urban'], [120, 160, 'mountain'], [218, 228, 'urban'], [240, 335, 'mountain'], [386, 398, 'urban'], [445, 458, 'urban'], [575.6 - 10, 575.6, 'urban']],
@@ -1032,21 +1032,22 @@
   function runStep(W, s) { const c = runCfg(W); return (c && kmOfS(s, W.dir, W.line.kmEnd) > c.km ? c.sg * root.Layout.ADJ : 0) + fkStep(W, s); }
   // ---- Tuyến Yamagata đi theo hai đường RÌA của Fukushima (junction fk, cả hai chiều): đường của ta KHÔNG phải đường chính Tohoku nên khung hình (gốc X = đường chính) đổi gốc tại ngã rẽ.
   // Cùng cơ chế với ngã rẽ Akita (cờ run): làn camera bền vững (fkLane) cộng với bước khung (fkStep) của mọi vật nằm ở phía đường Yamagata (chiều xuống: sau ngã rẽ; chiều lên: trước ngã rẽ). Chiều xuống làn camera = đường rìa bắc (+15 m) giữ mãi; chiều lên = đường rìa nam (+15 m trong khung chiều lên) rồi nhập lại đường chính sau ga.
-  const fkFollows = W => W.lineId === 'yam' && fkOf(W) >= 0;
+  const fkFollows = (W, s) => { const q = fkOf(W, s); return q >= 0 && !!W.line.meta.junctions[q].line; };      // tuyến CON của ngã rẽ (junction có line: yam ở Fukushima; jts, hok ở Omiya) đi theo hai đường rìa
   const _fkg = new WeakMap();
-  function fkGeo(W) {      // hình học ga Fukushima của thế giới W (đường dừng của ta = đường rìa) và vạch tham chiếu sM
-    let g = _fkg.get(W); if (g !== undefined) return g; const Ly = root.Layout, i = W.line.stations.findIndex(s => s.lay === Ly.FUK), m = i >= 0 ? W.player.M.find(mm => mm.i === i) : null;
-    g = i >= 0 ? { o: Ly.station(Ly.FUK, W.dir, -1).ours, sM: m ? (m.sOrig !== undefined ? m.sOrig : m.s) : sOfKm(W.line.stations[i].km, W.dir, W.line.kmEnd) } : null; if (g) _fkg.set(W, g); return g || null;      // chuyến không đi qua Fukushima (bắt đầu sau ga / kết thúc trước ga / tàu ma dịch chuyển): vẫn phải có làn Yamagata (+15 m), lấy vạch ga từ km
+  function fkGeo(W, q) {      // hình học ga của ngã rẽ fk thứ q (Fukushima, Omiya) của thế giới W (đường dừng của ta = đường rìa) và vạch tham chiếu sM
+    let gm = _fkg.get(W); if (!gm) _fkg.set(W, gm = {}); let g = gm[q]; if (g !== undefined) return g; const Ly = root.Layout, code = W.line.meta.junctions[q].fk.code || Ly.FUK, i = W.line.stations.findIndex(s => s.lay === code), m = i >= 0 ? W.player.M.find(mm => mm.i === i) : null;
+    g = i >= 0 ? { o: Ly.station(code, W.dir, -1).ours, sM: m ? (m.sOrig !== undefined ? m.sOrig : m.s) : sOfKm(W.line.stations[i].km, W.dir, W.line.kmEnd) } : null; if (g && W.termPick && W.termPick[i] !== undefined) g.alt = Ly.station(code, W.dir, { i: W.termPick[i] }).ours; if (g) gm[q] = g; return g || null;      // g.alt: đường dừng thay thế khi đường rìa đang bận (Omiya, omiPicks)      // chuyến không đi qua Fukushima (bắt đầu sau ga / kết thúc trước ga / tàu ma dịch chuyển): vẫn phải có làn Yamagata (+15 m), lấy vạch ga từ km
   }
-  function fkLane(W, s) { if (!fkFollows(W)) return 0; const g = fkGeo(W); if (!g) return 0; const o = g.o, w = fkStep(W, s) ? 1 : root.Layout.laneW(o, s, g.sM, true); return o.plain + (o.x - o.plain) * w; }      // phía đường Yamagata của ngã rẽ: luôn ở đường rìa (trọng số của đường dừng giảm về 0 xa ga nên không dùng được ở đó)
-  function fkStep(W, s) { if (!fkFollows(W)) return 0; const jq = W.line.meta.junctions[fkOf(W)], sj = sOfKm(jq.km, W.dir, W.line.kmEnd); return (W.dir === 'down' ? s > sj : s < sj) ? jq.fk.a0 : 0; }
+  function fkLane(W, s) { if (!fkFollows(W, s)) return 0; const g = fkGeo(W, fkOf(W, s)); if (!g) return 0; const st = fkStep(W, s); if (st) return st; const Ly = root.Layout, o = g.o; if (g.alt && o.fkr) { const rimX = Ly.trackX(o, s, g.sM), altX = Ly.laneOf(g.alt, s, g.sM, Ly.trackW(g.alt, s, g.sM), 0, 0, 0), e = Ly.smooth(g.sM + o.fkr.z0, g.sM + o.fkr.z0 + o.fkr.len, s); return o.fkr.pre ? rimX + (altX - rimX) * e : altX + (rimX - altX) * e; } const w = Ly.laneW(o, s, g.sM, true); return o.plain + (o.x - o.plain) * w; }      // đỗ ở đường thay thế (T3/T4): đường chính → đường nối → qua ghi chéo đơn SA/SB sang đường rìa (chiều lên ngược lại)      // phía đường Yamagata của ngã rẽ: luôn ở đường rìa (trọng số của đường dừng giảm về 0 xa ga nên không dùng được ở đó)
+  function fkStep(W, s) { if (!fkFollows(W, s)) return 0; const jq = W.line.meta.junctions[fkOf(W, s)], sj = sOfKm(jq.km, W.dir, W.line.kmEnd); return (W.dir === 'down' ? s > sj : s < sj) ? jq.fk.a0 : 0; }
   // làn ngược chiều của ta (trong khung đường của ta) trên đoạn đường Yamagata sát ngã rẽ: từ đường rìa kia (cách 34,3 m) hội tụ về đôi đường chuẩn 4,3 m trên zb1 m
-  function fkOwnOpp(W, s) { const jq = W.line.meta.junctions[fkOf(W)], fk = jq.fk, sj = sOfKm(jq.km, W.dir, W.line.kmEnd), u = W.dir === 'down' ? s - sj : sj - s, d0 = fk.a0 - fk.x0; return u <= 0 ? -d0 : -(d0 + (XB_PAIR - d0) * ease01(u / fk.zb1)); }
+  function fkOwnOpp(W, s) { const jq = W.line.meta.junctions[fkOf(W, s)], fk = jq.fk, sj = sOfKm(jq.km, W.dir, W.line.kmEnd), u = W.dir === 'down' ? s - sj : sj - s, d0 = fk.a0 - fk.x0; return u <= 0 ? -d0 : -(d0 + (XB_PAIR - d0) * ease01(u / fk.zb1)); }
   function leadDelta(W) { const c = runCfg(W); return c ? -c.sg * root.Layout.ADJ : 0; }      // tàu Tohoku đi trước ở ngã rẽ (cờ run) chạy trên đường chính lên: lệch so với trunkOff
   // ngã rẽ cờ run (Akita): đường ngược chiều của tuyến mini (làn thứ hai của đường đơn) chỉ tồn tại tới ngã rẽ; sau đó chỉ còn MỘT đường mini rẽ khỏi đường chính xuống, đường chính lên Tohoku đi thẳng (hình tohoku/020_10)
   function runJn(W) { const js = W.line.meta.junctions; if (!js) return null; const q = js.findIndex(j => j.run); return q < 0 ? null : { q, km: js[q].km, sj: sOfKm(js[q].km, W.dir, W.line.kmEnd) }; }
   // vị trí ngang của TỪNG đường của tuyến kia ở ngã rẽ đang trong tầm (độ lệch trunkOff cộng độ lệch riêng của đường theo branchDeltas), cho bề rộng mặt cầu / hàng rào / cột điện; rỗng nếu không có ngã rẽ trong tầm
-  function trunkLanes(W, s) { const js = W.line.meta.junctions; if (!js) return []; const L = W.line; for (let q = 0; q < js.length; q++) { const sj = sOfKm(js[q].km, W.dir, L.kmEnd), d = W.dir === 'down' ? s - sj : sj - s; if (d <= 0 || d > 3200) continue; if (js[q].fk) { const l = fkLanes(W, s); return l ? [l.A, l.B] : []; } const o = trunkOff(W, s, q); return branchDeltas(W, js[q]).map(dl => o + dl); } return []; }
+  // tuyến CON của ngã rẽ Omiya (jts, hok): làn của tuyến kia là hai đường chính Tohoku (độ lệch trunkOff), không phải A, B (là làn của chính ta)
+  function trunkLanes(W, s) { const js = W.line.meta.junctions; if (!js) return []; const L = W.line; for (let q = 0; q < js.length; q++) { const sj = sOfKm(js[q].km, W.dir, L.kmEnd), d = W.dir === 'down' ? s - sj : sj - s; if (d <= 0 || d > 3200) continue; if (js[q].fk) { if (js[q].line && js[q].fk.code) { const o = trunkOff(W, s, q); return branchDeltas(W, js[q]).map(dl => o + dl); } const l = fkLanes(W, s); return l ? [l.A, l.B] : []; } const o = trunkOff(W, s, q); return branchDeltas(W, js[q]).map(dl => o + dl); } return []; }
   const runBefore = (W, z, T) => { const c = runCfg(W); return !!c && kmOfS(T.x + z, W.dir, W.line.kmEnd) > c.km; };
   // ---- Nút giao Takasaki (junction có cờ xb, docs/16):
   const branchLane0 = (W, jn) => branchDeltas(W, (W.line.meta.junctions || [])[jn])[0];      // làn của đường nhánh gắn vào đường chính (lệch so với trunkOff) cho tàu nhánh đỗ / ghép ở ngã rẽ
@@ -1065,9 +1066,10 @@
   // ---- Ngã rẽ Yamagata ở Fukushima (junction có cờ fk, docs/14 §8e): hai đường rìa của ga (bắc x = a0 = +15 m, nam x = x0 = -19,3 m so với đường chính xuống) kéo dài sang đông tới ngã rẽ cách ga ~1,0 km;
   // đường rìa bắc rẽ bắc theo cung ngã rẽ (A = đường Yamagata xuống); đường rìa nam (B = đường Yamagata lên) CẮT ĐỒNG MỨC hai đường chính (không cầu vượt) rồi hội tụ về đôi đường chuẩn 4,3 m với A trên zb1 m.
   // Toạ độ vật lý (m, dương = bên trái người đi xuống; 0 = đường chính xuống Tohoku, -4,3 = đường chính lên) rồi đổi sang toạ độ khung nhìn (0 = đường chính của chiều thật).
-  function fkOf(W) { const js = W.line.meta.junctions; return js ? js.findIndex(j => j.fk) : -1; }
+  // ngã rẽ kiểu fk (hai đường rìa kéo dài): tuyến có thể có nhiều (toh: Omiya và Fukushima); có s (m theo chiều chạy) thì lấy ngã rẽ gần s nhất, không có s thì lấy ngã rẽ fk đầu tiên
+  function fkOf(W, s) { const js = W.line.meta.junctions; if (!js) return -1; let b = -1, bd = Infinity; for (let q = 0; q < js.length; q++) { if (!js[q].fk) continue; if (s === undefined) return q; const d = Math.abs(sOfKm(js[q].km, W.dir, W.line.kmEnd) - s); if (d < bd) { bd = d; b = q; } } return b; }
   function fkLanes(W, s) {      // null nếu tuyến không có ngã rẽ kiểu này
-    const q = fkOf(W); if (q < 0) return null; const L = W.line, jq = L.meta.junctions[q], fk = jq.fk, sj = sOfKm(jq.km, W.dir, L.kmEnd), down = W.dir === 'down', u = down ? s - sj : sj - s, sg = down ? 1 : -1, PAIR = XB_PAIR;
+    const q = fkOf(W, s); if (q < 0) return null; const L = W.line, jq = L.meta.junctions[q], fk = jq.fk, sj = sOfKm(jq.km, W.dir, L.kmEnd), down = W.dir === 'down', u = down ? s - sj : sj - s, sg = down ? 1 : -1, PAIR = XB_PAIR;
     const xa = uu => uu <= 0 ? 0 : Math.abs(trunkOff(W, down ? sj + uu : sj - uu, q)), Ap = fk.a0 + xa(u), d0 = fk.a0 - fk.x0;      // xa: độ lệch của cung ngã rẽ so với tiếp tuyến đường chính
     const Bp = u <= 0 ? fk.x0 : Ap - (d0 + (PAIR - d0) * ease01(u / fk.zb1)), M0 = down ? 0 : -PAIR;
     return { q, u, sj, A: sg * (Ap - M0), B: sg * (Bp - M0), jD: sg * (0 - M0), jU: sg * (-PAIR - M0) };
@@ -1283,12 +1285,20 @@
     for (const m of [M[0], M[M.length - 1]]) { if (!m || m.i === undefined) continue; if (m.i !== 0 && m.i !== L.stations.length - 1) continue; if (L.meta.curveA && m.i !== 0) continue; const st = L.stations[m.i];      // tuyến mini (Yamagata, Akita): ga cuối phía nhánh (Shinjo, Akita) là đường đơn, không chọn đường và không qua ghi chữ X; chỉ Tokyo mới có if (!st || !st.lay || st.side) continue;
       const pt = Ly.station(st.lay, W.dir, 0).platTracks; if (pt.length < 2) continue; W.termPick[m.i] = pt[Math.floor(r() * pt.length)].i; }
   }
+  // Omiya, tuyến jts/hok: tàu đỗ ở đường rìa (T1/T6); nếu tàu CÙNG TUYẾN khác của danh mục đang đỗ ở Omiya trong khoảng giờ ta dừng (±90 s) thì đường rìa đang bận: ta dùng đường nối (T3/T4, chỉ số token 3) rồi qua ghi chéo đơn sang đường rìa (hoặc ngược lại khi lên).
+  function omiPicks(W, L, M, trip) {
+    const Ly = root.Layout; if (!Ly || !Ly.OMI) return;
+    for (const m of M) { const st = L.stations[m.i]; if (!st || st.lay !== Ly.OMI || st.side !== 1 || !m.stop) continue;
+      const a0 = m.arr != null ? m.arr : m.dep, d0 = m.dep != null ? m.dep : m.arr; if (a0 == null) continue; const A = trip.t0 + a0, D = trip.t0 + d0;
+      let busy = false; for (const rec of W.catalog) { if (rec === trip.rec) continue; const e = trainSeq(rec).find(x => x.i === m.i && x.stop); if (!e) continue; const ea = e.arr != null ? e.arr : e.dep, ed = e.dep != null ? e.dep : e.arr; if (ea != null && ea - 90 < D && ed + 90 > A) { busy = true; break; } }
+      if (busy) { W.termPick = W.termPick || {}; W.termPick[m.i] = 3; } }
+  }
   function createWorld(lineId, trip, opts) {
     opts = opts || {};
     const rnd = rng(opts.seed || 1), W = baseWorld(lineId, trip.dir, opts.diff, opts.seed, opts.weather), L = W.line;
     W.real = opts.real || null; W.trip = trip; W.catalog = catalogOf(L, trip.dir);
     const M = fillPlan(trip.M.map(m => Object.assign({}, m)));
-    termPicks(W, L, M, opts.seed || 1);
+    termPicks(W, L, M, opts.seed || 1); omiPicks(W, L, M, trip);
     W.load = opts.load != null ? opts.load : 0.45 + W.rnd() * 0.55;
     W.player = newTrain(M, W, { veh: trip.rec.v, label: trip.label, load: W.load, cp: trip.rec.cp });
     W.passers = trip.mission ? {} : passers(L, W.catalog, { ...trip, M });
@@ -1739,7 +1749,7 @@
     return { out, comfort: Math.round(comfort), atcPen, earlyPen: Math.round(earlyPen), ackPen, hornPen, wiperPen, lampPen, atcOffPen, warnPen, anxPen, firePen, deadPen, xingPen, netBonus, final, kwh: Math.round(T.kwh), regen: Math.round(T.regen), btMax: T.btMax || 0 };
   }
 
-  const api = { toggleReverse, swSync, swFlip, swIdx, swWait, fkOf, fkLanes, fkFollows, fkOwnOpp, trunkLanes, runJn, runCfg, runLane, runStep, leadDelta, runBefore, branchDeltas, branchLane0, ownPair, supportAt, supportColumns, supportPlan, wireAt, slabAt, fenceAt, FENCE_H, FENCE_OFF, FENCE_XGAP, mapX, joinState, joinBlock, joinGate, joinGeom, coupleOf, onShared, labelAt, vehAt, dupHidden, hudLabel, miniPairOf, injectQuake, logosOf, LOGO_OF, passersAt, passDur, oppThruDur, oppThruZ, refreshOpposing, ATCN, INSPECT, SENSORS, makeMission, toggleMeasure, markDefect, measureQ, oppKey, trunkOff, xbOf, xbLanes, xbBprof, XB_ZB1, tAtKm, shareInfo, pickForeign, COUPLE_GAP, singleW, singleEff, oppHidden: (W, T) => singleEff(W, T.x) > 0.25, G, VEH, DIFF, WEATHER, LINE_META, NOTCH_MIN, NOTCH_MAX, notchName, rng, sOfKm, kmOfS, lineOf, biomeAt, gradeAt, gradeKm, inTunnel, structAt, curveAt, lampOn, needsLight, cycleLamp, toggleATC, atcMove, atcGo, ATC_NAMES, turnoutZones, divertsAt, sharesPlatformLane, switchPoints, stationDiverts, trainSeq, timeAt, makeTrip, fillPlan, catalogOf, pickLead, passers,
+  const api = { omiPicks, toggleReverse, swSync, swFlip, swIdx, swWait, fkOf, fkLanes, fkFollows, fkOwnOpp, trunkLanes, runJn, runCfg, runLane, runStep, leadDelta, runBefore, branchDeltas, branchLane0, ownPair, supportAt, supportColumns, supportPlan, wireAt, slabAt, fenceAt, FENCE_H, FENCE_OFF, FENCE_XGAP, mapX, joinState, joinBlock, joinGate, joinGeom, coupleOf, onShared, labelAt, vehAt, dupHidden, hudLabel, miniPairOf, injectQuake, logosOf, LOGO_OF, passersAt, passDur, oppThruDur, oppThruZ, refreshOpposing, ATCN, INSPECT, SENSORS, makeMission, toggleMeasure, markDefect, measureQ, oppKey, trunkOff, xbOf, xbLanes, xbBprof, XB_ZB1, tAtKm, shareInfo, pickForeign, COUPLE_GAP, singleW, singleEff, oppHidden: (W, T) => singleEff(W, T.x) > 0.25, G, VEH, DIFF, WEATHER, LINE_META, NOTCH_MIN, NOTCH_MAX, notchName, rng, sOfKm, kmOfS, lineOf, biomeAt, gradeAt, gradeKm, inTunnel, structAt, curveAt, lampOn, needsLight, cycleLamp, toggleATC, atcMove, atcGo, ATC_NAMES, turnoutZones, divertsAt, sharesPlatformLane, switchPoints, stationDiverts, trainSeq, timeAt, makeTrip, fillPlan, catalogOf, pickLead, passers,
     createWorld, spawnAt, fgnEvent, createNetwork, inject, netTick, netScore, dispatch: D_, tick, step, allowedSpeed, plannedTime, autopilot, autoDepart, captainDoor, autoExtras, nextTarget, score, fmtT, allTrains, massOf, resistOf, tractiveOf,
     setPower, setBrake, coast, toggleCS, adjustCS, toggleWiper, honk, confirmATC, requestClose, ackOldest, announcePA, answerDecision, departBlock, departNow, handleCmd };
   if (typeof module !== 'undefined') module.exports = api; else root.Sim = api;
