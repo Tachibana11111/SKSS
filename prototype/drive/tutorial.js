@@ -10,7 +10,7 @@
     { id: 'basic', title: _t('Bài 1 · Khởi hành, lái, dừng đúng vạch'), line: 'tsk', from: 15, to: 16, diff: 'easy', weather: 'clear', seed: 11, radio: false,
       steps: [
         { text: _t('Trưởng tàu sẽ tự đóng cửa sau khoảng 10 giây. Chờ các toa trong bảng TIMS chuyển sang màu xanh.'), hint: 'TIMS', check: (W, T) => T.door === 'closed' },
-        { text: _t('Các toa đã xanh. Cần phanh đang ở EB: nhấn S nhiều lần để hạ về N, rồi nhấn ↓ để kéo cần ga. Tàu sẽ khởi hành.'), hint: 'S, ↓', check: (W, T) => T.phase === 'run' },
+        { text: _t('Các toa đã xanh. Cần phanh đang ở B7: nhấn S nhiều lần để hạ về N, rồi nhấn ↓ để kéo cần ga. Tàu sẽ khởi hành.'), hint: 'S, ↓', check: (W, T) => T.phase === 'run' },
         { text: _t('Nhấn ↓ thêm cho tới nấc P10 trở lên. Vòng xanh trên đồng hồ là tốc độ ATC cho phép: đừng vượt.'), hint: '↓', check: (W, T) => T.pw >= 10 },
         { text: _t('Chờ tốc độ vượt 120 km/h (tàu nặng ~700 tấn nên tăng tốc khá chậm).'), hint: _t('đồng hồ'), check: (W, T) => T.v * 3.6 >= 120 },
         { text: _t('Nhấn ↑ nhiều lần để đưa cần ga về N: tàu chạy đà (không kéo, không phanh).'), hint: '↑', check: (W, T) => T.pw === 0 && T.bk === 0 },

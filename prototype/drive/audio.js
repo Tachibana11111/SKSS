@@ -281,6 +281,7 @@
     if ((T.hornN || 0) !== (p.hornN || 0)) this.horn();      // đếm số lần bấm còi, không dựa vào T.horn (bấm một lần rồi giảm về 0 trong 0,1 s: khung hình chậm sẽ bỏ lỡ)
     if (T.atc && !p.atc) this.atcAlarm();
     if (T.atcWarn && !p.atcWarn) this.atcAlarm();      // nấc CHỈ BÁO: chuông khi vượt giới hạn
+    if (T.dm && T.dm.stage === 2 && t - (this.lastDmBeep === undefined ? -9 : this.lastDmBeep) > 0.4) { this.tone(2300, 0.13, 'square', 0.2); this.tone(2300, 0.13, 'square', 0.2, 0.19); this.lastDmBeep = t; }      // thiết bị người chết: bíp bíp liên tục khi chưa xác nhận
     if (T.needConfirm && t - this.lastConfirmBeep > 1.4) { this.tone(1000, 0.1, 'square', 0.08); this.lastConfirmBeep = t; }
     if (T.door === 'closing' && p.door !== 'closing') { this.doorChime(); if ((T.k > 0 || T.started) && !T.depMel) this.platformBell(); }
     if (T.door === 'closed' && p.door === 'closing') this.doorClosed();

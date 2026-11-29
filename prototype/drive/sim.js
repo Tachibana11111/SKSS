@@ -270,7 +270,7 @@
   function newTrain(M, W, opts) {
     opts = opts || {}; const cpDone = !!opts.cp && (M[M.length - 1].i >= M[0].i ? M[0].i >= opts.cp[0] : M[0].i <= opts.cp[0]);      // chuyến bắt đầu sau ga ghép/tách: đã ở dạng đoàn sau khi ghép/tách
     const veh = cpDone ? VEH[opts.cp[1]] : (VEH[opts.veh] || VEH['N700']), downTrip = M[M.length - 1].i >= M[0].i;
-    const T = { M, W, veh, load: opts.load != null ? opts.load : 0.7, k: 0, x: M[0].s, v: 0, f: 0, cmd: 0, pw: 0, bk: opts.lead ? 0 : 8, pwCut: false, notch: 0, a: 0, phase: 'dwell', dwellT: 0, started: false, atc: false, atcCount: 0, atcOk: 0, confirmed: false, needConfirm: false,
+    const T = { M, W, veh, load: opts.load != null ? opts.load : 0.7, k: 0, x: M[0].s, v: 0, f: 0, cmd: 0, pw: 0, bk: opts.lead ? 0 : 7, pwCut: false, notch: 0, a: 0, phase: 'dwell', dwellT: 0, started: false, atc: false, atcCount: 0, atcOk: 0, confirmed: false, needConfirm: false,
       allowed: 0, why: '', results: [], log: [], comfort: 0, jerkTime: 0, earlyDep: 0, excused: 0, holds: {}, forced: -1, cut: false, arrT: 0, free: 0,
       lamp: 'auto', lampBad: 0, atcOn: true, atcMode: 3, atcWarn: false, warnBad: 0, atcArm: -1e9, atcOffBad: 0, atcCuts: 0, door: opts.lead ? 'closed' : 'open', doorT: 0, doorDur: 0, willReopen: false, doorFaultOnce: false, cs: false, csSet: 0, wiper: false, horn: 0, hornAt: -99, hornPen: 0, wiperBad: 0, 
       xingHit: 0, cp: opts.cp ? { i: opts.cp[0], v: opts.cp[1], done: cpDone, kind: downTrip ? 'split' : 'join' } : null, coup: null, cc: null, gapX: 0, deadViol: 0, vcbUntil: -1e9, bt: 0, kwh: 0, regen: 0, grade: 0, anx: 0, anxMax: 0, paAt: -999, fireTunnel: 0, waitFor: null, blockedT: 0, trace: [],
@@ -365,7 +365,25 @@
   function setPower(T, n) { n = clamp(Math.round(n), 0, 13);
     if (n > T.pw && (T.bk > 0 || T.pwCut)) { if (!T.isLead && T.W.t - (T.lastIlk === undefined ? -99 : T.lastIlk) > 3) { T.lastIlk = T.W.t; T.W.say('warn', T.bk > 0 ? _t('Cần phanh chưa về N: không kéo được (liên động).') : _t('Cần ga đang bị ngắt: đưa cần ga về N rồi mới kéo lại.')); } return false; }
     if (n !== T.pw && T.cs) cancelCS(T, _t('thao tác cần gia tốc')); T.pw = n; if (n === 0) T.pwCut = false; return true; }
-  function setBrake(T, n) { n = clamp(Math.round(n), 0, 8); T.bk = n; if (n > 0) { if (T.pw > 0) T.pwCut = true; cancelCS(T, _t('phanh')); } }
+  // EB (phanh khẩn cấp): từ B7 lên EB người lái phải bấm HAI lần (W W) trong 3 s; đã vào EB (người lái, ATC khẩn cấp, mất điện/động đất, tự lái gặp sự kiện khẩn) thì khoá nấc phanh cho tới khi tàu dừng hẳn
+  // Thiết bị "người chết" (deadman, giống EB装置 [K]): chế độ chấm điểm và chế độ tự do khi tắt tự lái. Không thao tác gì 60 s thì điện đàm yêu cầu bấm Y; 5 s sau vẫn chưa bấm thì chuông bíp 10 s (vẫn chờ Y); hết 10 s không bấm thì tàu tự vào EB (khoá tới khi dừng hẳn) và bị trừ điểm. Chỉ tính khi tàu đang chạy (v > 0), mọi thao tác của người lái đặt lại bộ đếm (Sim.dmTouch, gọi từ các hàm act ở index.html nên xem lại chuyến cũng tái hiện đúng)
+  const DM = { idle: 60, ask: 5, alarm: 10, pen: 6, penMax: 24 };
+  function dmTouch(T) { const d = T && T.dm; if (d && d.stage === 0) d.idle = 0; }
+  function dmAck(T) { const d = T && T.dm; if (!d || d.stage === 0) { dmTouch(T); return false; } d.stage = 0; d.idle = 0; d.t = 0; T.W.say('info', _t('Đã xác nhận. Cảm ơn.')); return true; }
+  function dmStep(W, T, dt, auto) {
+    if (!W.deadman || T !== W.player || T.isLead || T.ghost) return; const d = T.dm || (T.dm = { idle: 0, stage: 0, t: 0 });
+    if (auto || T.phase !== 'run' || T.finished || T.v < 0.5 || T.cut || T.ebLatch) { d.idle = 0; d.stage = 0; d.t = 0; return; }
+    if (d.stage === 0) { d.idle += dt; if (d.idle >= DM.idle) { d.stage = 1; d.t = 0; W.say('warn', _t('Điện đàm: lái tàu hãy xác nhận còn tỉnh táo, bấm Y.')); } return; }
+    d.t += dt;
+    if (d.stage === 1 && d.t >= DM.ask) { d.stage = 2; d.t = 0; W.say('bad', _t('CHƯA XÁC NHẬN! Bấm Y ngay, nếu không tàu sẽ tự phanh khẩn cấp (EB).')); }
+    else if (d.stage === 2 && d.t >= DM.alarm) { goEB(T); T.dmEb = (T.dmEb || 0) + 1; d.stage = 0; d.idle = 0; d.t = 0; T.log.push(['DM', W.t, _t('EB do không thao tác (thiết bị người chết)')]); W.say('bad', _t('Không xác nhận: tàu tự vào EB (thiết bị người chết). Chờ tàu dừng hẳn.')); }
+  }
+  const EB_ARM_S = 3;
+  function goEB(T) { T.ebLatch = true; T.ebArm = undefined; T.pw = 0; T.pwCut = false; T.bk = 8; cancelCS(T, _t('phanh')); }
+  function setBrake(T, n, force) { n = clamp(Math.round(n), 0, 8); const W = T.W;
+    if (T.ebLatch && T.v > 0.05 && !force) { if (!T.isLead && W && W.t - (T.lastEbLock === undefined ? -99 : T.lastEbLock) > 3) { T.lastEbLock = W.t; W.say('warn', _t('Đã vào EB: không đổi được nấc phanh cho tới khi tàu dừng hẳn.')); } return false; }
+    if (n === 8 && T.bk < 8 && !force) { if (T.ebArm === undefined || !W || W.t - T.ebArm > EB_ARM_S) { T.ebArm = W ? W.t : 0; if (W && !T.isLead) W.say('warn', _t('Bấm thêm lần nữa để vào EB (phanh khẩn cấp: không nhả được cho tới khi tàu dừng hẳn).')); return false; } goEB(T); return true; }
+    T.ebArm = undefined; T.bk = n; if (n > 0) { if (T.pw > 0) T.pwCut = true; cancelCS(T, _t('phanh')); } return true; }
   function coast(T) { T.pw = 0; T.bk = 0; T.pwCut = false; cancelCS(T, _t('về N')); }
   function toggleCS(T) {
     if (T.cs) { cancelCS(T); return; }
@@ -596,12 +614,16 @@
     { const jg = joinGate(T); if (jg && !cp.gateSaid && T.v < 0.5 && Math.abs(T.x - jg.s) < 150) { cp.gateSaid = true; W.say('warn', _t('Chờ trước ga {1}: {0} chưa về ga. Dừng trước đầu ga, chỉ được vào ga sau khi {0} đã dừng ở sân ga.', js.label, js.st)); } }
     if (T.cpWait && js.arrived && T.phase === 'dwell') { T.cpWait = false; startCoupling(T, T.M[T.k]); }
   }
+  // ga THÔNG QUA dùng để chờ ghép: ga thông qua gần ga ghép nhất (lùi tối đa 3 ga) không phải ga MỘT đường; tàu chờ rẽ vào đường nhánh, không chiếm đường chính (Okama thay cho Maegata một đường, để tàu chiều xuống đi Akita không bị chặn). Không có ga nào như vậy thì dùng ga thông qua liền trước (cách cũ); -1 = không có ga thông qua
+  function joinWaitIdx(T, jn) { const M = T.M, L = T.W.line, Ly = root.Layout; let first = -1;
+    for (let q = jn - 1; q >= 0 && q >= jn - 3; q--) { const m = M[q]; if (!m) break; if (m.jwait) return q; if (m.stop) break; if (first < 0) first = q; const st = L.stations[m.i]; if (!(Ly && st && Ly.isSolo(st.lay))) return q; }
+    return first; }
   function joinBlock(T) {
     const W = T.W, cp = T.cp; if (!cp || cp.done || cp.kind !== 'join') return null; const js = joinState(W, T); if (!js || js.arrived) return null;
     const M = T.M, jn = M.findIndex(m => m.i === cp.i && m.stop); if (jn < 0) return null;
     if (T.cpWait || T.phase === 'dwell' && T.k === jn) return js.held ? _t('Chờ {0} vào ga {1} để ghép toa (đang bị giữ, chưa rõ giờ tới). Tàu nhánh chờ ở ga này.', js.label, js.st) : _t('Chờ {0} vào ga {1} để ghép toa (dự kiến {2}). Tàu nhánh chờ ở ga này, không dừng giữa đường.', js.label, js.st, todS(js.eta));
     if (T.phase !== 'dwell') return null; let nx = T.k + 1; while (nx < M.length && !M[nx].stop) nx++; if (nx !== jn) return null;      // chỉ chặn ở ga dừng liền trước ga ghép
-    { const pj = jn - 1; if (pj > T.k && M[pj] && !M[pj].stop) return null; }      // có ga THÔNG QUA liền trước ga ghép (Maegata trước Morioka): tàu nhánh chạy tới đó rồi mới chờ (joinDispatch), không chờ ở ga dừng xa hơn (Shizukuishi)
+    { const pj = joinWaitIdx(T, jn); if (pj > T.k && M[pj] && !M[pj].stop) return null; }      // có ga THÔNG QUA để chờ (Okama, có đường nhánh; Maegata một đường chỉ là phương án cuối): tàu nhánh chạy tới đó rồi mới chờ (joinDispatch), không chờ ở ga dừng xa hơn (Shizukuishi)
     const dep = M[T.k].dep != null ? M[T.k].dep : W.t, arr = M[jn].arr0 !== undefined && M[jn].arr0 !== null ? M[jn].arr0 : (M[jn].arr != null ? M[jn].arr : M[jn].pt), tr = arr != null ? Math.max(60, arr - dep) : 420;      // thời gian chạy theo kế hoạch tới ga ghép
     if (!js.held && js.eta <= js.now + 0.92 * tr - 20) return null;      // rời ga khi dự đoán tàu nhánh tới ga ghép sau đoàn Tohoku ≥ 20 s (chạy thực ≈ 90-98% thời gian kế hoạch; lịch cho hai đoàn cùng giờ tới): không cần đoàn Tohoku đỗ xong mới đi, rồi nối ~5 phút (clamp(đỗ-90, 100, 300) s)
     return js.held ? _t('Chờ {0} vào ga {1} để ghép toa (đang bị giữ, chưa rõ giờ tới). Tàu nhánh chờ ở ga này.', js.label, js.st) : _t('Chờ {0} vào ga {1} để ghép toa (dự kiến {2}). Tàu nhánh chờ ở ga này, không dừng giữa đường.', js.label, js.st, todS(js.eta));
@@ -657,7 +679,8 @@
       else { const vset = Math.min(T.csSet, Math.max(0, T.allowed - 3 / 3.6)), err = vset - T.v; cmd = clamp((resistOf(T, T.v) + mass * 9.81 * T.grade / 1000) / tractiveOf(T, T.v) + 0.6 * err, -0.25, 1); }
     }
     if (T.vcbUntil > W.t && cmd > 0) cmd = 0;                                    // máy cắt chính nhảy: mất lực kéo
-    if (T.cut) { cmd = EBCMD(T); T.atc = false; if (T === W.player && !T.isLead) { T.pw = 0; T.pwCut = false; T.bk = 8; } }      // động đất / mất điện: cần ga tự về N, cần phanh tự lên EB
+    if (T.ebLatch && !T.isLead) { cmd = EBCMD(T); T.pw = 0; T.pwCut = false; T.bk = 8; if (T.cs) cancelCS(T, _t('phanh')); }      // đã vào EB: giữ EB tới khi dừng hẳn, mọi lệnh khác (kể cả tự lái) vô hiệu
+    if (T.cut) { cmd = EBCMD(T); T.atc = false; if (T === W.player && !T.isLead) goEB(T); }      // động đất / mất điện: cần ga tự về N, cần phanh tự lên EB
     else if (T.atcOn === false) { T.atc = false; T.needConfirm = false; T.atcWarn = false; }      // ATC đang cắt: không có phanh tự động
     else if (T.atcMode === 2) { T.atc = false; T.needConfirm = false; const over = T.v > T.allowed + D.atcOver && T.v > 0.5; T.atcWarn = over; if (over && !T.isLead && !T.ghost) T.warnBad += dt; }      // CHỈ BÁO: chuông khi vượt giới hạn, không phanh; thời gian vượt bị trừ điểm
     else {
@@ -673,6 +696,7 @@
           if (T.confirmed || T.atcOk >= need) { T.atc = false; T.atcOk = 0; T.confirmed = false; T.needConfirm = false; } else T.needConfirm = true;
         } else { T.atcOk = 0; T.needConfirm = false; }
       } else T.needConfirm = false;
+      if (T.atc && !T.isLead && !T.ghost && T.phase === 'run' && !T.ebLatch && ((T.why === 'lead' && T.v > T.hard + 1.5) || T.why === 'eqk')) { goEB(T); cmd = EBCMD(T); if (T === W.player) T.log.push(['EB', W.t, _t('ATC phanh khẩn cấp (EB)')]); }      // ATC tự vào EB: quá sát tàu phía trước (vượt cả đường cong phanh an toàn) hoặc động đất
       if (T.atc) cmd = Math.min(cmd, -1);
     }
     if (T.phase === 'dwell') {
@@ -695,7 +719,7 @@
     if (T.phase === 'dwell') { a = 0; T.v = 0; }
     const prevA = T.a, v0 = T.v;
     T.v = Math.max(0, T.v + a * dt); if (T.ghost && T.pw <= 0 && T.bk <= 0 && T.f <= 0.001 && T.v < 0.55) { T.v = 0; a = 0; }      // tàu ma (chế độ nhà phát triển) ở nút N, gần đứng yên: giữ đứng yên như phanh đỗ (không lăn theo độ dốc); đang chạy nhanh hơn thì vẫn lăn tự do
-    T.x += (T.rev ? -T.v : T.v) * dt; T.a = a;
+    T.x += (T.rev ? -T.v : T.v) * dt; T.a = a; if (T.ebLatch && T.v < 0.02) T.ebLatch = false;      // dừng hẳn: mở khoá nấc phanh
     if (T.rev) { const W2 = T.W, bufS = W2.sw && W2.sw.ph === 'B' && Math.abs(T.x - W2.sw.sM) < 3000 ? W2.sw.sM - W2.sw.ub : -440, xl = bufS + T.veh.len + 1; if (T.x < xl) { T.x = xl; T.v = 0; } }      // chạy lùi (chế độ nhà phát triển): không lùi xuyên chắn cuối đường (đuôi tàu dừng sát chắn: đầu tuyến cách vạch 0 là 440 m, Omagari khung ĐI là chắn sau lưng)
     // nhiệt phanh (má phanh nóng khi dùng phanh đĩa; tái sinh chia bớt ở tốc độ cao; phanh khẩn không tái sinh) và điện năng
     if (aBr > 0 && T.v > 0.2) { const rg = T.f < -1.05 ? 0 : (T.v > 25 ? 0.7 : T.v > 12 ? 0.35 : 0.05); T.bt += 0.0004 * (1 - rg) * aBr * T.v * dt; T.regen += aBr * mass * T.v * rg * 0.75 * dt / 3.6e6; }
@@ -723,7 +747,7 @@
     if (T.phase === 'run') {
       const j = nextTarget(T), mk = M[j];
       if (T.v < 0.05 && Math.abs(T.x - mk.s) <= G.stopTol + 5) {
-        T.v = 0; T.f = 0; T.k = j; T.arrT = W.t; T.sbSince = null; T.atMark = true; if (!T.isLead) { T.pw = 0; T.pwCut = false; T.bk = 8; }      // đỗ ga: cần phanh luôn ở EB
+        T.v = 0; T.f = 0; T.k = j; T.arrT = W.t; T.sbSince = null; T.atMark = true; if (!T.isLead) { T.pw = 0; T.pwCut = false; T.bk = 7; T.ebLatch = false; T.ebArm = undefined; }      // đỗ ga: cần phanh ở B7 (không dùng EB)
         T.door = (T.isLead || mk.mainStop || T.noPax || mk.sig) ? 'closed' : 'open'; T.doorT = 0;      // tàu kiểm tra (không hành khách): đỗ ở ga nhưng không mở cửa T.cs = false;
         if (mk.mainStop && !T.isLead) W.say('bad', _t('Dừng ở ĐƯỜNG CHÍNH tại {0} (quá gần để rẽ ghi sang đường sân ga): không có sân ga bên cạnh, cửa KHÔNG mở. Chờ lệnh điều độ rồi chạy tiếp.', mk.name));
         const e = T.x - mk.s, planned = mk.arr != null ? mk.arr : mk.pt;
@@ -804,6 +828,7 @@
   function autopilot(T, margin) {
     const c = autoRaw(T, margin);
     if (c === undefined) { T._ap = 0; return c; }
+    if (c <= -1.3) { T._ap = c; return c; }      // khẩn cấp (EB): không làm mượt
     const p = T._ap || 0, lim = (c < p ? 0.8 : 0.35) * 0.05;
     T._ap = Math.max(p - lim, Math.min(p + lim, c)); return T._ap;
   }
@@ -814,7 +839,7 @@
     if (deadAt(W, T.x, 450, 30) && d > 600) return 0;                           // đoạn cách điện: trôi
     const m = (margin === undefined ? (T.isLead ? 4 : (W.diff.atcOver * 3.6 < 1 ? 9 : 4)) : margin) / 3.6;
     let vT = Math.max(0, T.allowed - m);
-    { const xg = xingAhead(W, T, 2500); if (xg) { const vx = Math.sqrt(2 * 0.45 * Math.max(0, xg.s - 90 - T.x)); if (v < 0.6 && xg.s - T.x < 700) return -0.3; if (v > vx) return -0.9; vT = Math.min(vT, vx); } }      // đã dừng (hoặc gần dừng) trước đường ngang có xe kẹt: giữ phanh ổn định B1          // xe kẹt ở đường ngang: dừng trước đường ngang
+    { const xg = xingAhead(W, T, 2500); if (xg) { const vx = Math.sqrt(2 * 0.45 * Math.max(0, xg.s - 90 - T.x)); if (v < 0.6 && xg.s - T.x < 700) return -0.3; if (v > vx) { const need = v * v / (2 * Math.max(xg.s - 30 - T.x, 1)); return need >= T.veh.aB7 ? EBCMD(T) : -1; } vT = Math.min(vT, vx); } }      // đã dừng (hoặc gần dừng) trước đường ngang có xe kẹt: giữ phanh ổn định B1          // xe kẹt ở đường ngang: dừng trước đường ngang
     let soft = false;                                                    // giới hạn do kế hoạch đúng giờ (không phải an toàn): chỉ trôi/phanh nhẹ khi vượt đáng kể
     const arr = mk.arr != null ? mk.arr : (mk.pt != null && mk.stop ? mk.pt : null), remT = arr != null ? arr - W.t : 0;
     const ai = T.isLead && W.net, slack = ai ? 50 : 20, fac = ai ? 1.12 : 1.06;
@@ -828,10 +853,10 @@
       T._stopB = cb; return -cb; }
     T._stopB = undefined;
     const err = vT - v;
-    if (curveLim && v > vL - 0.5) return -Math.min(0.9, 0.12 + 0.6 * (v - vL + 0.5));        // bám đường cong phanh về ga: phanh liên tục theo độ lệch, không nhấp nhả
+    if (curveLim && v > vL - 0.5) return -Math.min(1, 0.12 + 0.6 * (v - vL + 0.5));        // bám đường cong phanh về ga: phanh liên tục theo độ lệch, không nhấp nhả
     const cruise = (resistOf(T, v) + massOf(T) * 9.81 * T.grade / 1000) / tractiveOf(T, v) + 0.6 * err;      // luật giữ tốc độ trơn, giống chế độ khoá tốc độ (CS): lực kéo bù cản + độ dốc, cộng hiệu chỉnh theo sai lệch
     // giữ tốc độ (giới hạn an toàn như 110 km/h, hoặc theo kế hoạch giờ): luật trơn liên tục, không có ngưỡng bật/tắt nên không dội (trước đây phanh mạnh khi sai lệch < -0,8 m/s rồi nhả về -0,09 làm nấc B1-B2-B3 nhảy ~3 lần/giây); chỉ vượt nhiều mới phanh mạnh
-    if (err < (soft ? -2.5 : -1.5)) { T._apBrk = 1; return -Math.min(0.9, (-err) * 0.6 + 0.05); }
+    if (err < (soft ? -2.5 : -1.5)) { T._apBrk = 1; return -Math.min(1, (-err) * 0.6 + 0.05); }
     T._apBrk = 0; return Math.max(-0.25, Math.min(1, cruise));
   }
 
@@ -982,10 +1007,10 @@
     m.sdisp = true; m.stop = true; m.arr = m.pt; m.dep = m.pt + 90; fillPlan(T.M); T.orderAt = W.t;
     W.say('warn', _t('Điều độ: đoạn đường đơn phía sau {0} đang có {1} (ngược chiều), DỪNG TRÁNH tại {0}. Dừng đúng vạch, chờ tàu ngược chiều qua rồi mới chạy tiếp.', m.name, sb));
   }
-  // Ghép toa chiều lên (Komachi/Tsubasa + Hayabusa/Yamabiko): đoàn Tohoku chưa kịp vào ga ghép thì tàu nhánh chạy tới GA THÔNG QUA liền trước ga ghép (Maegata trước Morioka) và dừng chờ ở đó (cửa không mở, không PA/melody) cho tới khi đoàn Tohoku đã vào ga; quyết định khi còn ≥ 1200 m (kịp hãm), cùng tiêu chuẩn với joinBlock (không chờ nếu đoàn Tohoku sẽ tới đủ sớm)
+  // Ghép toa chiều lên (Komachi/Tsubasa + Hayabusa/Yamabiko): đoàn Tohoku chưa kịp vào ga ghép thì tàu nhánh chạy tới GA THÔNG QUA có đường nhánh gần ga ghép nhất (Okama trước Maegata, Morioka) và dừng chờ ở đó (cửa không mở, không PA/melody) cho tới khi đoàn Tohoku đã vào ga; quyết định khi còn ≥ 1200 m (kịp hãm), cùng tiêu chuẩn với joinBlock (không chờ nếu đoàn Tohoku sẽ tới đủ sớm)
   function joinDispatch(W, T) {
     const cp = T.cp; if (!cp || cp.done || cp.kind !== 'join' || T !== W.player || T.isLead || T.ghost || W.mission || T.phase !== 'run') return;
-    const M = T.M, jn = M.findIndex(m => m.i === cp.i && m.stop), pj = jn - 1, mp = M[pj]; if (jn < 2 || !mp || mp.stop || mp.sdisp || pj <= T.k || mp.pt == null) return;
+    const M = T.M, jn = M.findIndex(m => m.i === cp.i && m.stop), pj = jn >= 0 ? joinWaitIdx(T, jn) : -1, mp = M[pj]; if (jn < 2 || pj < 0 || !mp || mp.stop || mp.sdisp || pj <= T.k || mp.pt == null) return;
     const d = mp.s - T.x; if (d < 1200 || d > 9000) return; const js = joinState(W, T); if (!js || js.arrived) return;
     const arrJ = M[jn].arr0 !== undefined && M[jn].arr0 !== null ? M[jn].arr0 : (M[jn].arr != null ? M[jn].arr : M[jn].pt), tr = arrJ != null ? Math.max(60, arrJ - mp.pt) : 240, tTo = d / Math.max(T.v, 20);
     if (!js.held && js.eta <= js.now + tTo + 0.92 * tr - 20) return;
@@ -1426,7 +1451,7 @@
     const T = W.player; if (W.sw !== null) swSync(W);
     if (auto) { autoDepart(T); autoExtras(T); }
     if (W.running) {
-      W.t += dt; fire(W); advanceLead(W, dt);
+      W.t += dt; dmStep(W, T, dt, auto); fire(W); advanceLead(W, dt);
       for (const m of W.pending) if (!m.done && !m.timeout && W.t - m.t > 120) { m.timeout = true; W.ackPen += 4; W.say('bad', _t('Điều độ: KHÔNG nhận được nhắc lại lệnh! (−4 điểm). Hãy nhấn Y để nhắc lại.')); }
       if (W.decision && W.t - W.decision.t0 > W.decision.timeout) { W.say('warn', _t('Hết thời gian trả lời: coi như từ chối.')); answerDecision(W, 'b'); }
       if (W.armedFire && T.x >= W.armedFire.s) { const af = W.armedFire; W.armedFire = null; af.fn(W); }
@@ -1438,8 +1463,9 @@
     if (auto) {
       { const zf = W.zones.find(z => z.kind === 'atcfault' && W.t >= z.tA && W.t <= z.tB && T.x >= z.s0 - 900 && T.x <= z.s1 + 100), want = zf ? 1 : 3; if (T.atcMode !== want && !T.ghost) atcApply(T, want); }      // tự lái: vào vùng ATC mất mã thì chuyển CHẠY CHẬM (30 km/h), ra khỏi vùng thì BẬT lại
       const c = autopilot(T);
+      if (c !== undefined && c < -1.05 && !T.ebLatch && !T.isLead) goEB(T);      // tự lái chỉ vào EB khi gặp sự kiện khẩn cấp (không dừng kịp trước chướng ngại)
       if (T.cs && c !== undefined && c < -0.02) cancelCS(T, _t('phanh'));      // tự lái áp phanh thì tắt tốc độ đều để tàu giảm tốc (nếu không tốc độ đều đè lệnh phanh)
-      if (c !== undefined) { T.pwCut = false; if (c >= 0) { T.pw = Math.round(c * 13); T.bk = 0; } else { T.pw = 0; const raw = -c * 7, cur = T.bk; let nb = c < -1.05 ? 8 : Math.round(raw);
+      if (c !== undefined && !T.ebLatch) { T.pwCut = false; if (c >= 0) { T.pw = Math.round(c * 13); T.bk = 0; } else { T.pw = 0; const raw = -c * 7, cur = T.bk; let nb = Math.min(7, Math.round(raw));
         if (nb >= 1 && nb < 8 && cur >= 1 && cur < 8 && Math.abs(raw - cur) < 0.8) nb = cur;      // trễ: nấc phanh hiển thị chỉ đổi khi lực lệch hẳn khỏi nấc hiện tại (không nhấp nháy khi lực nằm sát ranh giới hai nấc)
         T.bk = nb >= 1 ? nb : (c < -0.001 && T._apBrk ? 1 : 0); } }      // lực phanh rất nhỏ (< nấc B1) hiện là N      // lực phanh rất nhỏ (< nấc B1) hiện là N, không nhấp nháy B1 ↔ N
       step(T, dt, c === undefined ? {} : { cmd: c });
@@ -1742,15 +1768,15 @@
     });
     n = Math.max(1, n);
     const comfort = Math.max(0, 100 - T.comfort * D.comfortK), atcPen = T.atcCount * 8, earlyPen = Math.min(30, T.earlyDep * 0.3);
-    const ackPen = Math.min(20, W.ackPen), hornPen = Math.min(20, T.hornPen), wiperPen = Math.min(10, Math.round(T.wiperBad / 20)), lampPen = Math.min(10, Math.round((T.lampBad || 0) / 30)), warnPen = Math.min(25, Math.round((T.warnBad || 0) / 2)), atcOffPen = Math.min(30, Math.round((T.atcOffBad || 0) / 8) + (T.atcCuts || 0) * 3);
+    const ackPen = Math.min(20, W.ackPen), hornPen = Math.min(20, T.hornPen), wiperPen = Math.min(10, Math.round(T.wiperBad / 20)), lampPen = Math.min(10, Math.round((T.lampBad || 0) / 30)), warnPen = Math.min(25, Math.round((T.warnBad || 0) / 2)), atcOffPen = Math.min(30, Math.round((T.atcOffBad || 0) / 8) + (T.atcCuts || 0) * 3), dmPen = Math.min(DM.penMax, (T.dmEb || 0) * DM.pen);
     const colPen = T.collision ? 100 : 0, anxPen = T.panic ? 10 : 0,      // trưởng tàu tự phát thanh trấn an nên chỉ còn phạt khi hành khách đã hoảng loạn (hầu như không xảy ra)
        firePen = T.fireTunnel ? 15 : 0, deadPen = Math.min(20, (T.deadViol || 0) * 6), xingPen = Math.min(40, (T.xingHit || 0) * 25), netBonus = clamp(W.netScore || 0, -9, 9);
-    const final = Math.max(0, Math.min(100, Math.round(tot / (2 * n) * 0.7 + comfort * 0.3 - atcPen - earlyPen - ackPen - hornPen - wiperPen - lampPen - atcOffPen - warnPen - anxPen - firePen - deadPen - xingPen - colPen + netBonus)));
-    return { out, comfort: Math.round(comfort), atcPen, earlyPen: Math.round(earlyPen), ackPen, hornPen, wiperPen, lampPen, atcOffPen, warnPen, anxPen, firePen, deadPen, xingPen, netBonus, final, kwh: Math.round(T.kwh), regen: Math.round(T.regen), btMax: T.btMax || 0 };
+    const final = Math.max(0, Math.min(100, Math.round(tot / (2 * n) * 0.7 + comfort * 0.3 - atcPen - earlyPen - ackPen - hornPen - wiperPen - lampPen - atcOffPen - dmPen - warnPen - anxPen - firePen - deadPen - xingPen - colPen + netBonus)));
+    return { out, comfort: Math.round(comfort), atcPen, earlyPen: Math.round(earlyPen), ackPen, hornPen, wiperPen, lampPen, atcOffPen, dmPen, warnPen, anxPen, firePen, deadPen, xingPen, netBonus, final, kwh: Math.round(T.kwh), regen: Math.round(T.regen), btMax: T.btMax || 0 };
   }
 
   const api = { omiPicks, toggleReverse, swSync, swFlip, swIdx, swWait, fkOf, fkLanes, fkFollows, fkOwnOpp, trunkLanes, runJn, runCfg, runLane, runStep, leadDelta, runBefore, branchDeltas, branchLane0, ownPair, supportAt, supportColumns, supportPlan, wireAt, slabAt, fenceAt, FENCE_H, FENCE_OFF, FENCE_XGAP, mapX, joinState, joinBlock, joinGate, joinGeom, coupleOf, onShared, labelAt, vehAt, dupHidden, hudLabel, miniPairOf, injectQuake, logosOf, LOGO_OF, passersAt, passDur, oppThruDur, oppThruZ, refreshOpposing, ATCN, INSPECT, SENSORS, makeMission, toggleMeasure, markDefect, measureQ, oppKey, trunkOff, xbOf, xbLanes, xbBprof, XB_ZB1, tAtKm, shareInfo, pickForeign, COUPLE_GAP, singleW, singleEff, oppHidden: (W, T) => singleEff(W, T.x) > 0.25, G, VEH, DIFF, WEATHER, LINE_META, NOTCH_MIN, NOTCH_MAX, notchName, rng, sOfKm, kmOfS, lineOf, biomeAt, gradeAt, gradeKm, inTunnel, structAt, curveAt, lampOn, needsLight, cycleLamp, toggleATC, atcMove, atcGo, ATC_NAMES, turnoutZones, divertsAt, sharesPlatformLane, switchPoints, stationDiverts, trainSeq, timeAt, makeTrip, fillPlan, catalogOf, pickLead, passers,
     createWorld, spawnAt, fgnEvent, createNetwork, inject, netTick, netScore, dispatch: D_, tick, step, allowedSpeed, plannedTime, autopilot, autoDepart, captainDoor, autoExtras, nextTarget, score, fmtT, allTrains, massOf, resistOf, tractiveOf,
-    setPower, setBrake, coast, toggleCS, adjustCS, toggleWiper, honk, confirmATC, requestClose, ackOldest, announcePA, answerDecision, departBlock, departNow, handleCmd };
+    setPower, setBrake, dmTouch, dmAck, coast, toggleCS, adjustCS, toggleWiper, honk, confirmATC, requestClose, ackOldest, announcePA, answerDecision, departBlock, departNow, handleCmd };
   if (typeof module !== 'undefined') module.exports = api; else root.Sim = api;
 })(typeof window !== 'undefined' ? window : globalThis);

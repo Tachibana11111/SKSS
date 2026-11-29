@@ -72,7 +72,7 @@ if (section('3. Vật lý: tốc độ tối đa, độ dốc, tải, phanh, nhi
   ok(gMax <= 20.01 && gMin >= -20.01, 'độ dốc Tokaido không vượt 20‰', `${gMin.toFixed(1)}..${gMax.toFixed(1)}`); ok(gMax > 3 && gMin < -3, 'độ dốc có lên và xuống');
   // nhiệt phanh + mờ phanh sau phanh khẩn lặp lại
   const W1 = Sim.createWorld('tsk', trip, { diff: 'easy', lead: false, events: false }), T1 = W1.player; Sim.requestClose(T1); T1.pw = 13; let n = 0; while (T1.phase === 'dwell' && n++ < 1e4) Sim.tick(W1, 0.05, {}, false);
-  T1.phase = 'run'; T1.v = 75; T1.x = 5000; Sim.setBrake(T1, 8); n = 0; while (T1.v > 0.1 && n++ < 1e5) Sim.tick(W1, 0.05, {}, false); const btEB = T1.bt;
+  T1.phase = 'run'; T1.v = 75; T1.x = 5000; Sim.setBrake(T1, 8, true); n = 0; while (T1.v > 0.1 && n++ < 1e5) Sim.tick(W1, 0.05, {}, false); const btEB = T1.bt;
   ok(T1.btMax > 0.8, 'một lần phanh khẩn từ 270 km/h làm má phanh nóng > 0.8', (T1.btMax || 0).toFixed(2)); ok(T1.kwh > 0, 'có tiêu hao điện'); ok(T1.regen >= 0, 'có số liệu tái sinh');
 }
 
@@ -1018,10 +1018,10 @@ if (section('38. Xuất phát từ Tokyo (đường ga nhập đường chính n
   ok(bad === 0, 'trên đoạn đi chung đường chính ngược chiều (330-870 m) không có tàu ngược chiều nào trong vùng va chạm', String(bad));
   ok(blocked === 0 || /ngược chiều/.test(msg) || /opposite/.test(msg), 'lý do giữ tàu nêu rõ tàu ngược chiều', msg);
 }
-if (section('39. Cần phanh mặc định EB, ga bị ngắt khi phanh, trưởng tàu tự đóng cửa, ATC giảm dần')) {
+if (section('39. Cần phanh mặc định B7, EB hai lần và khoá tới khi dừng, ga bị ngắt khi phanh, trưởng tàu tự đóng cửa, ATC giảm dần')) {
   const rec = find('tsk', 'Nozomi', 'down', 12, 15), trip = Sim.makeTrip('tsk', rec, 12, 15);
-  // 1) vào màn chơi: phanh EB; trưởng tàu đóng cửa sau ~10 s (đèn các toa xanh = T.door 'closed'), cửa mở ở ga đầu trước đó
-  { const W = Sim.createWorld0('tsk', trip, { diff: 'easy', seed: 1, lead: false, events: false }), T = W.player; ok(T.bk === 8 && T.pw === 0 && !T.pwCut, 'khởi đầu: cần phanh ở EB, cần ga ở N');
+  // 1) vào màn chơi: phanh B7; trưởng tàu đóng cửa sau ~10 s (đèn các toa xanh = T.door 'closed'), cửa mở ở ga đầu trước đó
+  { const W = Sim.createWorld0('tsk', trip, { diff: 'easy', seed: 1, lead: false, events: false }), T = W.player; ok(T.bk === 7 && T.pw === 0 && !T.pwCut, 'khởi đầu: cần phanh ở B7, cần ga ở N');
     ok(!Sim.setPower(T, 3) && T.pw === 0, 'phanh chưa về N: không kéo được ga'); let n = 0; while (n++ < 150) Sim.tick(W, 0.05, {}, false); ok(T.door === 'open', 'trước 10 s cửa còn mở (' + T.door + ')');
     n = 150; while (T.door !== 'closed' && n++ < 2000) Sim.tick(W, 0.05, {}, false); ok(T.door === 'closed' && n * 0.05 > 10 && n * 0.05 < 40, 'trưởng tàu tự đóng cửa sau khoảng 10–25 s (' + (n * 0.05).toFixed(1) + ' s)', [T.door, n]);
     Sim.tick(W, 0.05, {}, false); ok(T.phase === 'dwell', 'cửa đã đóng nhưng phanh còn EB: tàu chưa đi');
@@ -1036,9 +1036,39 @@ if (section('39. Cần phanh mặc định EB, ga bị ngắt khi phanh, trưở
   // 3) động đất: ga về N, phanh lên EB
   { const W = Sim.createWorld('tsk', trip, { diff: 'easy', seed: 1, lead: false, events: false }), T = W.player; Sim.requestClose(T); let n = 0; while (T.door !== 'closed' && n++ < 2000) Sim.tick(W, 0.05, {}, false); Sim.setPower(T, 10); for (let i = 0; i < 400; i++) Sim.tick(W, 0.05, {}, false);
     Sim.inject(W, 'eqk', { sec: 200 }); Sim.tick(W, 0.05, {}, false); ok(T.pw === 0 && T.bk === 8 && !T.pwCut, 'động đất: cần ga về N, cần phanh lên EB', [T.pw, T.bk]); }
-  // 4) đỗ ga: phanh tự lên EB khi dừng
+  // 4) đỗ ga: phanh tự lên B7 khi dừng (không dùng EB)
   { const r = runAuto('tsk', rec, 12, 15); ok(r.T.finished, 'chạy hết chuyến'); const W = Sim.createWorld('tsk', trip, { diff: 'easy', seed: 1, lead: false, events: false }), T = W.player; let n = 0, ebAt = true; Sim.requestClose(T); while (T.door !== 'closed' && n++ < 2000) Sim.tick(W, 0.05, {}, false);
-    n = 0; while (T.k < 1 && !T.finished && n++ < 4e6) Sim.tick(W, 0.05, {}, true); ok(T.k >= 1 && T.bk === 8 && T.pw === 0, 'đỗ ga: cần phanh ở EB', [T.phase, T.k, T.bk, T.pw]); }
+    n = 0; while (T.k < 1 && !T.finished && n++ < 4e6) Sim.tick(W, 0.05, {}, true); ok(T.k >= 1 && T.bk === 7 && T.pw === 0, 'đỗ ga: cần phanh ở B7', [T.phase, T.k, T.bk, T.pw]);
+    
+    // EB: từ B7 lên EB phải bấm hai lần (3 s), đã vào EB thì khoá tới khi dừng hẳn
+    { const W1 = Sim.createWorld('tsk', trip, { diff: 'easy', seed: 1, lead: false, events: false }), T1 = W1.player; W1.running = true; T1.phase = 'run'; T1.started = true; T1.door = 'closed'; T1.v = 60; T1.x = 5000; T1.bk = 0; W1.t = 100;
+      for (let i = 0; i < 7; i++) Sim.setBrake(T1, T1.bk + 1);
+      ok(T1.bk === 7, 'W bảy lần: B7', T1.bk);
+      Sim.setBrake(T1, T1.bk + 1); ok(T1.bk === 7 && !T1.ebLatch, 'bấm lần đầu ở B7: chỉ cảnh báo, chưa vào EB', [T1.bk, T1.ebLatch]);
+      W1.t += 4; Sim.setBrake(T1, T1.bk + 1); ok(T1.bk === 7, 'lần hai sau quá 3 s: không tính xác nhận (cảnh báo lại)', T1.bk);
+      W1.t += 1; Sim.setBrake(T1, T1.bk + 1); ok(T1.bk === 8 && T1.ebLatch, 'hai lần trong 3 s: vào EB và khoá', [T1.bk, T1.ebLatch]);
+      Sim.setBrake(T1, 3); Sim.setBrake(T1, 0); Sim.setPower(T1, 5); ok(T1.bk === 8 && T1.pw === 0, 'đang EB: đổi nấc phanh / ga đều vô dụng', [T1.bk, T1.pw]);
+      let n = 0; while (T1.v > 0.02 && n++ < 1e5) Sim.tick(W1, 0.05, {}, false); ok(T1.v < 0.05 && !T1.ebLatch, 'dừng hẳn: mở khoá', [T1.v, T1.ebLatch]); Sim.setBrake(T1, 2); ok(T1.bk === 2, 'sau khi dừng đổi được nấc phanh', T1.bk);
+      // bấm EB từ nấc thấp (ví dụ click cần phanh): cũng phải xác nhận
+      T1.bk = 3; T1.ebArm = undefined; W1.t += 10; Sim.setBrake(T1, 8); ok(T1.bk === 3, 'chọn EB từ B3: lần đầu chưa vào EB', T1.bk); Sim.setBrake(T1, 8); ok(T1.bk === 8 && T1.ebLatch, 'lần hai vào EB', T1.bk); }
+    { const Wa = Sim.createWorld('tsk', trip, { diff: 'easy', seed: 1, lead: false, events: false }), Ta = Wa.player; let n = 0, mx = 0, eb = 0, b7 = 0; Sim.requestClose(Ta); while (Ta.door !== 'closed' && n++ < 2000) Sim.tick(Wa, 0.05, {}, false);
+      n = 0; while (!Ta.finished && n++ < 4e6) { Sim.tick(Wa, 0.05, {}, true); if (Ta.phase === 'run') { if (Ta.bk > mx) mx = Ta.bk; if (Ta.bk === 8) eb++; if (Ta.bk === 7) b7++; } if (Ta.k >= 3) break; }
+      ok(eb === 0 && mx <= 7, 'tự lái chạy thường (3 ga đầu): không bao giờ lên EB', [mx, eb, b7]); console.log('  (tự lái: nấc phanh cao nhất ' + mx + ', số bước ở B7 ' + b7 + ')'); }
+    // thiết bị người chết: 60 s không thao tác -> điện đàm (Y); +5 s -> bíp; +10 s -> EB khoá + trừ điểm; Y / thao tác / tự lái / đỗ ga đặt lại
+    { const mk = () => { const Wd = Sim.createWorld('tsk', trip, { diff: 'easy', seed: 1, lead: false, events: false }), Td = Wd.player; Wd.running = true; Wd.deadman = true; Td.phase = 'run'; Td.started = true; Td.door = 'closed'; Td.v = 25; Td.x = 20000; Td.bk = 0; Td.pw = 0; Td.csSet = 0; return [Wd, Td]; };
+      const run = (Wd, secs, auto) => { for (let i = 0; i < secs / 0.05; i++) Sim.tick(Wd, 0.05, {}, !!auto); };
+      { const [Wd, Td] = mk(); run(Wd, 59, false); ok(!Td.dm || Td.dm.stage === 0, 'người chết: 59 s chưa có gì', Td.dm && Td.dm.stage); run(Wd, 2, false); ok(Td.dm.stage === 1, 'người chết: sau 60 s điện đàm yêu cầu xác nhận (stage 1)', Td.dm.stage);
+        run(Wd, 5, false); ok(Td.dm.stage === 2, 'người chết: 5 s sau vẫn chưa bấm Y: bíp (stage 2)', Td.dm.stage); ok(!Td.ebLatch, 'chưa vào EB trong lúc bíp', Td.ebLatch);
+        run(Wd, 10.5, false); ok(Td.ebLatch && Td.bk === 8 && Td.dmEb === 1, 'người chết: hết 10 s không bấm Y: tự vào EB và khoá', [Td.ebLatch, Td.bk, Td.dmEb]);
+        let n = 0; while (Td.v > 0.02 && n++ < 1e5) Sim.tick(Wd, 0.05, {}, false); const sc = Sim.score(Td, Wd); ok(sc.dmPen === 6, 'người chết: EB do không thao tác bị trừ 6 điểm', sc.dmPen); }
+      { const [Wd, Td] = mk(); run(Wd, 61, false); ok(Td.dm.stage === 1, 'người chết (Y): đang hỏi', Td.dm.stage); Sim.dmTouch(Td); ok(Td.dm.stage === 1, 'đang hỏi: thao tác khác không thay Y', Td.dm.stage); ok(Sim.dmAck(Td) === true && Td.dm.stage === 0, 'Y xác nhận: về trạng thái bình thường', Td.dm.stage); run(Wd, 30, false); ok(Td.dm.stage === 0, 'sau Y đếm lại từ 0', Td.dm.idle);
+        run(Wd, 31, false); ok(Td.dm.stage === 1, 'đủ 60 s nữa lại hỏi', Td.dm.stage); run(Wd, 6, false); ok(Td.dm.stage === 2, 'bíp', Td.dm.stage); Sim.dmAck(Td); ok(Td.dm.stage === 0 && !Td.ebLatch, 'Y khi đang bíp: huỷ, không EB', [Td.dm.stage, Td.ebLatch]); }
+      { const [Wd, Td] = mk(); for (let k = 0; k < 4; k++) { run(Wd, 40, false); Sim.dmTouch(Td); } ok(Td.dm.stage === 0 && !Td.ebLatch && Td.dmEb === undefined, 'có thao tác mỗi 40 s: không bao giờ hỏi', Td.dm.stage); }
+      { const [Wd, Td] = mk(); run(Wd, 120, true); ok(!Td.dm || (Td.dm.stage === 0 && !Td.ebLatch), 'tự lái bật: thiết bị người chết không chạy', Td.dm && Td.dm.stage); }
+      { const [Wd, Td] = mk(); Wd.deadman = false; run(Wd, 120, false); ok(!Td.dm && !Td.ebLatch, 'chế độ không có người chết (Học lái): không hỏi', Td.dm); }
+      { const [Wd, Td] = mk(); Td.phase = 'dwell'; Td.v = 0; run(Wd, 120, false); ok(!Td.dm || Td.dm.stage === 0, 'đỗ ga: không đếm', Td.dm && Td.dm.stage); } }
+    // tự lái: không tự vào EB trong chạy thường, nhưng dùng được B7
+    { const r2 = runAuto('tsk', rec, 12, 15); ok(r2.T.finished && !(r2.T.log || []).some(e => e[0] === 'EB'), 'tự lái chạy thường không phát sinh EB', (r2.T.log || []).filter(e => e[0] === 'EB').length); } }
   // 5) ATC giảm dần: giới hạn tốc độ không rơi quá 1,6 × gia tốc ATC mỗi giây (trừ động đất / đứng ga / đường cong phanh liên tục)
   { const W = Sim.createWorld('tsk', Sim.makeTrip('tsk', rec, 12, 16), { diff: 'normal', seed: 5, lead: false, events: true }), T = W.player; let n = 0, prev = null, worst = 0; const dt = 0.05;
     while (!T.finished && n++ < 2e6) { Sim.tick(W, dt, {}, true); if (T.phase === 'run' && !T.cut && prev !== null && T.allowed < prev && T.allowed > 2 && Math.abs(T.allowed - T.hard) > 0.05) worst = Math.max(worst, (prev - T.allowed) / dt); prev = T.phase === 'run' && !T.cut ? T.allowed : null; }
@@ -1048,7 +1078,9 @@ if (section('39. Cần phanh mặc định EB, ga bị ngắt khi phanh, trưở
     ok(/lever\(12 \+ GX, PY, 119, PH, 'bk'\); lever\(557 \+ GX, PY, 119, PH, 'pw'\)/.test(fu), 'cần phanh bên trái, cần ga bên phải');
     ok(!/lampsL|doAct\('door'\)|doAct\('eb'\)|doAct\('coast'\)|Bất an hành khách|Nhiệt má phanh/.test(fu), 'không còn đèn báo, nút đóng cửa, phanh khẩn, về N, thanh bất an / nhiệt má phanh');
     ok((fu.match(/miniGauge\(gx,/g) || []).length === 4, 'bốn đồng hồ nhỏ xếp dọc');
-    ok(/k === 'w' \|\| k === 'W'\) doAct\('brake', 1\)/.test(idx) && /k === 'ArrowDown'\) doAct\('power', 1\)/.test(idx) && !/doAct\('coast'\)|doAct\('eb'\)|doAct\('door'\)/.test(idx.slice(idx.indexOf("addEventListener('keydown'"))), 'phím: W/S phanh, ↑/↓ ga; bỏ Space, Q, Enter'); }
+    ok(/simAcc \+= sc \* rdt/.test(idx) && /while \(simAcc >= 0\.05/.test(idx) && !/Math\.ceil\(sc \* rdt/.test(idx), 'đồng hồ game: dồn phần dư thời gian (bước cố định 0,05 s), không làm tròn lên mỗi khung hình (lỗi cũ: 60 fps chạy 3 s game mỗi giây thật)');
+    ok(/T\.x \+= \(T\.rev \? -1 : 1\) \* T\.v \* simAcc/.test(idx) && /finally \{ if \(xs !== null\) T\.x = xs; \}/.test(idx), 'nội suy hình ảnh: vị trí tàu ta chỉ ngoại suy lúc vẽ và luôn được khôi phục');
+    ok(/k === 'w' \|\| k === 'W'\) \{ if \(e\.repeat && T\.bk >= 7\)[^]*?doAct\('brake', 1\)/.test(idx) && /k === 'ArrowDown'\) doAct\('power', 1\)/.test(idx) && !/doAct\('coast'\)|doAct\('eb'\)|doAct\('door'\)/.test(idx.slice(idx.indexOf("addEventListener('keydown'"))), 'phím: W/S phanh, ↑/↓ ga; bỏ Space, Q, Enter'); }
 }
 
 if (section('40. Cần ATC 4 nấc (BẬT / CHỈ BÁO / CHẠY CHẬM 30 / CẮT), đã bỏ cần vẹt, phím M bản đồ, B chạy lùi')) {
@@ -1101,8 +1133,8 @@ if (section('33a. Đoàn ghép Tohoku + mini và đường đơn: mẫu tàu sau
         { const j0 = global.NatCat && Wj._jc; if (j0) { const dd = global.NatCat.delayOf(Wj, j0.c.key), ef = Wj.trip.t0 + Wj.t - (dd ? dd.delay : 0); if (ef < j0.c.ta(j0.p) - 45) { const gg = Sim.joinGeom(Tj); if (gg) maxIn = Math.max(maxIn, Tj.x - gg.zs); } } }
         if (Tj.cpWait) waited = true; if (startOk === null && Tj.coup && Tj.coup.kind === 'join') startOk = arrived(); if (!e5Seen && Wj.parked.some(p => p.kind === 'wait')) { e5Seen = true; e5Ok = arrived(-40); } }
       ok(strand === 0, lid + ' ' + rec0.t + ' ' + rec0.n + ' (seed ' + sd + (ev ? ', có sự cố' : '') + '): không dừng giữa đường trước ga ghép (' + strand + ' lần)', strand); ok(startOk === true, lid + ' (seed ' + sd + '): chỉ nối khi đoàn Tohoku đối tác đã vào ga', startOk); ok(maxIn <= 0, lid + ' (seed ' + sd + '): tàu nhánh không vào đoạn ghi nối vào tuyến Tohoku khi đoàn Tohoku chưa về ga ghép (sát nhất ' + Math.round(maxIn) + ' m so với mép đoạn ghi)', maxIn); ok(e5Ok === true, lid + ' (seed ' + sd + '): đoàn Tohoku chờ chỉ hiện khi đoàn thật sắp tới (≤ 40 s trước giờ đến)', e5Ok); ok(Tj.veh.key === rec0.cp[1] || Tj.k < jJ + 1, lid + ' (seed ' + sd + '): nối xong thành ' + rec0.cp[1], Tj.veh.key); }
-    const Wb = Sim.createWorld('aki', Sim.makeTrip('aki', k10, Sim.lineOf('aki').stations.length - 1, 0), { diff: 'normal', seed: 3, lead: false, events: true }), Tb = Wb.player; let nb = 0, msg = null; while (nb++ < 3e6 && Wb.t < 6000) { Sim.tick(Wb, 0.05, {}, true); if (Tb.phase === 'dwell' && Tb.M[Tb.k].name === 'Maegata' && Wb.t > 4000) { msg = Sim.joinBlock(Tb); break; } }
-    ok(typeof msg === 'string' && /Hayabusa 10/.test(msg), 'Hayabusa 10 trễ: Komachi 10 chạy tới Maegata (ga liền trước Morioka) và bị giữ ở đó với lời nhắn nêu Hayabusa 10', msg); }
+    const Wb = Sim.createWorld('aki', Sim.makeTrip('aki', k10, Sim.lineOf('aki').stations.length - 1, 0), { diff: 'normal', seed: 3, lead: false, events: true }), Tb = Wb.player; let nb = 0, msg = null; while (nb++ < 3e6 && Wb.t < 6000) { Sim.tick(Wb, 0.05, {}, true); if (Tb.phase === 'dwell' && Tb.M[Tb.k].name === 'Okama' && Wb.t > 4000) { msg = Sim.joinBlock(Tb); break; } }
+    ok(typeof msg === 'string' && /Hayabusa 10/.test(msg), 'Hayabusa 10 trễ: Komachi 10 chạy tới Okama (ga thông qua có đường nhánh trước Morioka) và bị giữ ở đó với lời nhắn nêu Hayabusa 10', msg); }
   // Yamagata (Tsubasa + Yamabiko, mini E8, ga ghép/tách Fukushima): cùng các quy tắc như Akita
   { const Yl = Sim.lineOf('yam'), yr = (n, d) => Yl.trains.find(t => t.t === 'Tsubasa' && t.n === n && t.d === d), t123 = yr('123', 'down'), t122 = yr('122', 'up');
     ok(Sim.vehAt(t123, 100) === 'E8+E5' && Sim.vehAt(t123, 300) === 'E8' && Sim.vehAt(t122, 300) === 'E8' && Sim.vehAt(t122, 100) === 'E5+E8', 'mẫu tàu Tsubasa: chỉ còn E8 sau Fukushima, ghép thành E8+E5 / E5+E8 ở đoạn chung', [Sim.vehAt(t123, 100), Sim.vehAt(t123, 300), Sim.vehAt(t122, 300), Sim.vehAt(t122, 100)]);
@@ -2070,15 +2102,15 @@ if (section('33r. Tàu đỗ ở Omagari đổi mặt và lùi ra (không xuyên
       let n = 0, saw = false, door = null, early = 0; while (!T.finished && n++ < 4e6 && W.t < 20000) { Sim.tick(W, 0.1, {}, true); if (T.phase === 'dwell' && T.k === kS) { saw = true; door = door || T.door; early = T.earlyDep; } }
       ok(saw && door === 'closed' && early === 0, 'tín hiệu trường: tàu đỗ tránh với cửa ĐÓNG, không phạt khởi hành sớm', [saw, door, early]);
       ok(!T.results.some(r => r.station === m.name), 'tín hiệu trường: không chấm điểm dừng ga', T.results.map(r => r.station).join()); }
-    // 1d) ghép toa chiều lên: Hayabusa 10 tới Morioka muộn thì Komachi 10 chạy tới Maegata (ga thông qua liền trước Morioka) và dừng chờ, cửa đóng; không chờ ở Shizukuishi
+    // 1d) ghép toa chiều lên: Hayabusa 10 tới Morioka muộn thì Komachi 10 chạy tới Okama (ga thông qua có đường nhánh, không phải Maegata một đường) và dừng chờ, cửa đóng; không chờ ở Shizukuishi
     { const rec10 = LA.trains.find(t => t.t === 'Komachi' && t.n === '10' && t.d === 'up'), hay = window.LINES.toh.trains.find(t => t.t === 'Hayabusa' && t.n === '10' && t.d === 'up');
       const W = Sim.createWorld('aki', Sim.makeTrip('aki', rec10, ix('Shizukuishi'), ix('Morioka')), { diff: 'easy', seed: 1, lead: false, events: false }), T = W.player; if (!W.haz) NCr.init(W);
-      const cat = NCr.build(window.LINES).find(c => c.rec === hay), kM = T.M.findIndex(m => m.i === ix('Maegata')), kS = T.M.findIndex(m => m.i === ix('Shizukuishi')); ok(!!cat && kM > 0 && T.cp && T.cp.kind === 'join', 'Komachi 10 chiều lên là chuyến ghép với Hayabusa 10', [!!cat, kM, T.cp]);
+      const cat = NCr.build(window.LINES).find(c => c.rec === hay), kM = T.M.findIndex(m => m.i === ix('Okama')), kS = T.M.findIndex(m => m.i === ix('Shizukuishi')); ok(!!cat && kM > 0 && T.cp && T.cp.kind === 'join', 'Komachi 10 chiều lên là chuyến ghép với Hayabusa 10', [!!cat, kM, T.cp]);
       W.haz.delay.set(cat.key, { delay: 900, hold: 0, hit: {}, why: '', shake: -1e9, rate: 0 });      // Hayabusa 10 trễ 15 phút
       let n = 0, tIn = null, tOut = null, door = null, shizuStay = 0; while (!T.finished && n++ < 4e6 && W.t < 30000) { Sim.tick(W, 0.1, {}, true); NCr.step(W); if (T.phase === 'dwell' && T.k === kM) { if (tIn === null) { tIn = W.t; door = T.door; } } else if (tIn !== null && tOut === null && T.phase === 'run') tOut = W.t; if (T.phase === 'dwell' && T.k === kS) shizuStay += 0.1; }
-      ok(tIn !== null && door === 'closed' && T.M[kM].sig && T.M[kM].jwait, 'Komachi 10: dừng chờ ghép ở Maegata với cửa ĐÓNG', [tIn, door, T.M[kM].jwait]);
-      ok(tIn !== null && (tOut === null || tOut - tIn > 200), 'Komachi 10: chờ ở Maegata cho tới khi Hayabusa 10 vào ga (> 200 s)', [tIn, tOut]);
-      ok(shizuStay < 400 && !T.results.some(r => r.station === 'Maegata'), 'Komachi 10: không bị giữ ở Shizukuishi, và Maegata không tính điểm dừng ga', [shizuStay, T.results.map(r => r.station).join()]); }
+      ok(tIn !== null && door === 'closed' && T.M[kM].sig && T.M[kM].jwait, 'Komachi 10: dừng chờ ghép ở Okama với cửa ĐÓNG', [tIn, door, T.M[kM].jwait]);
+      ok(tIn !== null && (tOut === null || tOut - tIn > 200), 'Komachi 10: chờ ở Okama cho tới khi Hayabusa 10 vào ga (> 200 s)', [tIn, tOut]);
+      ok(shizuStay < 400 && !T.results.some(r => r.station === 'Okama'), 'Komachi 10: không bị giữ ở Shizukuishi, và Okama không tính điểm dừng ga', [shizuStay, T.results.map(r => r.station).join()]); }
     // 1e) khu gian Omagari – Akita (51,7 km) chia khối bởi các ga có chỗ tránh (Omagari, Jingūji–Kariwano là đoạn đường đôi, Ugo-Sakai, Wada, Akita): không bao giờ có hai tàu NGƯỢC chiều cùng trong một khối đường đơn (tàu tới sau đỗ chờ ở ga biên khối)
     { const kmOf = en => LA.stations[ix(en)].km, blocks = [['Omagari', 'Jinguji'], ['Kariwano', 'Ugo-Sakai'], ['Ugo-Sakai', 'Wada'], ['Wada', 'Akita']].map(([a, b]) => [kmOf(a), kmOf(b)]), first = LA.trains.filter(t => t.d === 'down').sort((p, q) => (p.s[0][2] != null ? p.s[0][2] : p.s[0][1]) - (q.s[0][2] != null ? q.s[0][2] : q.s[0][1]))[0], st0 = first.s.filter(e => !e[3]).map(e => e[0]);
       const W = Sim.createWorld('aki', Sim.makeTrip('aki', first, st0[0], st0[1]), { diff: 'easy', seed: 1, lead: false, events: false }); if (!W.haz) NCr.init(W);

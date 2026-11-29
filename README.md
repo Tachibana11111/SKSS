@@ -50,12 +50,12 @@ Bảng đầy đủ nằm trong **Cài đặt → Phím tắt**.
 
 | Phím | Việc |
 |---|---|
-| W / S | nâng / hạ cần phanh (N … B7, EB; tàu đỗ ga luôn ở EB, phải hạ về N mới chạy) |
+| W / S | nâng / hạ cần phanh (N … B7, EB; từ B7 lên EB phải bấm W hai lần, đã vào EB thì khoá tới khi tàu dừng hẳn; tàu đỗ ga ở B7, phải hạ về N mới chạy) |
 | ↓ / ↑ | tăng / giảm cần ga (N … P13). Áp phanh khi đang kéo thì ga bị **ngắt** (sọc vàng); muốn kéo lại phải đưa phanh về N rồi cần ga về N |
 | C · [ ] | tốc độ không đổi · chỉnh ∓5 km/h |
 | A / D | cần ATC 4 nấc nằm ngang: A hạ nấc (BẬT → CHỈ BÁO → CHẠY CHẬM 30 → CẮT, xuống CẮT phải bấm A lần nữa trong 4 s), D tăng nấc; bấm chuột vào nấc cũng được |
 | V · L | gạt mưa · đèn pha |
-| Y / N · B | nhắc lại lệnh, chấp nhận / từ chối · chạy lùi (chỉ khi đã dừng hẳn) |
+| Y / N · B | nhắc lại lệnh, chấp nhận / từ chối; **Y cũng là xác nhận "người chết"**: lái tay mà không thao tác gì 60 s thì điện đàm yêu cầu bấm Y, 5 s sau chưa bấm thì bíp 10 s, hết 10 s tàu tự vào EB và bị trừ điểm (tự lái và Học lái không có) · chạy lùi (chỉ khi đã dừng hẳn) |
 | K | (tàu kiểm tra) đánh dấu lỗi (đo tự chạy từ lúc rời ga) |
 | Tab · O | đổi khung nhìn · ẩn điện đàm |
 | , · . | cửa sổ hành khách bên trái · bên phải (bấm lại để về buồng lái) |

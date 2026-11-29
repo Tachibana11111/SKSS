@@ -50,12 +50,12 @@ The full table is in **Settings → Shortcuts**.
 
 | Key | Action |
 |---|---|
-| W / S | raise / lower the brake lever (N … B7, EB; at a station the brake is always at EB and must be lowered to N before the train can move) |
+| W / S | raise / lower the brake lever (N … B7, EB; press W twice to go from B7 to EB, and once in EB the lever is locked until the train has fully stopped; at a station the brake is at B7 and must be lowered to N before the train can move) |
 | ↓ / ↑ | increase / decrease the power lever (N … P13). Braking while power is applied **cuts** the power (yellow stripes); to apply power again, bring the brake to N and then the power lever to N |
 | C · [ ] | cruise control · adjust ∓5 km/h |
 | A / D | the horizontal 4-position ATC switch: A lowers a position (ON → WARN ONLY → CREEP 30 → CUT; going down to CUT needs A pressed again within 4 s), D raises a position; clicking a position works too |
 | V · L | wipers · headlights |
-| Y / N · B | repeat back an order, accept / decline · reverse (only when fully stopped) |
+| Y / N · B | repeat back an order, accept / decline; **Y is also the deadman confirmation**: if you drive by hand and touch nothing for 60 s the radio asks you to press Y, 5 s later it beeps for 10 s, and after that the train applies EB by itself and you lose points (not in autopilot or Learn to drive) · reverse (only when fully stopped) |
 | K | (inspection train) mark a defect (measuring starts automatically when the train leaves) |
 | Tab · O | change view · hide the radio |
 | , · . | left · right passenger window (press again to return to the cab) |

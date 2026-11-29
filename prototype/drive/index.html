@@ -273,7 +273,7 @@
     <div id="mSetC" style="max-width:560px"></div>
     <p class="dim" style="font-size:12px;margin-top:14px">Âm lượng và ù cabin chỉnh bằng nút loa trên thanh biểu tượng khi đang lái.</p>
     <div class="grp" style="margin-top:26px">Phím tắt</div>
-    <div class="kl"><div><span class="kc"><kbd>W</kbd><kbd>S</kbd></span><span>nâng / hạ cần phanh (EB ↔ N)</span></div><div><span class="kc"><kbd>↓</kbd><kbd>↑</kbd></span><span>tăng / giảm cần ga (P13 ↔ N)</span></div><div><span class="kc"><kbd>C</kbd></span><span>tốc độ không đổi</span></div><div><span class="kc"><kbd>[</kbd><kbd>]</kbd></span><span>chỉnh tốc độ không đổi ±5 km/h</span></div><div><span class="kc"><kbd>H</kbd></span><span>còi</span></div><div><span class="kc"><kbd>A</kbd><kbd>D</kbd></span><span>cần ATC: hạ nấc / tăng nấc</span></div><div><span class="kc"><kbd>V</kbd><kbd>L</kbd></span><span>gạt mưa / đèn pha</span></div><div><span class="kc"><kbd>Y</kbd><kbd>N</kbd></span><span>nhắc lệnh / từ chối</span></div><div><span class="kc"><kbd>B</kbd></span><span>chạy lùi (khi đã dừng hẳn)</span></div><div><span class="kc"><kbd>T</kbd></span><span>tự lái</span></div><div><span class="kc"><kbd>Tab</kbd></span><span>đổi khung nhìn</span></div><div><span class="kc"><kbd>,</kbd><kbd>.</kbd></span><span>cửa sổ trái / phải</span></div><div><span class="kc"><kbd>O</kbd></span><span>ẩn / hiện điện đàm</span></div><div><span class="kc"><kbd>M</kbd></span><span>bản đồ toàn quốc / về buồng lái</span></div><div><span class="kc"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></span><span>tốc độ ×1 / ×4 / ×16</span></div><div><span class="kc"><kbd>P</kbd><kbd>Esc</kbd></span><span>tạm dừng (Esc cũng được)</span></div><div><span class="kc"><kbd>R</kbd></span><span>chạy lại</span></div><div><span class="kc"><kbd>F9</kbd></span><span>chụp cảnh</span></div><div><span class="kc"><kbd>F11</kbd></span><span>Toàn màn hình</span></div><div><span class="kc"><kbd>J</kbd></span><span>ù cabin máy bay</span></div><div><span class="kc"><kbd>K</kbd></span><span>bỏ qua bước hướng dẫn</span></div></div>
+    <div class="kl"><div><span class="kc"><kbd>W</kbd><kbd>S</kbd></span><span>nâng / hạ cần phanh (B7 lên EB: bấm W hai lần)</span></div><div><span class="kc"><kbd>↓</kbd><kbd>↑</kbd></span><span>tăng / giảm cần ga (P13 ↔ N)</span></div><div><span class="kc"><kbd>C</kbd></span><span>tốc độ không đổi</span></div><div><span class="kc"><kbd>[</kbd><kbd>]</kbd></span><span>chỉnh tốc độ không đổi ±5 km/h</span></div><div><span class="kc"><kbd>H</kbd></span><span>còi</span></div><div><span class="kc"><kbd>A</kbd><kbd>D</kbd></span><span>cần ATC: hạ nấc / tăng nấc</span></div><div><span class="kc"><kbd>V</kbd><kbd>L</kbd></span><span>gạt mưa / đèn pha</span></div><div><span class="kc"><kbd>Y</kbd><kbd>N</kbd></span><span>nhắc lệnh / từ chối</span></div><div><span class="kc"><kbd>B</kbd></span><span>chạy lùi (khi đã dừng hẳn)</span></div><div><span class="kc"><kbd>T</kbd></span><span>tự lái</span></div><div><span class="kc"><kbd>Tab</kbd></span><span>đổi khung nhìn</span></div><div><span class="kc"><kbd>,</kbd><kbd>.</kbd></span><span>cửa sổ trái / phải</span></div><div><span class="kc"><kbd>O</kbd></span><span>ẩn / hiện điện đàm</span></div><div><span class="kc"><kbd>M</kbd></span><span>bản đồ toàn quốc / về buồng lái</span></div><div><span class="kc"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></span><span>tốc độ ×1 / ×4 / ×16</span></div><div><span class="kc"><kbd>P</kbd><kbd>Esc</kbd></span><span>tạm dừng (Esc cũng được)</span></div><div><span class="kc"><kbd>R</kbd></span><span>chạy lại</span></div><div><span class="kc"><kbd>F9</kbd></span><span>chụp cảnh</span></div><div><span class="kc"><kbd>F11</kbd></span><span>Toàn màn hình</span></div><div><span class="kc"><kbd>J</kbd></span><span>ù cabin máy bay</span></div><div><span class="kc"><kbd>K</kbd></span><span>bỏ qua bước hướng dẫn</span></div></div>
   </div></div>
   <div class="scr" id="m-pause"><div class="box">
     <h2>Tạm dừng</h2>
@@ -339,6 +339,7 @@ const FR = {}; for (const k of Object.keys(window.FRONTS || {})) { const img = n
 if (window.N700_STRIP) loadSpr('n700', window.N700_STRIP); for (const [k, m] of Object.entries(window.SPRITES || {})) loadSpr(k, m);
 let HOME = null, recTainted = false, cabWarnAt = -1e9;      // HOME: thế giới của tàu ta khi đang ngồi buồng lái tàu khác (chế độ tự do); recTainted: chuyến này đã đổi tàu nên không xem lại được
 let mode = 'drive', W = null, T = null, scale = 1, auto = false, paused = false, lastT = performance.now(), btns = [];
+let simAcc = 0;      // thời gian game (s) đã tới hạn nhưng chưa chạy: mô phỏng chạy bước cố định 0,05 s (xem lại chuyến cần đúng từng bước), dồn phần dư giữa các khung hình để đồng hồ game chạy đúng 1:1 (×1, ×4, ×16) với đồng hồ thật, mọi tần số quét
 let tickCount = 0, recActs = [], recipe = null, replaying = null, ptr = 0, finalized = false, endT = null, endInfo = null, endPage = 0, tutorialRun = false;
 const hhmm = s => { const h = Math.floor(s / 3600) % 24, m = Math.floor(s % 3600 / 60); return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); };
 const fmt = Sim.fmtT;
@@ -517,13 +518,13 @@ let snapMode = false;
 function sceneState() {
   const r = Object.assign({}, recipe || {}); delete r.rec, delete r.carryT0; const L = W.lead, st = {
     v: 1, build: window.CAB_BUILD || '', at: new Date().toISOString(), recipe: r, carryT0: recipe && recipe.carryT0, t0: W.trip.t0, wt: +W.t.toFixed(2), x: +T.x.toFixed(2), vel: +T.v.toFixed(3), phase: T.phase, k: T.k, door: T.door, dwellT: +T.dwellT.toFixed(1),
-    running: W.running, started: T.started, termPick: W.termPick || null, atcOn: T.atcOn, atcMode: T.atcMode, lamp: T.lamp, wiper: T.wiper, pw: T.pw, bk: T.bk, cs: T.cs, label: W.trip.label, dir: W.dir, station: (T.M[Math.min(T.k, T.M.length - 1)] || {}).name,
+    running: W.running, started: T.started, termPick: W.termPick || null, atcOn: T.atcOn, atcMode: T.atcMode, lamp: T.lamp, wiper: T.wiper, pw: T.pw, bk: T.bk, ebLatch: !!T.ebLatch, cs: T.cs, label: W.trip.label, dir: W.dir, station: (T.M[Math.min(T.k, T.M.length - 1)] || {}).name,
     lead: L ? { x: +L.x.toFixed(2), v: +L.v.toFixed(3), phase: L.phase } : null, view: { main: ui.main, focus: ui.focus, radio: ui.radio, scenery: window.SCENERY, mode }
   }; return st;
 }
 function restoreScene(st) {
   if (!st || !st.recipe) return false; const r = Object.assign({}, st.recipe); if (st.carryT0) r.carryT0 = st.carryT0; if (!startDrive(r)) return false;
-  W.trip.t0 = st.t0; W.t = st.wt; W.running = st.running; T.x = st.x; T.v = st.vel; T.phase = st.phase; T.k = st.k; T.door = st.door; T.dwellT = st.dwellT; T.started = st.started; T.atcOn = st.atcOn; T.atcMode = st.atcMode !== undefined ? st.atcMode : (st.atcOn === false ? 0 : 3); T.lamp = st.lamp; T.wiper = st.wiper; T.pw = st.pw; T.bk = st.bk; T.cs = st.cs;
+  W.trip.t0 = st.t0; W.t = st.wt; W.running = st.running; T.x = st.x; T.v = st.vel; T.phase = st.phase; T.k = st.k; T.door = st.door; T.dwellT = st.dwellT; T.started = st.started; T.atcOn = st.atcOn; T.atcMode = st.atcMode !== undefined ? st.atcMode : (st.atcOn === false ? 0 : 3); T.lamp = st.lamp; T.wiper = st.wiper; T.pw = st.pw; T.bk = st.bk; T.ebLatch = !!st.ebLatch; T.cs = st.cs;
   if (st.termPick) W.termPick = st.termPick; if (st.lead && W.lead) { W.lead.x = st.lead.x; W.lead.v = st.lead.v; W.lead.phase = st.lead.phase; }
   if (st.view) { ui.main = VIEWS.includes(st.view.main) ? st.view.main : 'cab'; ui.focus = st.view.focus; ui.radio = st.view.radio; }
   paused = true; return true;
@@ -657,11 +658,12 @@ addEventListener('pointerdown', () => AUD.unlock()); addEventListener('keydown',
 // ---- bắt đầu chuyến
 function curRecipe() { newSeed(); return { via: legsExtra.slice(), leg: 0, lineId: $('line').value, recIdx: +$('train').value, from: +$('from').value, to: +$('to').value, diff: $('diff').value, weather: realOn ? 'real' : $('weather').value, seed: +$('seed').value || 1, lead: true, events: true, veh: $('vehSel').value || undefined, real: realOn && realSnap ? realSnap : undefined, free: $('free').checked || $('dev').checked || undefined, dev: $('dev').checked || undefined }; }
 function startDrive(r, opts) {
+  simAcc = 0;
   opts = opts || {}; r = r || curRecipe(); const L = LINES[r.lineId], rec0 = r.rec || L.trains[r.recIdx], rec = r.veh && /^(E5|E7)$/.test(rec0.v) && Sim.VEH[r.veh] ? Object.assign({}, rec0, { v: r.veh, retro: 1 }) : rec0, trip = Sim.INSPECT[rec.v] ? Sim.makeMission(r.lineId, [r.from, r.to].concat(r.via || []), rec.v, r.leg || 0, r.carryT0) : Sim.makeTrip(r.lineId, rec, r.from, r.to);
   if (!trip) { alert(_t('Chọn ga đi/đến hợp lệ cho chuyến này.')); return false; }
   if (!(r.leg > 0)) campaign = [];
   ui.radio = !trip.mission;      // nhiệm vụ kiểm tra: bảng KIỂM TRA thay chỗ điện đàm (O để đổi)
-  W = Sim.createWorld(r.lineId, trip, { diff: r.diff, weather: r.weather, seed: r.seed, lead: r.lead, events: r.events, real: r.real });
+  W = Sim.createWorld(r.lineId, trip, { diff: r.diff, weather: r.weather, seed: r.seed, lead: r.lead, events: r.events, real: r.real }); W.deadman = !tutLessonActive;      // thiết bị người chết: chế độ chấm điểm và tự do (khi tắt tự lái); bài Học lái không có
   quakeSeen.clear(); if (r.real && r.real.eq) for (const q of r.real.eq) quakeSeen.add(RealMode.quakeKey(q));      // các trận đã có trong snapshot không đưa vào lần nữa
   HOME = null; recTainted = false; T = W.player; auto = false; window.__W = W; window.__T = T; recipe = r; tickCount = 0; recActs = []; ptr = 0; finalized = false; endT = null; endInfo = null; endPage = 0;
   replaying = opts.replay || null; if (replaying) scale = 4; else if (scale > 16) scale = 1;
@@ -689,6 +691,8 @@ const act = {
   ack() { if (W.decision) { Sim.answerDecision(W, 'a'); return; } if (!Sim.ackOldest(W)) W.say('info', _t('Không có lệnh nào cần nhắc lại.')); }, no() { if (W.decision) Sim.answerDecision(W, 'b'); },
   confirm() { Sim.confirmATC(T); }, horn() { Sim.honk(T); }, wiper() { Sim.toggleWiper(T); }, measure() { Sim.toggleMeasure(T); }, mark() { Sim.markDefect(T); }, atcsw() { Sim.toggleATC(T); }, atcmv(d) { Sim.atcMove(T, d); }, atcgo(i) { Sim.atcGo(T, i); }, pan() { }, lamp() { Sim.cycleLamp(T); W.say('info', _t('Đèn pha: ') + ({ auto: _t('tự động'), on: _t('BẬT'), off: _t('TẮT') }[T.lamp]) + '.'); }, pa() { Sim.announcePA(T); }, rev() { Sim.toggleReverse(T); }, auto() { if (tutLessonActive) return; auto = !auto; }, quake(q) { Sim.injectQuake(W, q); if (HOME) Sim.injectQuake(HOME.W, q); }
 };
+for (const nm of ['power', 'brake', 'setpw', 'setbk', 'coast', 'eb', 'door', 'cs', 'csAdj', 'no', 'horn', 'wiper', 'lamp', 'atcsw', 'atcmv', 'atcgo', 'confirm', 'measure', 'mark', 'pa', 'rev']) { const f = act[nm]; if (f) act[nm] = function (a) { Sim.dmTouch(T); return f.call(this, a); }; }      // thiết bị người chết: thao tác nào cũng đặt lại bộ đếm 60 s (xem lại chuyến cũng đi qua act nên tái hiện đúng)
+{ const ackF = act.ack; act.ack = function (a) { if (Sim.dmAck(T)) return; return ackF.call(this, a); }; }      // Y: đang chờ xác nhận người chết thì chỉ xác nhận; không thì nhắc lại lệnh như cũ
 const autoOK = () => !!((recipe && recipe.free) || replaying);      // tự lái chỉ có ở chế độ tự do (xem lại chuyến cũ thì cho phép để phát lại đúng)
 function doAct(name, arg) { if (!W || replaying) return; if (HOME && name !== 'quake') { if (performance.now() - cabWarnAt > 4000) { cabWarnAt = performance.now(); W.say('warn', _t('Đang ở buồng lái tàu khác: không điều khiển được (dùng nút Quay về tàu của bạn).')); } return; } if (name === 'auto' && !tutLessonActive && !autoOK()) { W.say('warn', _t('Tự lái chỉ dùng được ở chế độ tự do (bật ở màn hình thiết lập chuyến).')); return; } recActs.push([tickCount, name, arg]); act[name](arg); }
 addEventListener('keydown', e => {
@@ -714,7 +718,7 @@ addEventListener('keydown', e => {
   if (replaying) return;
   if (T.finished && endInfo && endInfo.more && k === 'Enter') { nextLeg(); e.preventDefault(); return; }
   if (W.mission && (k === 'k' || k === 'K')) { doAct('mark'); e.preventDefault(); return; }
-  if (k === 'w' || k === 'W') doAct('brake', 1); else if (k === 's' || k === 'S') doAct('brake', -1);      // W nâng phanh (tới EB), S hạ phanh (về N)
+  if (k === 'w' || k === 'W') { if (e.repeat && T.bk >= 7) { e.preventDefault(); return; } doAct('brake', 1); } else if (k === 's' || k === 'S') doAct('brake', -1);      // W nâng phanh (tới EB), S hạ phanh (về N)
   else if (k === 'ArrowDown') doAct('power', 1); else if (k === 'ArrowUp') doAct('power', -1);      // mũi tên xuống tăng ga, lên giảm ga (về N)
   else if (k === 'c' || k === 'C') doAct('cs'); else if (k === '[') doAct('csAdj', -5); else if (k === ']') doAct('csAdj', 5);
   else if (k === 'y' || k === 'Y') doAct('ack'); else if (k === 'n' || k === 'N') doAct('no');
@@ -757,19 +761,24 @@ function frame(now) {
       else if (T.phase === 'dwell' && T.started) { const mk = T.M[T.k], dep = mk.dep != null ? mk.dep : 0; if (dep - W.t < 50 && !(T.holds[T.k] > W.t)) sc = Math.min(sc, 1); }
       if (T.phase === 'dwell' && W.passers && (W.passers[T.k] || []).some(p => p.t - W.t < 35 && p.t - W.t > -8)) sc = Math.min(sc, 1);     // có tàu thông qua: về ×1 để thấy tàu vượt
     }
-    const n = Math.ceil(sc * rdt / 0.05);
-    for (let i = 0; i < n; i++) {
+    simAcc += sc * rdt; let nSteps = 0;      // trước đây n = ceil(sc·rdt/0,05) không dồn phần dư: 60 fps chạy 3 s game mỗi giây thật (144 Hz gần 7 s)
+    while (simAcc >= 0.05 && nSteps < 160) { simAcc -= 0.05; nSteps++;
       if (replaying) { while (ptr < replaying.actions.length && replaying.actions[ptr][0] <= tickCount) { const a = replaying.actions[ptr++]; act[a[1]](a[2]); } }
-      Sim.tick(W, 0.05, {}, auto); tickCount++; if (W.fgn) NatMap.follow(W); if (HOME) Sim.tick(HOME.W, 0.05, {}, true);
+      Sim.tick(W, 0.05, {}, auto); tickCount++; if (T.dm && T.dm.stage >= 1 && scale > 1 && !replaying) { scale = 1; break; }      // đang chờ xác nhận người chết: về tốc độ ×1
+ if (W.fgn) NatMap.follow(W); if (HOME) Sim.tick(HOME.W, 0.05, {}, true);
       if (W.newMsg) { W.newMsg = false; if (scale > 1 && !replaying) { scale = 1; break; } }
       if (T.finished) break;
     }
+    if (nSteps >= 160) simAcc = 0; else if (simAcc > 0.05) simAcc = 0.05;      // bỏ phần dư quá lớn (ngắt từ ×16 về ×1, khung hình quá chậm)
     if (tutLessonActive) Tutorial.update(W, T, now);
     if (HOME && T.finished) { const lbl = W.trip.label; backHome(); W.say('info', _t('{0} đã tới ga cuối: quay về tàu của bạn.', lbl)); }
     if (T.finished && !finalized) finalize();
   }
   if (W) { AUD.update(W, T, { scale, paused: paused || mode === 'profile' }); if (HOME && !paused && W.fgn) AUD.bgTick(HOME.W, HOME.T, rdt * 1000); }      // tàu của ta (đang chạy nền) vẫn phát thanh ngầm
-  draw(); requestAnimationFrame(frame);
+  // nội suy hình ảnh: mô phỏng chỉ cập nhật 20 lần/s nên vị trí tàu ta khi VẼ được ngoại suy thêm phần dư simAcc (không đổi trạng thái mô phỏng) để cảnh chạy mượt theo tần số quét
+  let xs = null; if (W && T && !paused && mode !== 'profile' && !T.finished && T.phase === 'run' && simAcc > 0) { xs = T.x; T.x += (T.rev ? -1 : 1) * T.v * simAcc; }
+  try { draw(); } finally { if (xs !== null) T.x = xs; }
+  requestAnimationFrame(frame);
 }
 function nextLeg() { const r = Object.assign({}, recipe, { leg: (recipe.leg || 0) + 1, carryT0: W.trip.t0 + W.t + 600 }); startDrive(r); }
 function finalize() {
@@ -877,7 +886,7 @@ function drawEnd() {
     let y = 226; txt('Ga', 60, y, '#8aa0b5'); txt(_t('Kết quả'), 230, y, '#8aa0b5'); txt(_t('Dừng'), 850, y, '#8aa0b5'); txt(_t('Đúng giờ'), 940, y, '#8aa0b5'); y += 22;
     const rows = sc.out, lh = rows.length > 12 ? 18 : 24;
     rows.forEach(o => { txt(o[0], 60, y, '#fff', '13px system-ui'); txt(o[1], 230, y, '#fff', '13px system-ui'); txt(o[2], 850, y, '#fff', '13px system-ui'); txt(o[3], 940, y, '#fff', '13px system-ui'); y += lh; });
-    y += 8; const pen = [[_t('Độ êm'), sc.comfort + '/100'], ['ATC', '−' + sc.atcPen], [_t('Khởi hành sớm'), '−' + sc.earlyPen], [_t('Nhắc lệnh'), '−' + sc.ackPen], [_t('Còi'), '−' + sc.hornPen], [_t('Gạt mưa'), '−' + sc.wiperPen], [_t('Đèn pha'), '−' + (sc.lampPen || 0)], [_t('Cắt ATC'), '−' + (sc.atcOffPen || 0)], [_t('Bất an'), '−' + sc.anxPen], [_t('Cháy'), '−' + sc.firePen], [_t('Đoạn cách điện'), '−' + (sc.deadPen || 0)], [_t('Đường ngang'), '−' + (sc.xingPen || 0)], [_t('Phối hợp'), (sc.netBonus >= 0 ? '+' : '') + sc.netBonus]];
+    y += 8; const pen = [[_t('Độ êm'), sc.comfort + '/100'], ['ATC', '−' + sc.atcPen], [_t('Khởi hành sớm'), '−' + sc.earlyPen], [_t('Nhắc lệnh'), '−' + sc.ackPen], [_t('Còi'), '−' + sc.hornPen], [_t('Gạt mưa'), '−' + sc.wiperPen], [_t('Đèn pha'), '−' + (sc.lampPen || 0)], [_t('Cắt ATC'), '−' + (sc.atcOffPen || 0)], [_t('Bất an'), '−' + sc.anxPen], [_t('Cháy'), '−' + sc.firePen], [_t('Đoạn cách điện'), '−' + (sc.deadPen || 0)], [_t('Đường ngang'), '−' + (sc.xingPen || 0)], [_t('Không thao tác (EB)'), '−' + (sc.dmPen || 0)], [_t('Phối hợp'), (sc.netBonus >= 0 ? '+' : '') + sc.netBonus]];
     txt(pen.map(p => p[0] + ' ' + p[1]).join(' · '), 60, y, '#8aa0b5', '13px system-ui'); y += 20; txt(_t('Điện {0} kWh (hoàn {1}) · Má phanh nóng nhất {2}% · bất an cao nhất {3}%', sc.kwh, sc.regen, Math.round((T.btMax || 0) * 100), Math.round(T.anxMax)), 60, y, '#8aa0b5', '13px system-ui');
     txt(_t('ĐIỂM: ') + sc.final + ' / 100', 560, 700, sc.final >= 80 ? '#4cd68a' : sc.final >= 50 ? '#ffc247' : '#ff6464', 'bold 34px system-ui', 'center');
     if (endInfo && endInfo.best) txt(_t('Tốt nhất cho cấu hình này: ') + endInfo.best.score, 560, 724, '#8aa0b5', '13px system-ui', 'center');
