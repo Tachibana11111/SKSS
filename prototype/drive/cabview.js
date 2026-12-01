@@ -154,8 +154,9 @@
     let gwS = 0; for (const q of sts) gwS = Math.max(gwS, LAY.smooth(q.d - FA, q.d - FA + 60, 0) * (1 - LAY.smooth(q.d + FB - 60, q.d + FB, 0)));
     const gcol = gwS > 0 ? [0, 1, 2].map(k => gcol0[k] + ([inSnow ? 214 : 82, inSnow ? 222 : 84, inSnow ? 232 : 84][k] - gcol0[k]) * gwS) : gcol0;
     // ---- nền: bầu trời, núi, mặt đất, sương mù (dùng cho phong cảnh thường và cho phần nhìn ra ngoài qua cửa hầm)
+    const skyO = root.Sky ? { x: px - 60, y: py - 60, w: pw + 120, top: py, y1: py + ph + 60, hy: c.hy, cx: c.cx, az: LAY.bearingAt(L, S, W.dir, T.x), ppd: c.f * Math.PI / 180, flip: false, hour, day, night, dusk, rain: !!rain, snow: !!inSnow, seed: W.trip.t0, now, storm: root.Sky.storm(W, T, s2 => LAY.bearingAt(L, S, W.dir, s2)) } : null, SHW = skyO ? root.Sky.shadow(skyO) : null;      // một bộ tham số bầu trời/ánh sáng cho cả khung hình (Sky.draw, grade, rays, glare, rim, shadow)
     const backdrop = () => {
-    if (root.Sky) root.Sky.draw(ctx, { x: px - 60, y: py - 60, w: pw + 120, top: py, hy: c.hy, cx: c.cx, az: LAY.bearingAt(L, S, W.dir, T.x), ppd: c.f * Math.PI / 180, flip: false, hour, day, night, dusk, rain: !!rain, snow: !!inSnow, seed: W.trip.t0, now, storm: root.Sky.storm(W, T, s2 => LAY.bearingAt(L, S, W.dir, s2)) });
+    if (root.Sky) root.Sky.draw(ctx, skyO);
     else {
     const g = ctx.createLinearGradient(0, py - 40, 0, c.hy + 4); g.addColorStop(0, mixc(rgbOf(top), [70, 78, 90], wx)); g.addColorStop(1, mixc(rgbOf(hor), [110, 118, 128], wx));
     ctx.fillStyle = g; ctx.fillRect(px - 60, py - 60, pw + 120, ph + 120);
@@ -164,9 +165,9 @@
     }
     // núi xa (đường chân trời) theo cảnh quan phía trước
     const bFar = biomeAt(4000), hillH = bFar === 'mountain' ? 34 : bFar === 'urban' ? 8 : 14;
-    ctx.fillStyle = mixc([24, 36, 54], [76, 104, 124], day * (1 - wx * 0.5)); ctx.beginPath(); ctx.moveTo(px - 60, c.hy + 4);
-    for (let x = px - 60; x <= px + pw + 68; x += 6) { const sx = x + T.x * 0.002 * dirS; const hh = hillH * (0.5 + 0.5 * Math.sin(sx / 47) * Math.sin(sx / 113 + 1.3)) + hillH * 0.25 * Math.sin(sx / 19); ctx.lineTo(x, c.hy + 4 - Math.max(2, hh)); }
-    ctx.lineTo(px + pw + 68, c.hy + 4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = mixc([24, 36, 54], [76, 104, 124], day * (1 - wx * 0.5)); const rp = []; ctx.beginPath(); ctx.moveTo(px - 60, c.hy + 4);
+    for (let x = px - 60; x <= px + pw + 68; x += 6) { const sx = x + T.x * 0.002 * dirS; const hh = hillH * (0.5 + 0.5 * Math.sin(sx / 47) * Math.sin(sx / 113 + 1.3)) + hillH * 0.25 * Math.sin(sx / 19); const yy = c.hy + 4 - Math.max(2, hh); ctx.lineTo(x, yy); rp.push(x, yy); }
+    ctx.lineTo(px + pw + 68, c.hy + 4); ctx.closePath(); ctx.fill(); if (root.Sky) root.Sky.rim(ctx, skyO, rp);
 
     // ---- mặt đất
     const gg = ctx.createLinearGradient(0, c.hy, 0, py + ph); gg.addColorStop(0, mixc([14, 20, 27], rgbOf(mixc([gcol[0] * 0.8, gcol[1] * 0.85, gcol[2] * 0.9], gcol, 0)), day * (1 - wx * 0.35)) ); gg.addColorStop(1, mixc([8, 12, 16], gcol, day * (1 - wx * 0.3)));
@@ -222,6 +223,7 @@
     }
     // ---- đường ray và đá dăm (theo đường cong); các đường của ga toả ra từ đường chính
     const snowTr = inSnow && zExit === null, ballast = snowTr ? mixc([78, 84, 98], [238, 243, 250], day) : mixc([20, 24, 28], [88, 88, 84], day * (1 - wx * 0.3));      // trời tuyết: đá dăm phủ tuyết mỏng, chỉ còn thanh ray đen lộ ra
+    const rg = skyO ? root.Sky.railGlint(skyO) : 0, railC = rg > 0.02 ? 'rgba(' + [208, 216, 226].map((v, i) => Math.round(v + ([255, 214, 160][i] - v) * rg)).join(',') + ',.92)' : 'rgba(208,216,226,.9)';      // ray ánh lên màu nắng khi nhìn về phía mặt trời thấp
     // tấm bê tông nằm DƯỚI lớp đá dăm, rộng từ chân hàng rào trái tới chân hàng rào phải (S.slabAt: nền đất, ngoài vùng ga); lớp đá dăm có tà vẹt vẽ đè lên như ở ga và cầu, không đổi
     const slabAtZ = z => S.slabAt(L, km(z), !!inStationZone(z, z)), slabCol = mixc([40, 44, 48], [142, 142, 136], day * (1 - wx * 0.3)), FOFF = 1.0 + S.FENCE_OFF;
     const slabBase = (z0, z1) => {
@@ -248,7 +250,7 @@
       if (sleepers) { for (let k = Math.ceil((T.x + z0) / 0.6), z = k * 0.6 - T.x; z < Math.min(z1, 90); k++, z = k * 0.6 - T.x) { if (inSlab(z)) continue; const X = xf(z), yo = yf ? yf(z) : 0, p = P(X - 1.2, yo, z), q = P(X + 1.2, yo, z), d = P(X + 1.2, yo, z + 0.2), e = P(X - 1.2, yo, z + 0.2); if (d[1] - q[1] < 0.35 && z > 25) continue; quad(p, q, d, e, sleeperC);
           if (z < 28) for (const sx of [-GAUGE / 2, GAUGE / 2]) { const c0 = P(X + sx - 0.11, yo + 0.04, z + 0.03), c1 = P(X + sx + 0.11, yo + 0.04, z + 0.03), c2 = P(X + sx + 0.11, yo + 0.04, z + 0.17), c3 = P(X + sx - 0.11, yo + 0.04, z + 0.17); quad(c0, c1, c2, c3, clipC); } }
         if (slabRuns.length) for (let k = Math.ceil((T.x + z0) / 0.625), z = k * 0.625 - T.x; z < Math.min(z1, 28); k++, z = k * 0.625 - T.x) { if (!inSlab(z)) continue; const X = xf(z), yo = (yf ? yf(z) : 0) + 0.06; for (const sx of [-GAUGE / 2, GAUGE / 2]) { const c0 = P(X + sx - 0.12, yo, z), c1 = P(X + sx + 0.12, yo, z), c2 = P(X + sx + 0.12, yo, z + 0.16), c3 = P(X + sx - 0.12, yo, z + 0.16); quad(c0, c1, c2, c3, clipC); } } }      // tà vẹt PC cách 0,6 m (nền đất) / kẹp ray trên tấm bê tông cách 0,625 m
-      for (const sx of [-GAUGE / 2, GAUGE / 2]) strip(z => xf(z) + sx - 0.075, z => xf(z) + sx + 0.075, yf ? z => yf(z) + 0.15 : 0.15, z0, z1, snowTr ? 'rgba(14,16,20,.97)' : 'rgba(208,216,226,.9)');
+      for (const sx of [-GAUGE / 2, GAUGE / 2]) strip(z => xf(z) + sx - 0.075, z => xf(z) + sx + 0.075, yf ? z => yf(z) + 0.15 : 0.15, z0, z1, snowTr ? 'rgba(14,16,20,.97)' : railC);
     };
     const drawTracks = (zFrom) => {
       const ours0 = () => 0, zf = zFrom || ZN, parts = [[ours0, zf, ZF, 1], [oppAt, zf, ZF, zExit === null ? 0.95 : 1]], low = [], lowTo = (xbOn && W.lineId === 'jts' && zExit === null) ? low : parts;
@@ -506,6 +508,9 @@
       const pc = sup.pole === 'conc' ? mixc([62, 64, 62], [172, 172, 164], dl) : sup.pole === 'pipe' ? mixc([44, 50, 60], [138, 148, 158], dl) : col, pw = sup.pole === 'conc' ? 0.55 : sup.pole === 'pipe' ? 0.22 : 0.3;
       // Bo cuc giá đỡ mới (27/11/2026): S.supportPlan chon kieu theo so duong rieng biet: tay don tung duong (ngoai ga), hai thanh thep goc tu (duong doi trong ga), xa dan + bo treo doi (3 duong tro len), tran ham; cot luon nam ngoai hai mep hanh lang nen khong cam vao ray hay san ga
       const plan = S.supportPlan(heads, xa, xb, { kind: sup.kind, inSt: noPair ? false : !!inStationZone(zq, zq), noPair: !!noPair }), yC = 5.2, pipe = sup.kind === 'pipe', insc = mixc([18, 92, 76], [64, 186, 156], dl);
+      if (SHW && plan.cols.length) { const hc = sup.kind === 'pipe' ? 8.5 : 7.8, pts = plan.cols.map(xc => { let f = 1; const dz = SHW.mz * hc; if (dz < 0 && zq + dz < ZN + 0.5) f = Math.max(0, (zq - ZN - 0.5) / -dz); return [xc, xc - SHW.mx * hc * f, zq + dz * f]; });      // bóng cột (và xà ngang nối hai cột) đổ xuống nền theo hướng nắng
+        ctx.fillStyle = 'rgba(0,0,0,' + (SHW.a * Math.max(0, 1 - zq / 900)).toFixed(3) + ')'; for (const [xc, xe, ze] of pts) { const w = 0.3; const a0 = P(xc - w, 0, zq), b0 = P(xc + w, 0, zq), b1 = P(xe + w, 0, ze), a1 = P(xe - w, 0, ze); ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(b0[0], b0[1]); ctx.lineTo(b1[0], b1[1]); ctx.lineTo(a1[0], a1[1]); ctx.closePath(); ctx.fill(); }
+        if (pts.length === 2) { const p0 = pts[0], p1 = pts[1], a0 = P(p0[1], 0, p0[2]), b0 = P(p1[1], 0, p1[2]); ctx.lineWidth = Math.max(0.8, 0.5 * c.f * CAMH / (Math.max(p0[2], 4) * Math.max(p0[2], 4))); ctx.strokeStyle = ctx.fillStyle; ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(b0[0], b0[1]); ctx.stroke(); } }
       const seg = (x0, y0, x1, y1, w) => { const a = P(x0, y0, zq), b = P(x1, y1, zq); ctx.lineWidth = Math.max(1, w * s); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); };
       const insV = (x, yTop, yBot) => { if (s <= 2.2 || yTop - yBot < 0.05) return; ctx.strokeStyle = insc; const n = Math.max(2, Math.round((yTop - yBot) / 0.14)); for (let q = 0; q < n; q++) { const y = yTop - 0.04 - (yTop - yBot - 0.08) * q / Math.max(1, n - 1); seg(x - 0.14, y, x + 0.14, y, 0.06); } seg(x, yTop, x, yBot, 0.03); ctx.strokeStyle = col; };      // chuoi su treo dung tu xa/tay don xuong day treo (6,6 m) ngay tren duong
       const insH = (x, y) => { if (s <= 2.2) return; ctx.strokeStyle = insc; for (let q = 0; q < 4; q++) seg(x - 0.2 - q * 0.16, y - 0.14, x - 0.2 - q * 0.16, y + 0.14, 0.07); ctx.strokeStyle = col; };      // chuoi su nam ngang canh tru cua bo treo doi
@@ -743,6 +748,7 @@
     // ---- vẽ các vật theo thứ tự xa → gần
     items.sort((a, b) => b.z - a.z);
     for (const it of items) { if (it.z < ZN || it.z > zLim) continue; it.fn(); }
+    if (zExit === null && skyO) root.Sky.compose(ctx, skyO);      // nhóm 3: màu môi trường, nắng mặt trước / ngược sáng, tia nắng xuyên mây (chồng lên toàn cảnh, không đụng dữ liệu)
 
     // ---- cửa hầm phía trước: mặt cửa (toà nhà ở đô thị / sườn đồi), khung cửa chữ nhật hoặc vòm, nhìn thấy ray, đèn trần và sân ga ngầm bên trong
     if (entryZ !== null) {

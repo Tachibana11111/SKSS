@@ -2263,8 +2263,8 @@ if (section('25b. Bầu trời (sky.js): vẽ không lỗi ở mọi giờ và t
   for (let h = 0; h < 24; h += 0.25) { const s = Sky.skyAt(h); if (![s.top, s.mid, s.hor].every(c => c.length === 3 && c.every(v => v >= 0 && v <= 255))) { ok(false, 'skyAt(' + h + ') ra màu ngoài 0–255', s); break; } }
   ok(/^rgb\(\d+,\d+,\d+\)$/.test(Sky.horStr(17.7)), 'horStr trả chuỗi rgb(r,g,b) để cabview.rgbOf đọc được', Sky.horStr(17.7));
   { const fs = require('fs'), cv2 = fs.readFileSync(path.join(DRIVE, 'cabview.js'), 'utf8'), wv = fs.readFileSync(path.join(DRIVE, 'winview.js'), 'utf8'), ix = fs.readFileSync(path.join(DRIVE, 'index.html'), 'utf8');
-    ok(/root\.Sky\.draw\(ctx, \{ x: px - 60/.test(cv2) && /root\.Sky\.horStr\(hour\)/.test(cv2), 'cabview.js gọi Sky.draw và lấy màu chân trời từ Sky.horStr');
-    ok(/root\.Sky\.draw\(ctx, \{ x: ox0 - 160/.test(wv) && /flip: side < 0/.test(wv), 'winview.js gọi Sky.draw, đảo trục ở cửa sổ phải');
+    ok(/skyO = root\.Sky \? \{ x: px - 60/.test(cv2) && /root\.Sky\.draw\(ctx, skyO\)/.test(cv2) && /root\.Sky\.horStr\(hour\)/.test(cv2), 'cabview.js dựng skyO một lần, gọi Sky.draw và lấy màu chân trời từ Sky.horStr');
+    ok(/skyO = root\.Sky \? \{ x: ox0 - 160/.test(wv) && /root\.Sky\.draw\(ctx, skyO\)/.test(wv) && /flip: side < 0/.test(wv), 'winview.js dựng skyO một lần, gọi Sky.draw, đảo trục ở cửa sổ phải');
     ok(ix.indexOf('<script src="sky.js"></script>') > 0 && ix.indexOf('sky.js') < ix.indexOf('cabview.js'), 'index.html nạp sky.js trước cabview.js'); }
   // mây đen báo mưa: chỉ khi vùng mưa còn phía trước và gần; sương: vẽ không lỗi, không vẽ khi đã qua buổi sáng
   { const brg = () => 262, W0 = { t: 100, zones: [], hazPlan: [] }, T0 = { x: 50000 };
@@ -2280,8 +2280,37 @@ if (section('25b. Bầu trời (sky.js): vẽ không lỗi ở mọi giờ và t
     W0.t = -300; ok(Sky.storm(W0, T0, brg) === null, 'kế hoạch mưa còn quá xa về thời gian (> 8 phút) thì chưa báo');
     let err2 = null; try { const ctx = mkCtx(); for (const h of [3, 5, 6.5, 9, 12, 17, 22]) for (const rn of [false, true]) { Sky.fog(ctx, { x: -60, w: 920, top: 0, hy: 200, cx: 400, az: 262, ppd: 9.6, hour: h, day: h > 6 && h < 18 ? 1 : 0, rain: rn, k: 1, now: 3000 }); Sky.draw(ctx, Object.assign({}, base, env(h), { rain: rn, snow: false, storm: { az: 268, k: 0.8, wid: 40 } })); } } catch (e) { err2 = e; }
     ok(!err2, 'Sky.fog và Sky.draw (có mây đen) vẽ không lỗi ở mọi giờ' + (err2 ? ' → ' + err2.message : ''), err2 && err2.stack); }
+  // nhóm 3 (ánh sáng lên cảnh vật): hình học nắng, hướng bóng, mặt nhà, ray, các lượt chồng
+  { const mk = (hour, az, ex) => Object.assign({ x: -60, w: 920, top: 0, hy: 200, y1: 500, cx: 400, az, ppd: 9.6, flip: false, hour, rain: false, snow: false, seed: 1234, now: 3000 }, env(hour), ex || {});
+    const lx = o => Sky.light(o), ops = fn => { const set = [], c = new Proxy({}, { get: (t, k) => k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop: noop }) : k === 'measureText' ? () => ({ width: 10 }) : (k in t ? t[k] : noop), set: (t, k, v) => { if (k === 'globalCompositeOperation') set.push(v); t[k] = v; return true; } }); fn(c); return set; };
+    const noon = lx(mk(12, 180)), sunr = lx(mk(6.2, 90)), sunset = lx(mk(17.6, 270)), night = lx(mk(23.5, 180));
+    ok(Math.abs(noon.sAlt - 58) < 0.5 && Math.abs(noon.d) < 0.5 && noon.dir > 0.4, 'trưa nhìn về phía nam: mặt trời cao ~58° ngay trước mặt', noon);
+    ok(sunr.sAlt < 6 && sunr.sAlt > 0 && Math.abs(sunr.d) < 5 && sunset.sAlt > 0 && sunset.sAlt < 8 && Math.abs(sunset.d) < 12, 'bình minh nhìn đông, hoàng hôn nhìn tây: mặt trời thấp nằm trước mặt', [sunr, sunset]);
+    ok(night.dir === 0 && night.sAlt < 0, 'ban đêm không có nắng trực tiếp', night);
+    ok(lx(mk(17.6, 270 + 180)).fl > 0.9 && sunset.fl < -0.9, 'mặt trời sau lưng thì mặt trước sáng (fl > 0), ngược sáng thì fl < 0');
+    ok(lx(mk(10, 180, { rain: true })).dir < noon.dir * 0.3, 'mưa làm nắng trực tiếp yếu hẳn');
+    // hướng bóng: mặt trời bên phải màn hình thì bóng đổ sang trái; đảo trục thì ngược lại
+    const sR = Sky.shadow(mk(15, 180 - 60)), sRf = Sky.shadow(mk(15, 180 - 60, { flip: true }));
+    ok(sR && sR.a > 0 && Sky.shadow(mk(23.5, 180)) === null, 'bóng đổ có khi có nắng, không có ban đêm');
+    { const oRight = mk(15, 0), Lr = lx(Object.assign(mk(15, 0), { az: lx(oRight).sAz - 40 })); ok(Lr.d > 30 && Lr.mx < 0, 'mặt trời lệch phải màn hình (d > 0) thì bóng đổ sang trái (mx < 0)', [Lr.d, Lr.mx]);
+      const Lf = lx(Object.assign(mk(15, 0), { az: lx(oRight).sAz - 40, flip: true })); ok(Lf.mx > 0, 'cửa sổ phải (đảo trục) đảo chiều bóng', Lf.mx); }
+    // mặt nhà: sáng lên khi mặt trời sau lưng, tối đi khi ngược sáng
+    { const c = [120, 120, 120], lit = Sky.face(mk(17.6, 270 + 180), c), back = Sky.face(mk(17.6, 270), c), nite = Sky.face(mk(23.5, 180), c); ok(lit[0] > c[0] * 1.1 && back[0] < c[0] * 0.9 && nite[0] === c[0], 'Sky.face: sáng lên khi thuận sáng, tối đi khi ngược sáng, giữ nguyên ban đêm', [lit, back, nite]); }
+    ok(Sky.railGlint(mk(17.6, 270)) > 0.2 && Sky.railGlint(mk(17.6, 270 + 180)) === 0 && Sky.railGlint(mk(23.5, 180)) === 0 && Sky.railGlint(mk(12, 180)) > 0, 'ray ánh lên khi nhìn về phía mặt trời thấp, không ánh khi mặt trời sau lưng hoặc ban đêm');
+    // các lượt chồng: hoàng hôn ngược sáng dùng multiply + lighter, ban đêm chỉ multiply, trưa nhìn xa nắng thì không làm gì; tắt cờ thì không vẽ
+    const opsSet = o => ops(c => Sky.compose(c, o)), sset = opsSet(mk(17.6, 262, { seed: 1235 })), nset = opsSet(mk(23.5, 180)), nonThing = opsSet(mk(12, 270));
+    ok(sset.includes('multiply') && sset.includes('lighter'), 'hoàng hôn: compose dùng multiply (màu môi trường, ngược sáng) và lighter (nắng, tia nắng, chói kính)', sset);
+    ok(nset.includes('multiply') && !nset.includes('lighter'), 'ban đêm: chỉ có multiply (tông lạnh), không có lượt cộng sáng', nset);
+    ok(nonThing.length === 0 || (!nonThing.includes('multiply') && !nonThing.includes('lighter')), 'trưa, nhìn vuông góc với nắng: hiệu ứng quá nhỏ nên bỏ qua lượt pha trộn (đỡ tốn)', nonThing);
+    { const saved = Object.assign({}, Sky.opt); for (const k in Sky.opt) Sky.opt[k] = false; ok(opsSet(mk(17.6, 262, { seed: 1235 })).length === 0 && Sky.shadow(mk(15, 180)) === null && Sky.railGlint(mk(17.6, 270)) === 0 && Sky.face(mk(17.6, 450), [100, 100, 100])[0] === 100, 'tắt hết Sky.opt thì mọi hiệu ứng nhóm 3 không vẽ và không đổi màu'); Object.assign(Sky.opt, saved); }
+    let e3 = null; try { for (let h = 0; h < 24; h += 0.5) for (const az of [0, 90, 180, 262, 350]) for (const fl of [false, true]) { const o = mk(h, az, { flip: fl }); Sky.compose(mkCtx(), o); Sky.rim(mkCtx(), o, [0, 190, 300, 185, 600, 195, 900, 190]); Sky.shadow(o); Sky.face(o, [90, 100, 110]); Sky.railGlint(o); } } catch (e) { e3 = e; }
+    ok(!e3, 'compose / rim / shadow / face / railGlint chạy không lỗi ở mọi giờ, mọi hướng, cả hai chiều trục' + (e3 ? ' → ' + e3.message : ''), e3 && e3.stack);
+    const rimOps = (hour, az) => { let strokes = 0; const c = new Proxy({}, { get: (t, k) => k === 'stroke' ? () => { strokes++; } : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop: noop }) : (k in t ? t[k] : noop), set: (t, k, v) => { t[k] = v; return true; } }); Sky.rim(c, mk(hour, az), [0, 190, 300, 185, 600, 195, 900, 190]); return strokes; };
+    ok(rimOps(17.6, 262) === 1 && rimOps(17.6, 262 + 180) === 0 && rimOps(23.5, 180) === 0, 'viền núi chỉ vẽ khi mặt trời thấp ở phía trước (ngược sáng)'); }
   { const fs = require('fs'), cv3 = fs.readFileSync(path.join(DRIVE, 'cabview.js'), 'utf8'), wv3 = fs.readFileSync(path.join(DRIVE, 'winview.js'), 'utf8');
     ok(!/Phú Sĩ/.test(cv3) && !/Phú Sĩ/.test(wv3), 'đã bỏ núi Phú Sĩ khỏi cabview.js và winview.js (quyết định 2026-12-01)');
-    ok(/root\.Sky\.fog\(ctx/.test(cv3) && /root\.Sky\.fog\(ctx/.test(wv3) && /Sky\.storm\(W, T/.test(cv3) && /Sky\.storm\(W, T/.test(wv3), 'cabview.js và winview.js gọi Sky.fog và Sky.storm'); }
+    ok(/root\.Sky\.fog\(ctx/.test(cv3) && /root\.Sky\.fog\(ctx/.test(wv3) && /Sky\.storm\(W, T/.test(cv3) && /Sky\.storm\(W, T/.test(wv3), 'cabview.js và winview.js gọi Sky.fog và Sky.storm');
+    ok(/Sky\.compose\(ctx, skyO\)/.test(cv3) && /Sky\.compose\(ctx, skyO\)/.test(wv3) && /Sky\.rim\(ctx, skyO, rp\)/.test(cv3) && /Sky\.rim\(ctx, skyO, rp\)/.test(wv3), 'cabview.js và winview.js gọi Sky.compose và Sky.rim');
+    ok(/SHW && plan\.cols/.test(cv3) && /shadowE\(/.test(wv3) && /Sky\.face\(skyO, col\)/.test(wv3) && /railC/.test(cv3) && /railGlint\(skyO\)/.test(cv3), 'bóng cột (cabview), bóng nhà/cây/cột và mặt nhà (winview), ray ánh nắng (cabview) đã nối vào'); }
 }
 Promise.all(global.__pending || []).then(() => { if (process.argv.includes('--count')) console.log('SECTIONS ' + secN); console.log(`\nKẾT QUẢ: ${pass} đạt, ${fail} lỗi`); if (fail) { failures.slice(0, 40).forEach(f => console.log('  ✗ ' + f)); process.exit(1); } });

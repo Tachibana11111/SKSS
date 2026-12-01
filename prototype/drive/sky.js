@@ -177,8 +177,73 @@
     }
     ctx.restore();
   }
+  // ======== Ánh sáng lên cảnh vật (nhóm 3): mọi hàm dưới đây chỉ là lớp vẽ chồng, không đổi dữ liệu cảnh; tắt/bật riêng từng mục qua Sky.opt (đo hiệu năng) ========
+  const OPT = { grade: true, face: true, rim: true, shadow: true, rays: true, glare: true, rail: true };
+  const coverOf = o => o.rain ? 0.95 : o.snow ? 0.9 : 0.15 + 0.3 * hs((o.seed | 0) % 9973, 7);
+  // light(o): hướng và cường độ nắng so với hướng nhìn. d = phương vị mặt trời − hướng nhìn (độ, + là bên phải); fl = ánh sáng mặt trước (+1 mặt trời sau lưng người nhìn, −1 ngược sáng);
+  // dir = nắng trực tiếp (0 ban đêm, giảm khi mây dày/mưa); mx, mz = bóng đổ mỗi mét cao: ngang (+ sang phải màn hình, đã tính đảo trục) và dọc theo hướng nhìn (+ ra xa)
+  function light(o) {
+    if (o._L) return o._L;
+    const hour = o.hour, wxv = wxOf(!!o.rain, !!o.snow), sAlt = 58 * Math.sin(Math.PI * (hour - 6) / 12), sAz = 180 + (hour - 12) * 15, cover = coverOf(o);
+    const dir = sm(-2, 8, sAlt) * (1 - wxv * 0.9) * (1 - cover * 0.5), d = wrap(sAz - o.az), r = d * Math.PI / 180, sn = Math.sin(r), cs = Math.cos(r), low = 1 - sm(0, 26, sAlt);
+    const Lg = clamp(1 / Math.tan(clamp(sAlt, 2, 80) * Math.PI / 180), 0.3, 3.2), fp = o.flip ? -1 : 1;
+    return (o._L = { sAlt, sAz, cover, wxv, dir, d, sn, cs, fl: -cs, low, Lg, sunCol: mix([255, 140, 70], [255, 246, 222], sm(0, 26, sAlt)), mx: -sn * Lg * fp, mz: -cs * Lg, sx: o.cx + d * o.ppd * fp });
+  }
+  const withFlip = (ctx, o, fn) => { if (!o.flip) { fn(); return; } ctx.save(); ctx.translate(2 * o.cx, 0); ctx.scale(-1, 1); fn(); ctx.restore(); };
+  const sunY = (o, alt) => o.hy - clamp(alt, -10, 70) / 62 * Math.max(40, o.hy - o.top);
+  // 15 + 16 + 18 + 20 + 21 gộp thành vài lượt chồng lên toàn cảnh (đo ghép cặp: mỗi lượt pha trộn toàn khung tốn khoảng 1–2 ms khi vẽ bằng phần mềm, nên gộp tối đa):
+  //  (1) "multiply": màu môi trường (ấm lúc bình minh/hoàng hôn, lạnh về đêm) × tối đi khi ngược sáng, một gradient dọc;
+  //  (2) "lighter": nắng mặt trước + nắng bên cạnh, một gradient ngang duy nhất, chỉ phủ phần dưới đường chân trời;
+  //  (3) "lighter": tia nắng xuyên mây và chói nắng lên kính, chỉ vẽ khi mặt trời thấp và nằm trong tầm nhìn.
+  // o: { x, w, top, hy, y1 (đáy vùng vẽ), cx, az, ppd, flip, hour, day, night, dusk, rain, snow, seed, now }
+  function compose(ctx, o) {
+    const doG = OPT.grade, doF = OPT.face, doR = OPT.rays, doL = OPT.glare;
+    if (!(doG || doF || doR || doL)) return;
+    const L = light(o), H0 = Math.max(40, o.hy - o.top), y1 = o.y1 === undefined ? o.hy + 400 : o.y1, x = o.x, w = o.w, hb = o.hy + 4, yM = o.hy - H0 * 0.3;
+    if (y1 - yM < 8 || w < 8) return;
+    // (1) nhân màu
+    let A = [1, 1, 1];
+    if (doG) { const dusk = clamp(o.dusk, 0, 1) * (1 - L.wxv) * 0.8; A = mix(A, [0.84, 0.9, 1], o.night * 0.8); A = mix(A, [1, 0.7, 0.48], dusk); }
+    if (doF && L.dir > 0.04 && L.sAlt > 0 && L.fl < -0.1 && 0.22 * -L.fl * L.dir > 0.045) { const m = 1 - 0.22 * -L.fl * L.dir; A = [A[0] * m, A[1] * m, A[2] * m]; }
+    const needMul = A[0] < 0.985 || A[1] < 0.985 || A[2] < 0.985;
+    // (2) nắng mặt trước (đều) + nắng bên (đậm về phía mặt trời)
+    const k = L.dir * (0.35 + 0.65 * L.low), aF = doF && L.sAlt > 0 ? 0.12 * Math.max(L.fl, 0) * k : 0, aS = doF && L.sAlt > 0 ? 0.1 * Math.abs(L.sn) * k : 0, needAdd = aF + aS > 0.04;      // dưới ngưỡng thì hiệu ứng quá nhỏ so với chi phí một lượt pha trộn toàn khung
+    // (3) tia nắng, chói kính
+    const t = (o.now || 0) / 1000, sx = o.cx + L.d * o.ppd, sy = sunY(o, L.sAlt);
+    const rayOn = doR && L.sAlt >= 1 && L.sAlt <= 30 && L.dir >= 0.1 && L.cover >= 0.2 && L.wxv <= 0.75 && sx > x - 300 && sx < x + w + 300;
+    const glOn = doL && L.sAlt >= 2 && L.sAlt <= 35 && L.dir >= 0.15 && sx > x - 80 && sx < x + w + 80;
+    if (!needMul && !needAdd && !rayOn && !glOn) return;
+    withFlip(ctx, o, () => {
+      ctx.save();
+      if (needMul) { ctx.globalCompositeOperation = 'multiply'; const g = ctx.createLinearGradient(0, yM, 0, hb); g.addColorStop(0, 'rgb(255,255,255)'); g.addColorStop(1, rgb([A[0] * 255, A[1] * 255, A[2] * 255])); ctx.fillStyle = g; ctx.fillRect(x, yM, w, y1 - yM); }
+      if (needAdd || rayOn || glOn) ctx.globalCompositeOperation = 'lighter';
+      if (needAdd) { const g = ctx.createLinearGradient(x, 0, x + w, 0), aL = aF + (L.sn < 0 ? aS : 0), aR = aF + (L.sn > 0 ? aS : 0); g.addColorStop(0, rgb(L.sunCol, aL)); g.addColorStop(1, rgb(L.sunCol, aR)); ctx.fillStyle = g; ctx.fillRect(x, hb, w, y1 - hb); }
+      if (rayOn) { const H = y1 - sy;
+        for (let i = 0; i < 6; i++) { const a = Math.PI / 2 + (hs(i, 71) - 0.5) * 1.5, sp = 0.03 + hs(i, 72) * 0.04, len = H * 0.8, al = (0.07 + 0.08 * hs(i, 73)) * L.dir * L.cover * (0.6 + 0.4 * Math.sin(t * 0.6 + i * 2));
+          const q = ctx.createLinearGradient(sx, sy, sx + Math.cos(a) * len, sy + Math.sin(a) * len); q.addColorStop(0, rgb(L.sunCol, al)); q.addColorStop(1, rgb(L.sunCol, 0)); ctx.fillStyle = q;
+          ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + Math.cos(a - sp) * len, sy + Math.sin(a - sp) * len); ctx.lineTo(sx + Math.cos(a + sp) * len, sy + Math.sin(a + sp) * len); ctx.fill(); } }
+      if (glOn) { const kk = L.dir * (0.4 + 0.6 * L.low) * sm(2, 8, L.sAlt), R = clamp(o.ppd / 5.7, 0.8, 2.2) * 260, cy = o.hy - H0 * 0.4;
+        let q = ctx.createRadialGradient(sx, sy, 0, sx, sy, R); q.addColorStop(0, rgb(L.sunCol, 0.3 * kk)); q.addColorStop(1, rgb(L.sunCol, 0)); ctx.fillStyle = q; ctx.fillRect(sx - R, sy - R, 2 * R, 2 * R);
+        for (const [tt, rr] of [[0.45, 26], [0.8, 14]]) { const gx = sx + (o.cx - sx) * tt, gy = sy + (cy - sy) * tt; q = ctx.createRadialGradient(gx, gy, 0, gx, gy, rr); q.addColorStop(0, rgb(L.sunCol, 0.1 * kk)); q.addColorStop(1, rgb(L.sunCol, 0)); ctx.fillStyle = q; ctx.beginPath(); ctx.arc(gx, gy, rr, 0, 7); ctx.fill(); } }
+      ctx.restore();
+    });
+  }
+  // 17: viền sáng dọc đường núi, đậm nhất về phía mặt trời (ngược sáng); pts = [x0, y0, x1, y1, ...] theo toạ độ màn hình của khung đã vẽ
+  function rim(ctx, o, pts) {
+    if (!OPT.rim || !pts || pts.length < 4) return; const L = light(o);
+    if (L.dir < 0.08 || L.sAlt > 45 || L.sAlt < -1 || L.cs < -0.25) return;
+    const R = 40 * o.ppd, k = L.dir * (0.5 + 0.5 * L.low);
+    withFlip(ctx, o, () => { ctx.save(); const sx = o.cx + L.d * o.ppd, g = ctx.createLinearGradient(sx - R, 0, sx + R, 0); g.addColorStop(0, rgb(L.sunCol, 0)); g.addColorStop(0.5, rgb(L.sunCol, 0.7 * k)); g.addColorStop(1, rgb(L.sunCol, 0));
+      ctx.strokeStyle = g; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.stroke(); ctx.restore(); });
+  }
+  // 22: độ bóng của thanh ray khi nhìn về phía mặt trời thấp (0..1)
+  function railGlint(o) { if (!OPT.rail) return 0; const L = light(o); return L.sAlt <= 0 ? 0 : clamp(L.dir * Math.pow(Math.max(0, L.cs), 3) * (0.3 + 0.7 * L.low), 0, 1); }
+  // 19: bóng đổ: null khi không có nắng trực tiếp; { a (độ đậm), mx, mz } = bóng đổ mỗi mét cao theo ngang màn hình và theo chiều sâu (xem light)
+  function shadow(o) { if (!OPT.shadow) return null; const L = light(o); if (L.dir < 0.08 || L.sAlt < 2) return null; return { a: 0.3 * L.dir, mx: L.mx, mz: L.mz, Lg: L.Lg }; }
+  // màu của một bề mặt mặt trước (nhà gần trong winview): c = [r,g,b] → [r,g,b] đã cộng ánh nắng nếu quay về phía mặt trời, tối đi nếu ngược sáng
+  function face(o, c) { if (!OPT.face) return c; const L = light(o); if (L.dir < 0.04 || L.sAlt <= 0) return c; const f = L.fl * L.dir * (0.4 + 0.6 * L.low); if (f > 0) { const m = 1 + 0.25 * f, s = 0.22 * f * 255; return [c[0] * m + L.sunCol[0] / 255 * s, c[1] * m + L.sunCol[1] / 255 * s * 0.9, c[2] * m + L.sunCol[2] / 255 * s * 0.75]; } const m = 1 + 0.3 * f; return [c[0] * m, c[1] * m, c[2] * m]; }
   // dựng sẵn ảnh mây dày (mưa/tuyết) khi rảnh để lúc đổi thời tiết không bị khựng
   let warmed = false;
   function warm() { if (warmed || typeof setTimeout === 'undefined') return; warmed = true; const q = [[0, 0.95], [1, 0.95], [0, 0.9], [1, 0.9]]; const step = () => { const j = q.shift(); if (!j) return; try { tileOf(j[0], j[1]); } catch (e) { return; } setTimeout(step, 600); }; setTimeout(step, 2500); }
-  root.Sky = { draw, storm, fog, horStr, skyAt, _tiles: tiles };
+  root.Sky = { opt: OPT, light, compose, rim, railGlint, shadow, face, draw, storm, fog, horStr, skyAt, _tiles: tiles };
 })(typeof window !== 'undefined' ? window : globalThis);
