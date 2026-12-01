@@ -2241,4 +2241,47 @@ if (section('33. Melody theo tuyến/ga, đèn cửa chờ melody khởi hành, 
 }
 
 
+if (section('25b. Bầu trời (sky.js): vẽ không lỗi ở mọi giờ và thời tiết, không dùng bộ ngẫu nhiên, mây cần document, cabview/winview móc đúng')) {
+  require(path.join(DRIVE, 'sky.js'));
+  const noop = () => {}, mkCtx = () => new Proxy({}, { get: (t, k) => k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop: noop }) : k === 'measureText' ? () => ({ width: 10 }) : (k in t ? t[k] : noop), set: (t, k, v) => { t[k] = v; return true; } });
+  ok(typeof Sky === 'object' && typeof Sky.draw === 'function' && typeof Sky.horStr === 'function', 'Sky.draw và Sky.horStr có sẵn');
+  const base = { x: -60, y: -60, w: 920, top: 0, hy: 200, cx: 400, az: 262, ppd: 9.6, flip: false, seed: 1234, now: 5000 };
+  const env = h => { const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, day = sm(5.3, 7.3, h) * (1 - sm(16.8, 19, h)); return { hour: h, day, night: 1 - day, dusk: Math.max(0, 1 - Math.abs(h - 6.3) / 1.2) + Math.max(0, 1 - Math.abs(h - 17.8) / 1.3) }; };
+  const rnd = Math.random; let usedRandom = 0; Math.random = () => { usedRandom++; return 0.5; };
+  let n = 0, err = null;
+  try { const ctx = mkCtx(); for (let h = 0; h < 24; h += 0.5) for (const wx of [[false, false], [true, false], [false, true]]) for (const flip of [false, true]) { Sky.draw(ctx, Object.assign({}, base, env(h), { rain: wx[0], snow: wx[1], flip })); n++; } } catch (e) { err = e; }
+  ok(!err, 'Sky.draw không lỗi khi không có document (bỏ qua mây): ' + n + ' tổ hợp giờ/thời tiết/đảo trục' + (err ? ' → ' + err.message : ''), err && err.stack);
+  const prevDoc = global.document; let cv = 0, imgs = 0;
+  global.document = { createElement: () => { cv++; const c = mkCtx(); c.width = 0; c.height = 0; return { width: 0, height: 0, getContext: () => new Proxy({}, { get: (t, k) => k === 'drawImage' ? () => { imgs++; } : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop: noop }) : (k in t ? t[k] : noop), set: (t, k, v) => { t[k] = v; return true; } }) }; } };
+  err = null; n = 0;
+  try { const ctx = mkCtx(); for (const h of [6, 12, 17.7, 23.5]) for (const wx of [[false, false], [true, false], [false, true]]) { Sky.draw(ctx, Object.assign({}, base, env(h), { rain: wx[0], snow: wx[1] })); n++; } } catch (e) { err = e; }
+  ok(!err, 'Sky.draw có document giả: dựng ảnh mây và vẽ không lỗi' + (err ? ' → ' + err.message : ''), err && err.stack);
+  ok(cv >= 3 && imgs > 0, 'ảnh mây được dựng (' + cv + ' canvas) và vẽ (' + imgs + ' lệnh drawImage)', [cv, imgs]);
+  ok(Sky._tiles.size >= 2, 'ảnh mây được lưu đệm theo độ phủ (' + Sky._tiles.size + ' ảnh)', Sky._tiles.size);
+  if (prevDoc === undefined) delete global.document; else global.document = prevDoc;
+  Math.random = rnd; ok(usedRandom === 0, 'bầu trời không dùng Math.random (không lệch phát lại, không nhấp nháy ngẫu nhiên)', usedRandom);
+  for (let h = 0; h < 24; h += 0.25) { const s = Sky.skyAt(h); if (![s.top, s.mid, s.hor].every(c => c.length === 3 && c.every(v => v >= 0 && v <= 255))) { ok(false, 'skyAt(' + h + ') ra màu ngoài 0–255', s); break; } }
+  ok(/^rgb\(\d+,\d+,\d+\)$/.test(Sky.horStr(17.7)), 'horStr trả chuỗi rgb(r,g,b) để cabview.rgbOf đọc được', Sky.horStr(17.7));
+  { const fs = require('fs'), cv2 = fs.readFileSync(path.join(DRIVE, 'cabview.js'), 'utf8'), wv = fs.readFileSync(path.join(DRIVE, 'winview.js'), 'utf8'), ix = fs.readFileSync(path.join(DRIVE, 'index.html'), 'utf8');
+    ok(/root\.Sky\.draw\(ctx, \{ x: px - 60/.test(cv2) && /root\.Sky\.horStr\(hour\)/.test(cv2), 'cabview.js gọi Sky.draw và lấy màu chân trời từ Sky.horStr');
+    ok(/root\.Sky\.draw\(ctx, \{ x: ox0 - 160/.test(wv) && /flip: side < 0/.test(wv), 'winview.js gọi Sky.draw, đảo trục ở cửa sổ phải');
+    ok(ix.indexOf('<script src="sky.js"></script>') > 0 && ix.indexOf('sky.js') < ix.indexOf('cabview.js'), 'index.html nạp sky.js trước cabview.js'); }
+  // mây đen báo mưa: chỉ khi vùng mưa còn phía trước và gần; sương: vẽ không lỗi, không vẽ khi đã qua buổi sáng
+  { const brg = () => 262, W0 = { t: 100, zones: [], hazPlan: [] }, T0 = { x: 50000 };
+    ok(Sky.storm(W0, T0, brg) === null, 'không có vùng mưa thì không có mây đen');
+    W0.zones.push({ kind: 'rain', s0: 60000, s1: 90000, tA: 0, tB: 5000 }); const s1 = Sky.storm(W0, T0, brg);
+    ok(s1 && s1.k > 0.2 && s1.wid >= 12 && Math.abs(s1.az - 262) <= 25.01, 'vùng mưa phía trước 10 km: có mây đen, nằm lệch tối đa 25° quanh hướng đường', s1);
+    T0.x = 62000; ok(Sky.storm(W0, T0, brg) === null, 'đã vào vùng mưa thì không còn mây đen báo (đã mưa thật)');
+    T0.x = 10000; ok(Sky.storm(W0, T0, brg) === null, 'vùng mưa cách 50 km chưa hiện');
+    T0.x = 55000; const sNear = Sky.storm(W0, T0, brg); T0.x = 25000; W0.zones[0].s0 = 60000; const sFar = Sky.storm(W0, T0, brg);
+    ok(sNear && sFar && sNear.k > sFar.k && sNear.wid > sFar.wid, 'càng gần mây càng dày và rộng', [sNear, sFar]);
+    W0.zones.length = 0; T0.x = 50000; W0.hazPlan.push({ kind: 'rain', at: 300, s: 100000, r: 45 + 25 }); const sp = Sky.storm(W0, T0, brg);
+    ok(sp && sp.k > 0, 'kế hoạch mưa trong 8 phút tới cũng báo trước (mờ dần vào)', sp);
+    W0.t = -300; ok(Sky.storm(W0, T0, brg) === null, 'kế hoạch mưa còn quá xa về thời gian (> 8 phút) thì chưa báo');
+    let err2 = null; try { const ctx = mkCtx(); for (const h of [3, 5, 6.5, 9, 12, 17, 22]) for (const rn of [false, true]) { Sky.fog(ctx, { x: -60, w: 920, top: 0, hy: 200, cx: 400, az: 262, ppd: 9.6, hour: h, day: h > 6 && h < 18 ? 1 : 0, rain: rn, k: 1, now: 3000 }); Sky.draw(ctx, Object.assign({}, base, env(h), { rain: rn, snow: false, storm: { az: 268, k: 0.8, wid: 40 } })); } } catch (e) { err2 = e; }
+    ok(!err2, 'Sky.fog và Sky.draw (có mây đen) vẽ không lỗi ở mọi giờ' + (err2 ? ' → ' + err2.message : ''), err2 && err2.stack); }
+  { const fs = require('fs'), cv3 = fs.readFileSync(path.join(DRIVE, 'cabview.js'), 'utf8'), wv3 = fs.readFileSync(path.join(DRIVE, 'winview.js'), 'utf8');
+    ok(!/Phú Sĩ/.test(cv3) && !/Phú Sĩ/.test(wv3), 'đã bỏ núi Phú Sĩ khỏi cabview.js và winview.js (quyết định 2026-12-01)');
+    ok(/root\.Sky\.fog\(ctx/.test(cv3) && /root\.Sky\.fog\(ctx/.test(wv3) && /Sky\.storm\(W, T/.test(cv3) && /Sky\.storm\(W, T/.test(wv3), 'cabview.js và winview.js gọi Sky.fog và Sky.storm'); }
+}
 Promise.all(global.__pending || []).then(() => { if (process.argv.includes('--count')) console.log('SECTIONS ' + secN); console.log(`\nKẾT QUẢ: ${pass} đạt, ${fail} lỗi`); if (fail) { failures.slice(0, 40).forEach(f => console.log('  ✗ ' + f)); process.exit(1); } });

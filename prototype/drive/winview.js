@@ -78,19 +78,16 @@
     if (side < 0) { ctx.translate(2 * cx, 0); ctx.scale(-1, 1); }
     const txt = (t, x, y, col, font, al) => { ctx.save(); ctx.translate(x, y); if (side < 0) ctx.scale(-1, 1); ctx.fillStyle = col; ctx.font = font; ctx.textAlign = al || 'center'; ctx.fillText(t, 0, 0); ctx.restore(); };
     // bầu trời
-    { const skyTop = wx > 0 ? mixc([30, 34, 42], [110, 118, 130], day) : mixc([6, 12, 24], [92, 160, 224], day), skyBot = wx > 0 ? mixc([60, 66, 76], [176, 184, 194], day) : mixc([14, 24, 42], [183, 214, 240], day);
+    if (root.Sky) root.Sky.draw(ctx, { x: ox0 - 160, y: oy0 - 80, w: ow + 320, top: oy0, hy, cx, az: LAY.bearingAt(L, S, W.dir, T.x) + (side > 0 ? -90 : 90), ppd: f * Math.PI / 180, flip: side < 0, hour, day, night, dusk, rain, snow: inSnow, seed: W.trip.t0, now, storm: root.Sky.storm(W, T, s2 => LAY.bearingAt(L, S, W.dir, s2)) });
+    else { const skyTop = wx > 0 ? mixc([30, 34, 42], [110, 118, 130], day) : mixc([6, 12, 24], [92, 160, 224], day), skyBot = wx > 0 ? mixc([60, 66, 76], [176, 184, 194], day) : mixc([14, 24, 42], [183, 214, 240], day);
       const g = ctx.createLinearGradient(0, oy0, 0, hy + 4); g.addColorStop(0, skyTop); g.addColorStop(1, skyBot); ctx.fillStyle = g; ctx.fillRect(ox0 - 80, oy0 - 80, ow + 160, hy - oy0 + 84);
       if (dusk > 0.05 && wx < 0.3) { ctx.fillStyle = 'rgba(255,140,60,' + Math.min(0.35, dusk * 0.3) + ')'; ctx.fillRect(ox0 - 80, hy - 70, ow + 160, 74); }
       if (night > 0.4 && wx < 0.5) { ctx.fillStyle = 'rgba(255,255,255,' + 0.7 * (night - 0.4) + ')'; for (let i = 0; i < 46; i++) ctx.fillRect(ox0 + hs(i * 17) * ow, oy0 + hs(i * 31, 7) * Math.max(4, hy - oy0 - 8), 1.2, 1.2); } }
-    // núi Phú Sĩ (Tokaido, km ~140, cách đường ~26 km; bên phải khi đi xuống, bên trái khi đi lên) [I]
-    if (W.lineId === 'tsk') { const sF = S.sOfKm(140, W.dir, L.kmEnd), fSide = W.dir === 'up' ? 1 : -1;
-      if (fSide === side) { const dz = sF - sCam, xF = cx + dz * f / 26000, hF = 3776 / 26000 * f * 1.2, wF = hF * 2.3; if (Math.abs(dz) < 70000 && xF > ox0 - wF && xF < ox1 + wF) { const yb = hy + 4;
-        ctx.fillStyle = mixc([32, 44, 78], [86, 112, 150], lit); ctx.beginPath(); ctx.moveTo(xF - wF, yb); ctx.lineTo(xF - wF * 0.07, yb - hF); ctx.lineTo(xF + wF * 0.07, yb - hF); ctx.lineTo(xF + wF, yb); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = 'rgba(245,248,255,' + (0.5 + 0.4 * day) + ')'; ctx.beginPath(); ctx.moveTo(xF - wF * 0.21, yb - hF * 0.72); ctx.lineTo(xF - wF * 0.07, yb - hF); ctx.lineTo(xF + wF * 0.07, yb - hF); ctx.lineTo(xF + wF * 0.21, yb - hF * 0.72); ctx.closePath(); ctx.fill(); } } }
     // núi đồi xa (thị sai rất chậm)
     { const D = 3000, base = hy + 4; ctx.fillStyle = mixc([24, 36, 54], [76, 104, 124], lit * (1 - wx * 0.3)); ctx.beginPath(); ctx.moveTo(ox0 - 10, base);
       for (let x = ox0 - 10; x <= ox1 + 14; x += 8) { const s = sAt(x, D), b = biomeAt(s), H = b === 'mountain' ? 420 : b === 'urban' ? 70 : 150, hh = H * (0.5 + 0.5 * Math.sin(s / 470) * Math.sin(s / 1130 + 1.3)) + H * 0.25 * Math.sin(s / 190) + H * 0.1; ctx.lineTo(x, base - Math.max(2, hh * f / D)); }
       ctx.lineTo(ox1 + 14, base); ctx.closePath(); ctx.fill(); }
+    if (root.Sky) { const bk = biomeAt(sCam); root.Sky.fog(ctx, { x: ox0 - 160, w: ow + 320, top: oy0, hy, cx, az: LAY.bearingAt(L, S, W.dir, T.x) + (side > 0 ? -90 : 90), ppd: f * Math.PI / 180, hour, day, rain, k: bk === 'mountain' ? 1 : bk === 'urban' ? 0.3 : 0.7, now }); }
 
     // ---- cảnh gần (e 9–60 m) vẽ từng vật ở ĐÚNG độ sâu; cảnh xa (e 60–320 m) là tranh OSM ở độ sâu ~110 m
     const sgn = side > 0 ? 1 : -1, so = { WD, lid: W.lineId, dir: W.dir, kmEnd: L.kmEnd, dO: wdOurs, t: lit, layers: [1], lite: root.SCENERY === 'lite' };
