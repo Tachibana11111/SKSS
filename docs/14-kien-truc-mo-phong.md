@@ -268,3 +268,10 @@ Nguồn và các quyết định: `docs/data/haisen/omiya_plan.html` (sinh bằn
 - **Không làm:** bóng của vật nằm trong ảnh dải 2D (`strips.js`: nhà, cây xa, cột dọc phố ở cabview) vì chúng là ảnh dựng sẵn; ảnh dải chỉ nhận màu qua lượt (1) và (2), không đổi khoá bộ nhớ đệm của `strips.js`.
 - **Công tắc từng mục** `Sky.opt` (`grade`, `face`, `rays`, `glare`, `rim`, `shadow`, `rail`) để đo hiệu năng; mặc định bật hết.
 - **Hiệu năng** (đo ghép cặp bật/tắt cả `CabView.draw`/`WinView.draw` trong khung xem trước vẽ bằng phần mềm, nên chỉ để so sánh): xem `todo.md` mục 18.
+
+## 8q. Vật cản ATC lấy từ lịch toàn quốc: tàu đang rẽ vào ga có đường tránh (2/12/2026) [I]
+
+- **Cách ATC xét tàu phía trước** (`allowedSpeed` trong `sim.js`): luôn coi đuôi tàu trước là một bức tường đứng yên, cộng đệm 400 m (`atcBuf`), đường cong phanh thường 0,72 m/s². **Tốc độ tàu trước không được xét** (chỉ dùng để ngoại suy vị trí giữa hai lần cập nhật 0,5 s). EB tự vào khi tàu ta vượt đường cong đó hơn 1,5 m/s (khoảng 5,4 km/h).
+- **Tàu "chạy trước" theo lịch** (`W.lead`) được bỏ qua khi sắp rẽ vào đường tránh (`offMain`: trong 2,5 km tới vạch dừng ở ga có đường tránh) hoặc đang đỗ ở đường tránh.
+- **Vật cản lấy từ lịch toàn quốc** (`NatCat.updateObstacle`, `W.obs`) trước đây chỉ bỏ qua tàu đang **đỗ** ở ga có đường tránh; tàu còn đang chạy 80 km/h trên ghi hay bò vào vạch vẫn bị coi là chắn đường chính tới khi dừng hẳn, nên tàu thông qua 320 km/h bị ATC ép chậm, thậm chí vào EB (khoá tới khi dừng), dù tàu trước đã nằm trọn trên nhánh. **Sửa:** `NatCat.enteringPassStop`: tàu đang chạy, ga dừng kế tiếp có đường tránh / đường thông qua (`canPass`) và cách vạch dừng dưới 2,5 km thì không còn là vật cản (cùng ngưỡng với `offMain`). Test: phần 25c.
+- **Còn lại:** khi tàu trước còn cách ga trên 2,5 km và đang giảm tốc từ tốc độ cao, vẫn là vật cản như cũ (đúng thực tế: nó còn trên đường chính). Chưa xét quãng phanh của chính tàu trước (đã bàn, hiệu quả nhỏ: 80 km/h chỉ thêm khoảng 240–340 m).

@@ -994,8 +994,8 @@ if (section('36. Đỗ ở ga: không có tàu ngược chiều "ma" lao qua là
   for (const [t, nn] of [['Hayabusa', 25], ['Nasuno', 279], ['Nasuno', 265]]) {
     const rec = ln.trains.find(x => x.d === 'down' && x.t === t && x.n == nn), st = rec.s.filter(e => !e[3]);
     const trip = Sim.makeTrip('toh', rec, st[0][0], st[nn === 265 ? Math.min(8, st.length - 1) : 3][0]), W = Sim.createWorld('toh', trip, { diff: 'easy', seed: 1, lead: false, events: true }), T = W.player; let n = 0, dw = 0, ghost = 0;
-    while (!T.finished && n++ < 3e6) { Sim.tick(W, 0.05, {}, true); if (T.phase === 'dwell' && W.t > 5) { dw++; if ((W.opposing || []).length) ghost++; for (const o of W.oppThru || []) { thru++; if (!o.v || !Sim.VEH[o.v] || !(o.t > W.t - 40)) badThru++; } } else if (T.phase === 'run' && T.v > 20 && (W.opposing || []).length) run++; }
-    ok(dw > 100 && ghost <= 3, t + ' ' + nn + ': đỗ ở ga thì danh sách tàu ngược chiều đang vẽ trống (' + dw + ' nhịp đỗ, ' + ghost + ' nhịp có tàu; cho phép 1 nhịp trễ mỗi lần vào ga)');
+    while (!T.finished && n++ < 3e6) { const wasDw = T.phase === 'dwell'; Sim.tick(W, 0.05, {}, true); if (T.phase === 'dwell' && W.t > 5) { dw++; if ((W.opposing || []).length && wasDw) ghost++; for (const o of W.oppThru || []) { thru++; if (!o.v || !Sim.VEH[o.v] || !(o.t > W.t - 40)) badThru++; } } else if (T.phase === 'run' && T.v > 20 && (W.opposing || []).length) run++; }
+    ok(dw > 100 && ghost === 0, t + ' ' + nn + ': đỗ ở ga thì danh sách tàu ngược chiều đang vẽ trống (' + dw + ' nhịp đỗ, ' + ghost + ' nhịp có tàu ngoài nhịp đầu tiên khi vào ga; nhịp đầu được phép trễ 1 lần)');
   }
   ok(run > 0, 'đang chạy giữa ga vẫn có tàu ngược chiều (' + run + ' nhịp)');
   ok(thru > 0 && badThru === 0, 'đỗ ở ga: có tàu ngược chiều chạy thông qua ga (danh sách riêng oppThru, ' + thru + ' lượt), mọi mục hợp lệ (' + badThru + ' lỗi)');
@@ -2312,5 +2312,21 @@ if (section('25b. Bầu trời (sky.js): vẽ không lỗi ở mọi giờ và t
     ok(/root\.Sky\.fog\(ctx/.test(cv3) && /root\.Sky\.fog\(ctx/.test(wv3) && /Sky\.storm\(W, T/.test(cv3) && /Sky\.storm\(W, T/.test(wv3), 'cabview.js và winview.js gọi Sky.fog và Sky.storm');
     ok(/Sky\.compose\(ctx, skyO\)/.test(cv3) && /Sky\.compose\(ctx, skyO\)/.test(wv3) && /Sky\.rim\(ctx, skyO, rp\)/.test(cv3) && /Sky\.rim\(ctx, skyO, rp\)/.test(wv3), 'cabview.js và winview.js gọi Sky.compose và Sky.rim');
     ok(/SHW && plan\.cols/.test(cv3) && /shadowE\(/.test(wv3) && /Sky\.face\(skyO, col\)/.test(wv3) && /railC/.test(cv3) && /railGlint\(skyO\)/.test(cv3), 'bóng cột (cabview), bóng nhà/cây/cột và mặt nhà (winview), ray ánh nắng (cabview) đã nối vào'); }
+}
+if (section('25c. ATC và vật cản lấy từ lịch toàn quốc: tàu đang rẽ vào ga có đường tránh (trong 2,5 km tới vạch dừng) không chắn tàu thông qua')) {
+  const LNs = window.LINES, Lt = LNs.toh, NC = window.NatCat;
+  const stIx = en => Lt.stations.findIndex(s => s.en === en), mkC = (rec, line) => ({ rec, line: line || 'toh', stops: rec.s.filter(e => !e[3]).map(e => ({ i: e[0] })) });
+  // hàm điều kiện: tàu đang chạy giữa hai ga dừng, ga sắp tới có đường tránh, cách vạch dừng < 2,5 km
+  { const rec = Lt.trains.find(t => t.t === 'Yamabiko' && t.d === 'down' && t.s.some(e => e[0] === stIx('Koriyama') && !e[3])), c = mkC(rec), q = c.stops.findIndex(s => s.i === stIx('Koriyama')), kmK = Lt.stations[stIx('Koriyama')].km;
+    ok(NC.enteringPassStop(LNs, c, { nk: q, km: kmK - 1.5 }) === true, 'cách ga Koriyama 1,5 km (ga có đường tránh): coi như đã rẽ sang đường sân ga');
+    ok(NC.enteringPassStop(LNs, c, { nk: q, km: kmK - 3.5 }) === false, 'cách 3,5 km: vẫn còn trên đường chính (vật cản như cũ)');
+    ok(NC.enteringPassStop(LNs, c, { nk: undefined, km: kmK - 1 }) === false, 'không có ga dừng kế tiếp: không áp dụng'); }
+  // mô phỏng thật: Hayabusa 320 km/h chạy sau đoàn Yamabiko đang rẽ vào ga có đường tránh; trước sửa các ca này vào EB ở 82–168 km/h
+  const pl = Lt.trains.find(t => t.t === 'Hayabusa' && t.d === 'down' && !t.cp && t.s.filter(e => !e[3]).length >= 3);
+  for (const [en, no, bef, lt] of [['Ichinoseki', '53', 14, 120], ['Ichinoseki', '53', 20, 180], ['Shiroishi-Zao', '201', 14, 60], ['Koriyama', '201', 14, 60]]) {
+    const si = stIx(en), k = Lt.trains.find(t => t.t === 'Yamabiko' && t.n === no && t.d === 'down'), arr = k.s.find(e => e[0] === si && !e[3])[1];
+    const W = Sim.spawnAt('toh', pl, arr - lt, { km: Lt.stations[si].km - bef, kmh: 320 }, { diff: 'normal', seed: 1, weather: 'clear', real: false, ghost: false }), T = W.player; let eb = false, vmin = 1e9;
+    for (let i = 0; i < 4000 && T.x < (Lt.stations[si].km + 2) * 1000; i++) { if (!T.ebLatch && T.bk === 0 && T.pw < 13) Sim.setPower(T, 13); Sim.tick(W, 0.1, {}, false); vmin = Math.min(vmin, T.v); if (T.ebLatch) eb = true; }
+    ok(!eb && vmin * 3.6 > 150, 'Hayabusa 320 km/h sau Yamabiko' + no + ' rẽ vào ' + en + ' (cách ' + bef + ' km, trước ' + lt + ' s): ATC không vào EB, không bị ép chậm quá ' + (vmin * 3.6).toFixed(0) + ' km/h', [eb, (vmin * 3.6).toFixed(0)]); }
 }
 Promise.all(global.__pending || []).then(() => { if (process.argv.includes('--count')) console.log('SECTIONS ' + secN); console.log(`\nKẾT QUẢ: ${pass} đạt, ${fail} lỗi`); if (fail) { failures.slice(0, 40).forEach(f => console.log('  ✗ ' + f)); process.exit(1); } });

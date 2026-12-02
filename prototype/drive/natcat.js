@@ -177,6 +177,8 @@
     if (sg * (tg.km - s.km) <= 0.45) { d.hold = Math.max(1, best.cl.t1 - wt); d.why = best.cl.kind; }      // tới sát ga đích: dừng (đóng băng) ở đó tới khi ô hết hạn
   }
   // ga cho phép vượt tàu đang đỗ: có đường thông qua, hoặc có từ 2 đường dừng cùng chiều (tàu sau vào đường dừng còn trống)
+  // tàu đang chạy vào ga sắp dừng (trong 2,5 km tới vạch dừng) mà ga có đường tránh / đường thông qua: nó rẽ sang đường sân ga nên không còn chắn đường chính; ATC của tàu thông qua không coi là vật cản (giống ngoại lệ offMain của tàu chạy trước trong sim.js) [I]
+  function enteringPassStop(LN, c, s) { const q = s.nk !== undefined && c.stops[s.nk], L = LN[c.line], st = q && L && L.stations[q.i]; return !!st && Math.abs(st.km - s.km) * 1000 < 2500 && canPass(LN, c.line, q.i, c.rec.d); }
   function canPass(LN, line, idx, dir) { const st = LN[line] && LN[line].stations[idx]; if (!st) return false; if (st.loop) return true; const LY = root.Layout; if (LY && LY.hasThrough && st.lay && LY.hasThrough(st.lay, dir)) return true; return !!(LY && LY.stopCount && LY.stopCount(st.lay || '2-2-0', dir) >= 2); }
   // khởi động trước: chạy cơ chế giãn cách từ WARM giây trước giờ xuất phát để các tàu đã sát nhau (lịch nội suy cho vượt nhau giữa hai ga) được giữ thứ tự và chỉ vượt ở ga có đường tránh; trong lúc đó chưa tính tàu của người chơi
   const WARM = 1800, WSLOW = { rain: 0.06, snow: 0.09, wind: 0.2 };
@@ -278,7 +280,7 @@
     if (W.pcid === undefined) { const r0 = W.trip.rec, s0 = r0 && r0.s.find(e => !e[3]); W.pcid = s0 ? r0.d + '|' + L.stations[s0[0]].jp + '|' + Math.round((s0[2] != null ? s0[2] : s0[1]) / 5) : ''; }      // đối tác ghép đoàn của tàu ta không phải vật cản
     const cat = build(LN), now = W.trip.t0 + W.t, sg = W.dir === 'down' ? 1 : -1, me = refOf(LN, W.lineId, root.Sim.kmOfS(T.x, W.dir, W.line.kmEnd)), lr = W.leadRef; let best = null;
     for (const c of cat) { if (c.rec.d !== W.dir || c.rec === W.trip.rec || (W.fgn && W.home && c.rec === W.home.W.trip.rec)) continue; if (W.pcid && c.cid === W.pcid) continue; if (lr && c.rec.t === lr.t && c.rec.n === lr.n && c.rec.d === lr.d) continue;
-      const d = delayOf(W, c.key), s = stateOf(LN, c, now - (d ? d.delay : 0), d && d.skip); if (!s || (s.dwell && canPass(LN, c.line, s.idx, c.rec.d))) continue; if (root.Sim.dupHidden(c.rec, s.km)) continue; const rf = refOf(LN, c.line, s.km); if (rf.g !== me.g) continue;
+      const d = delayOf(W, c.key), s = stateOf(LN, c, now - (d ? d.delay : 0), d && d.skip); if (!s || (s.dwell && canPass(LN, c.line, s.idx, c.rec.d)) || (s.moving && enteringPassStop(LN, c, s))) continue; if (root.Sim.dupHidden(c.rec, s.km)) continue; const rf = refOf(LN, c.line, s.km); if (rf.g !== me.g) continue;
       const dist = sg * (rf.k - me.k) * 1000; if (dist <= 0 || dist > 15000) continue; if (!best || dist < best.dist) best = { dist, c, d, s }; }
     if (W.fgn && W.home) { const Wh = W.home.W, Th = Wh.player && !Wh.player.ghost ? Wh.player : null;      // tàu của ta (chạy nền) cũng là vật cản thật của tàu đang ngồi, ở vị trí thật chứ không phải bản sao theo lịch
       if (Th && !Th.finished && Wh.dir === W.dir && !(Th.phase === 'dwell' && canPass(LN, Wh.lineId, Th.M[Math.min(Th.k, Th.M.length - 1)].i, Wh.dir))) { const rfh = refOf(LN, Wh.lineId, root.Sim.kmOfS(Th.x, Wh.dir, Wh.line.kmEnd)), dist = sg * (rfh.k - me.k) * 1000;
@@ -289,5 +291,5 @@
     W.obs = { x: T.x + best.dist, key: root.Sim.vehAt(best.c.rec, best.s.km), dw: !!best.s.dwell, len: veh.len, v: held ? 0 : (best.s.kmh || 0) * (1 - rate) / 3.6, t: W.t, label: root.Sim.labelAt(best.c.rec, best.s.km) };
   }
   const delayOf = (W, key) => { const H = W.fgn && W.home ? W.home.W.haz : W.haz, d = H && H.delay.get(key); return d ? d : null; };      // tàu vào buồng lái từ bản đồ: tàu khác (ngược chiều, đỗ ga, thông qua) theo độ trễ/giữ của bản đồ của tàu ta
-  root.NatCat = { bindEvents, canPass, updateObstacle, refOf, KX, VP, VS, hav, shindoAt, build, atKm, stateOf, init, step, delayOf, singleBusy, playerClaim, omMeeting, blk };
+  root.NatCat = { bindEvents, canPass, enteringPassStop, updateObstacle, refOf, KX, VP, VS, hav, shindoAt, build, atKm, stateOf, init, step, delayOf, singleBusy, playerClaim, omMeeting, blk };
 })(typeof window !== 'undefined' ? window : globalThis);
