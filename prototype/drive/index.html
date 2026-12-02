@@ -348,14 +348,16 @@ const fmt = Sim.fmtT;
 Object.entries(Sim.DIFF).forEach(([k, d]) => $('diff').add(new Option(d.name, k, false, k === 'normal')));
 Object.entries(Sim.WEATHER).forEach(([k, v]) => { if (k === 'real') return; $('weather').add(new Option(v, k)); $('dWeather').add(new Option(v, k)); });
 for (let h = 6; h <= 20; h++) $('dHour').add(new Option(String(h).padStart(2, '0') + ':00', h, false, h === 8));
-Object.values(LINES).forEach(L => $('line').add(new Option(_ln(Sim.lineOf(L.id)), L.id)));
-const Lc = () => LINES[$('line').value];
+Object.values(LINES).forEach(L => { $('line').add(new Option(_ln(Sim.lineOf(L.id)), L.id)); if (L.id === 'tsk') $('line').add(new Option(Sim.svcTitle('ky'), 'tsk~ky')); });      // 'tsk~ky' = Kyushu Shinkansen (các chuyến Tsubame), tách khỏi mục Tokaido – Sanyo – Kyushu
+const lineId = () => $('line').value.split('~')[0], svcSel = () => $('line').value.split('~')[1] || '';      // mã tuyến thật và bộ lọc chuyến của ô chọn
+const Lc = () => LINES[lineId()];
+const svcOk = (L, t) => L.id !== 'tsk' || (Sim.svcKey(L, t) === 'ky') === (svcSel() === 'ky');      // mục Kyushu chỉ có chuyến Kyushu; mục Tokaido – Sanyo – Kyushu không còn chuyến Kyushu
 const stOpt = (s, i, t) => { const o = new Option(_sk(s) + (t != null ? ' · ' + hhmm(t) : ''), i); o.dataset.rom = I18N.romKey(s); return o; };      // ô chọn ga: chữ hiển thị theo ngôn ngữ, dataset.rom giữ chữ La-tinh để lọc/chọn mặc định
 let realOn = false, realSnap = null, realNote = '';      // chế độ thực tế: bật/tắt, snapshot dữ liệu thật của chuyến sắp chạy, ghi chú nếu thiếu dữ liệu
 const nextStop = (t, now) => { const st = t.s.filter(e => !e[3]); return st.find((e, k) => k < st.length - 1 && e[2] != null && e[2] >= now); };      // ga kế tiếp còn rời ga từ giờ `now`
 function trainList() {
   const L = Lc(), dir = $('dir').value, now = realOn ? RealMode.jstNow().sec : -1, live = t => realOn && !Sim.INSPECT[t.v]; $('train').innerHTML = '';
-  L.trains.map((t, i) => [t, i]).filter(([t]) => t.d === dir && (!realOn || Sim.INSPECT[t.v] || RealMode.canDepart(t, now))).map(([t, i]) => [t, i, live(t) ? nextStop(t, now) : t.s[0]]).sort((a, b) => (a[2][2] || a[2][1]) - (b[2][2] || b[2][1])).forEach(([t, i, a]) => {
+  L.trains.map((t, i) => [t, i]).filter(([t]) => t.d === dir && svcOk(L, t) && (!realOn || Sim.INSPECT[t.v] || RealMode.canDepart(t, now))).map(([t, i]) => [t, i, live(t) ? nextStop(t, now) : t.s[0]]).sort((a, b) => (a[2][2] || a[2][1]) - (b[2][2] || b[2][1])).forEach(([t, i, a]) => {
     const b = t.s[t.s.length - 1];
     const opt = new Option(`${_tl(t.t, t.n)} · ${hhmm(a[2] != null ? a[2] : a[1])} ${_sk(L.stations[a[0]])} → ${_sk(L.stations[b[0]])} · ${Sim.VEH[t.v].name}${t.mir ? _t(' (ước)') : ''}`, i); opt.dataset.rom = `${t.t} ${t.n} ${_tl(t.t, t.n)} · ${hhmm(a[2] != null ? a[2] : a[1])} ${L.stations[a[0]].en} ${I18N.romKey(L.stations[a[0]])} → ${L.stations[b[0]].en} ${I18N.romKey(L.stations[b[0]])}`; $('train').add(opt);
   });
@@ -444,21 +446,21 @@ function boardUpd(key) {      // bảng giờ tàu kiểu ga trên đoàn tàu: 
   const bd = $('mBoard'), L = Lc(), rec = L && L.trains[+$('train').value]; if (!rec || Sim.INSPECT[rec.v] || !$('from').value || !$('to').value) { bd.style.display = 'none'; return; }
   const ci = Sim.coupleOf(rec), fromKm = L.stations[+$('from').value].km, toSt = L.stations[+$('to').value], col = r => (window.TRAIN_COL && TRAIN_COL[r.t]) || '#e8eef5';
   const coupled = !!ci && (rec.d === 'down' ? fromKm < ci.splitKm - 0.05 : fromKm <= ci.splitKm + 0.05);      // tại ga đi tàu đang là đoàn ghép (xuống: trước ga tách; lên: từ ga ghép trở về Tokyo)
-  const parts = coupled ? (ci.role === 'toh' ? [[rec, $('line').value], [ci.partner, ci.line]] : [[ci.partner, 'toh'], [rec, $('line').value]]) : [[rec, $('line').value]];
+  const parts = coupled ? (ci.role === 'toh' ? [[rec, lineId()], [ci.partner, ci.line]] : [[ci.partner, 'toh'], [rec, lineId()]]) : [[rec, lineId()]];
   const final = ([r, ln]) => { const LL = Sim.lineOf(ln), q = r.s.filter(e => !e[3]); return _s(LL.stations[q[q.length - 1][0]]); };
   const dests = coupled ? (ci.role === 'toh' ? [_s(toSt), final(parts[1])] : [final(parts[0]), _s(toSt)]) : [_s(toSt)];      // ga đến đã chọn thay cho ga cuối của chuyến đang chọn; đoàn ghép: chuyến kia vẫn ghi ga cuối của nó
   const e0 = rec.s.filter(e => !e[3]).find(e => e[0] === +$('from').value), tm = e0 ? (e0[2] != null ? e0[2] : e0[1]) : null;
   const unit = ci && ci.role === 'mini' ? ci.mini : rec.v, cars = coupled && Sim.VEH[key] ? Sim.VEH[key].cars : (Sim.VEH[unit] || {}).cars;
-  const nums = [...new Set(parts.map(p => p[0].n))].join('/'), sec = I18N.lang === 'ja' ? L.name : (L.meta.pa ? L.meta.pa + '新幹線' : '');
+  const nums = [...new Set(parts.map(p => p[0].n))].join('/'), sec = I18N.lang === 'ja' ? Sim.svcOf(L, rec).en : Sim.svcOf(L, rec).ja;
   const esc = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  bd.innerHTML = '<div class="bh"><b>' + esc(_ln(L)) + '</b><span>' + esc(sec) + '</span></div><div class="bc"><span>' + _t('Giờ') + '</span><span>' + _t('Tên tàu') + '</span><span>' + _t('Số hiệu') + '</span><span>' + _t('Ga đến') + '</span><span>' + _t('Ghi chú') + '</span></div>'
+  bd.innerHTML = '<div class="bh"><b>' + esc(Sim.svcName(L, rec)) + '</b><span>' + esc(sec) + '</span></div><div class="bc"><span>' + _t('Giờ') + '</span><span>' + _t('Tên tàu') + '</span><span>' + _t('Số hiệu') + '</span><span>' + _t('Ga đến') + '</span><span>' + _t('Ghi chú') + '</span></div>'
     + '<div class="br"><span class="bt">' + (tm == null ? '--:--' : hhmm(tm)) + '</span><span class="by">' + parts.map(p => '<div style="color:' + col(p[0]) + '">' + esc(_tn(p[0].t)) + '</div>').join('') + '</span><span class="bn" style="color:' + col(parts[0][0]) + '">' + esc(nums) + '</span><span class="bd">' + dests.map(d => '<div>' + esc(d) + '</div>').join('') + '</span><span class="bm">' + (cars ? _t('{0} toa', cars) : '') + '</span></div>';
   bd.style.display = 'block';
 }
 const SMAP = { N700: 'n700', N700S: 'n700s', 'N700-8': 'n700s8', S800: 's800', E5: 'e5', E7: 'e7', H5: 'h5', E6: 'e6', E8: 'e8', T4: 't4', E926: 'e926', E2: 'e2', 'E5+E6': 'e5', 'E5+E8': 'e5', 'E6+E5': 'e6', 'E8+E5': 'e8', 'N700S-6': 'kamome' };      // mã tàu -> tên dải ảnh xem trước
 function tpUpd() {      // hoạt ảnh đoàn tàu của chuyến đang chọn (mũi quay theo hướng chạy như màn 2D); không có ảnh thì dùng ảnh tĩnh pv_*.png; không có gì thì ẩn
   const box = $('mTrainPrev'), im = $('mTpImg'), L = Lc(), rec = L && L.trains[+$('train').value]; if (!rec) { PV.reset(); $('mBoard').style.display = 'none'; im.style.display = 'none'; return; }
-  let key = $('vehSel').value || rec.v; const down = $('dir').value === 'down', fd = !!Sim.lineOf($('line').value).meta.flipDown, hr = down ? !fd : fd, ci = !$('vehSel').value && Sim.coupleOf(rec);
+  let key = $('vehSel').value || rec.v; const down = $('dir').value === 'down', fd = !!Sim.lineOf(lineId()).meta.flipDown, hr = down ? !fd : fd, ci = !$('vehSel').value && Sim.coupleOf(rec);
   if (ci && ci.role === 'toh') key = down ? ci.mini + '+E5' : 'E5+' + ci.mini;      // chuyến Tohoku có Komachi/Tsubasa đi cùng: hiện cả đoàn ghép (mini ở phía bắc: đầu khi xuống, đuôi khi lên)
   box.className = hr ? 'hr' : 'hl'; boardUpd(key); PV.show(key, hr); if (box.querySelector('.ptr')) return;
   const nm0 = SMAP[rec.v] || 'n700', nm = window.PREVIEW && !PREVIEW[nm0] ? nm0.replace(/8$/, '') : nm0, m = window.PREVIEW && PREVIEW[nm]; if (!m) { im.style.display = 'none'; return; }
@@ -506,7 +508,7 @@ setInterval(async () => {
 // bấm Bắt đầu ở chế độ thực tế: kiểm tra chuyến chưa rời ga, chụp dữ liệu thật (thời tiết + động đất) vào realSnap; lỗi mạng thì chạy tiếp bằng thời tiết ngẫu nhiên
 async function realPrepare() {
   const L = Lc(), rec = L.trains[+$('train').value]; if (!rec) return false; const mission = Sim.INSPECT[rec.v], from = +$('from').value, to = +$('to').value; let tFrom, lo = Math.min(from, to), hi = Math.max(from, to);
-  if (mission) { const tr = Sim.makeMission($('line').value, [from, to].concat(legsExtra), rec.v, 0); if (!tr) return false; tFrom = tr.t0; for (const i of legsExtra) { lo = Math.min(lo, i); hi = Math.max(hi, i); } }
+  if (mission) { const tr = Sim.makeMission(lineId(), [from, to].concat(legsExtra), rec.v, 0); if (!tr) return false; tFrom = tr.t0; for (const i of legsExtra) { lo = Math.min(lo, i); hi = Math.max(hi, i); } }
   else { const e = rec.s.find(e => e[0] === from && !e[3]); tFrom = e ? e[2] : null; if (tFrom == null || tFrom < RealMode.jstNow().sec) { alert(_t('Chuyến này đã rời ga {0}. Hãy chọn chuyến khác.', _s(L.stations[from]))); trainList(); return false; } }
   const btn = $('start'), txt = btn.textContent; btn.disabled = true; btn.textContent = _t('Đang lấy dữ liệu thật…');
   try { realSnap = await RealMode.snapshot(L, lo, hi, tFrom); } finally { btn.disabled = false; btn.textContent = txt; }
@@ -657,7 +659,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) focus
 addEventListener('pointerdown', () => AUD.unlock()); addEventListener('keydown', () => AUD.unlock(), true);
 
 // ---- bắt đầu chuyến
-function curRecipe() { newSeed(); return { via: legsExtra.slice(), leg: 0, lineId: $('line').value, recIdx: +$('train').value, from: +$('from').value, to: +$('to').value, diff: $('diff').value, weather: realOn ? 'real' : $('weather').value, seed: +$('seed').value || 1, lead: true, events: true, veh: $('vehSel').value || undefined, real: realOn && realSnap ? realSnap : undefined, free: $('free').checked || $('dev').checked || undefined, dev: $('dev').checked || undefined }; }
+function curRecipe() { newSeed(); return { via: legsExtra.slice(), leg: 0, lineId: lineId(), recIdx: +$('train').value, from: +$('from').value, to: +$('to').value, diff: $('diff').value, weather: realOn ? 'real' : $('weather').value, seed: +$('seed').value || 1, lead: true, events: true, veh: $('vehSel').value || undefined, real: realOn && realSnap ? realSnap : undefined, free: $('free').checked || $('dev').checked || undefined, dev: $('dev').checked || undefined }; }
 function startDrive(r, opts) {
   simAcc = 0;
   opts = opts || {}; r = r || curRecipe(); const L = LINES[r.lineId], rec0 = r.rec || L.trains[r.recIdx], rec = r.veh && /^(E5|E7)$/.test(rec0.v) && Sim.VEH[r.veh] ? Object.assign({}, rec0, { v: r.veh, retro: 1 }) : rec0, trip = Sim.INSPECT[rec.v] ? Sim.makeMission(r.lineId, [r.from, r.to].concat(r.via || []), rec.v, r.leg || 0, r.carryT0) : Sim.makeTrip(r.lineId, rec, r.from, r.to);
@@ -683,7 +685,7 @@ function startLesson(i) {
 document.querySelectorAll('[data-lesson]').forEach(b => b.onclick = () => startLesson(+b.dataset.lesson));
 $('start').onclick = async () => { if (PV.busy()) { PV.skip(); return; } tutorialRun = false; realNote = ''; if (realOn && !(await realPrepare())) return; if (startDrive()) { await PV.go(); M.hide(); paused = false; if (realNote) W.say('warn', realNote); } };
 $('dStart').onclick = () => startDispatch();
-function startDispatch() { newSeed(); Dispatch.start({ lineId: $('line').value, dir: $('dir').value, diff: $('diff').value, seed: +$('seed').value || 1, weather: $('dWeather').value, t0: +$('dHour').value * 3600, span: +$('dSpan').value }); }
+function startDispatch() { newSeed(); Dispatch.start({ lineId: lineId(), dir: $('dir').value, diff: $('diff').value, seed: +$('seed').value || 1, weather: $('dWeather').value, t0: +$('dHour').value * 3600, span: +$('dSpan').value }); }
 
 // ---- hành động của người lái (có ghi lại để xem lại)
 const act = {

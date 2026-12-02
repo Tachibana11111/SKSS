@@ -119,7 +119,7 @@ function drawTopBar(blink) {
   // logo tuyến bên trái hai dòng chữ (cao 44 px phủ cả hai dòng; đoàn ghép: hai logo; tàu kiểm tra: không có); cả hai dòng dời sang phải theo số logo
   let lgx = 16; for (const k of Sim.logosOf(W, T)) { const im = logoImg(k); if (im.complete) { try { ctx.drawImage(im, lgx, 7, 44, 44); } catch (e) { } } lgx += 50; }
   txt(Sim.hudLabel(W, T) + ' · ' + T.veh.name + ' · ' + hhmm(W.trip.t0 + W.t), lgx, 24, '#fff', 'bold 17px system-ui');
-  txt(_ln(W.line) + ' · ' + Sim.DIFF[W.diffKey].name + ' · ' + Sim.WEATHER[W.weatherKind] + (replaying ? _t(' · XEM LẠI') : '') + (paused ? _t(' · TẠM DỪNG') : ''), lgx, 45, '#8aa0b5', '12px system-ui');
+  txt(Sim.svcName(W.line, W.trip && W.trip.rec) + ' · ' + Sim.DIFF[W.diffKey].name + ' · ' + Sim.WEATHER[W.weatherKind] + (replaying ? _t(' · XEM LẠI') : '') + (paused ? _t(' · TẠM DỪNG') : ''), lgx, 45, '#8aa0b5', '12px system-ui');
   // thanh hành trình (mockup docs/mockups/route_strip.html, 24/11/2026): hai đầu mút cố định là ga đầu và ga cuối của chuyến (đổi khi kết thúc sớm), con trỏ tròn đứng giữa; ga dừng/thông qua và sự kiện trôi qua con trỏ theo khoảng cách thật,
   // tầm nhìn nửa thanh ±25 km. Tàu đứng ở ga đầu: đầu mút trái ngay dưới con trỏ (thanh chỉ còn nửa phải); chạy thì đầu mút lùi sang trái tới chỗ cố định. Ga cuối: đầu mút phải tiến về con trỏ khi tàu tới gần, xoá phần đường sau nó.
   const x0 = 595, x1 = 1320, xc =(x0 + x1) / 2, ly = 49, NFS = 22, SPAN = 25000, kx = (x1 - x0) / 2 / SPAN, X = s => xc + (s - T.x) * kx, lastI = M.length - 1;

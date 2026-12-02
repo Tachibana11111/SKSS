@@ -2360,4 +2360,22 @@ if (section('25e. Đèn pha (Sky.lamp): chỉ hắt sáng lên giá đỡ dây �
     ok(/cc = wI > 0\.01 \? lampSky\.shade\(odd \? concrete : concrete2, wI, 4\)/.test(cv) && /\(side > 0 \? 1 : 0\.6\)/.test(cv), 'cabview.js: tường cổ ga / tường bao ga hắt sáng theo chùm');
     ok(/strip\(z => lo\(z\) - 3\.4, z => lo\(z\) \+ 3\.4, 0, ZN, 900, lg\)/.test(cv) && /if \(lampOn\) \{ const lg = ctx\.createLinearGradient/.test(cv) && !/lampSky\.ground|lampSky\.haze|const strip0/.test(cv), 'cabview.js: mặt đường vẫn dùng hai dải gradient cũ (các thử nghiệm làm lại mặt đường đã gỡ)'); }
 }
+
+if (section('25f. Tên tuyến theo từng chuyến (Tokaido / Sanyo / Kyushu / Tohoku / Hokkaido): phân loại, ba ngôn ngữ, PA, HUD, ô chọn tuyến')) {
+  const L0 = I18N.lang, T = Sim.lineOf('tsk'), H = Sim.lineOf('toh'), cnt = (L, f) => { const c = {}; for (const r of L.trains) { const k = Sim.svcKey(L, r) || 'none'; c[k] = (c[k] || 0) + 1; } return c; };
+  const ct = cnt(T), ch = cnt(H); ok(!ct.none && !ch.none, 'mọi chuyến Tokaido–Sanyo–Kyushu và Tohoku–Hokkaido đều phân loại được', JSON.stringify([ct, ch]));
+  ok(T.trains.filter(r => r.t === 'Tsubame').every(r => Sim.svcKey(T, r) === 'ky'), 'mọi chuyến Tsubame là Kyushu');
+  ok(T.trains.filter(r => Sim.svcKey(T, r) === 'ky').every(r => r.s.filter(e => !e[3]).every(e => e[0] >= 33)), 'chuyến Kyushu chỉ dừng từ Kokura trở xuống');
+  ok(['tk', 'ts', 'sy', 'sk', 'ky'].every(k => ct[k] > 0) && ['to', 'th', 'hk'].every(k => ch[k] > 0 || k === 'hk'), 'có chuyến ở các nhóm chính', JSON.stringify([ct, ch]));
+  const pick = (L, k) => L.trains.find(r => Sim.svcKey(L, r) === k);
+  const exp = { tk: ['Tokaido Shinkansen', '東海道新幹線'], ts: ['Tokaido-Sanyo Shinkansen', '東海道・山陽新幹線'], sy: ['Sanyo Shinkansen', '山陽新幹線'], sk: ['Sanyo-Kyushu Shinkansen', '山陽・九州新幹線'], ky: ['Kyushu Shinkansen', '九州新幹線'] };
+  for (const k in exp) { const r = pick(T, k); if (!r) continue; I18N.lang = 'en'; const en = Sim.svcName(T, r); I18N.lang = 'vi'; const vi = Sim.svcName(T, r); I18N.lang = 'ja'; const ja = Sim.svcName(T, r); ok(en === exp[k][0] && vi === exp[k][0] && ja === exp[k][1], 'tên tuyến ' + k + ' đủ ba ngôn ngữ', [en, vi, ja].join(' | ')); }
+  const th = pick(H, 'th'), to = pick(H, 'to'); I18N.lang = 'en'; ok(Sim.svcName(H, th) === 'Tohoku - Hokkaido Shinkansen' && Sim.svcName(H, to) === 'Tohoku Shinkansen', 'tên Tohoku / Tohoku - Hokkaido'); const hk = pick(H, 'hk'); if (hk) ok(Sim.svcName(H, hk) === 'Hokkaido Shinkansen', 'tên Hokkaido');
+  ok(Sim.svcName(Sim.lineOf('hok'), Sim.lineOf('hok').trains[0]) === Sim.lineOf('hok').name, 'tuyến không chia giữ tên cũ');
+  I18N.lang = L0;
+  const fs = require('fs'), rd = n => fs.readFileSync(path.join(DRIVE, n), 'utf8');
+  ok(/Sim\.svcName\(W\.line, W\.trip/.test(rd('fullui.js')), 'góc trên bên trái dùng tên tuyến theo chuyến');
+  ok(/Sm\.svcOf\(L, W\.trip\.rec\)\.pa/.test(rd('audio.js')) && !/\$\{L\.meta\.pa\}/.test(rd('audio.js')), 'PA đầu/cuối chuyến dùng tên tuyến theo chuyến');
+  const ix = rd('index.html'); ok(/tsk~ky/.test(ix) && !/\$\('line'\)\.value/.test(ix.replace(/const lineId[^\n]*/, '')), 'ô chọn tuyến có mục Kyushu ảo; mọi chỗ khác dùng lineId()');
+}
 Promise.all(global.__pending || []).then(() => { if (process.argv.includes('--count')) console.log('SECTIONS ' + secN); console.log(`\nKẾT QUẢ: ${pass} đạt, ${fail} lỗi`); if (fail) { failures.slice(0, 40).forEach(f => console.log('  ✗ ' + f)); process.exit(1); } });

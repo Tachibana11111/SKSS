@@ -331,7 +331,7 @@
       this.chain(W, st); A.apr = -1; };
     // lúc bắt đầu chuyến (đèn cửa đã xanh): melody tuyến -> cảm ơn -> các ga dừng kèm giờ đến -> ga dừng kế tiếp
     if (T.started && !A.start) { A.start = true; const i0 = M[0].i, st = mel(melHere() || (Mel && Mel.seg(L, i0, Math.min(L.stations.length - 1, Math.max(0, i0 + sg)))));
-      st.push(pa(`本日も、${L.meta.pa}新幹線をご利用くださいまして、ありがとうございます。この列車は、${typeJ}${no}号、${destJ}行きです。`, _t('Cảm ơn quý khách đã đi Shinkansen. Đây là {0} số {1} đi {2}.', W.trip.rec.t, no, dest)));
+      st.push(pa(`本日も、${Sm.svcOf(L, W.trip.rec).pa}新幹線をご利用くださいまして、ありがとうございます。この列車は、${typeJ}${no}号、${destJ}行きです。`, _t('Cảm ơn quý khách đã đi {0}. Đây là {1} số {2} đi {3}.', Sm.svcName(L, W.trip.rec), W.trip.rec.t, no, dest)));
       st.push({ gap: GAPMS }); st.push(pa('停車駅をご案内いたします。', _t('Các ga dừng của chuyến này:')));
       for (let k = 1; k <= last; k++) { if (!M[k].stop) continue; const [h, m] = hm(M[k].arr != null ? M[k].arr : M[k].pt), tm = `${h}:${String(m).padStart(2, '0')}`;
         st.push({ gap: 0 }); st.push(pa(k === last ? `終点、${nameJ(k)}、` : `${nameJ(k)}、`, k === last ? _t('Điểm dừng cuối là ga {0}', M[k].rom || M[k].name) : (M[k].rom || M[k].name)));
@@ -352,7 +352,7 @@
         else if (tr.length) st.push(pa(`${nameJ(j)}では、路線バスはお乗り換えです。`, _t('Tại ga {0} có xe buýt kết nối.', nxt.name)));
         const sd = this.doorSide(W, T, j);
         if (sd) st.push(pa(`${nameJ(j)}では、${sd.ja}のドアが開きます。`, _t('Tại ga {0}, cửa mở ở bên {1}.', nxt.name, sd.vi)));
-        if (fin) st.push(pa(`本日も、${L.meta.pa}新幹線をご利用くださいまして、ありがとうございました。`, _t('Cảm ơn quý khách đã đi Shinkansen.')));
+        if (fin) st.push(pa(`本日も、${Sm.svcOf(L, W.trip.rec).pa}新幹線をご利用くださいまして、ありがとうございました。`, _t('Cảm ơn quý khách đã đi {0}.', Sm.svcName(L, W.trip.rec))));
         this.chain(W, st, { ok: () => T.x < M[j].s + 30 && !T.finished }); } }
     // tới ga: chỉ còn thông báo dừng chờ điều chỉnh lịch (không melody)
     if (T.results.length > (A.res || 0)) { A.res = T.results.length; const r = T.results[T.results.length - 1];

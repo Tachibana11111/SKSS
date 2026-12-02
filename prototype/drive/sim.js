@@ -1775,7 +1775,27 @@
     return { out, comfort: Math.round(comfort), atcPen, earlyPen: Math.round(earlyPen), ackPen, hornPen, wiperPen, lampPen, atcOffPen, dmPen, warnPen, anxPen, firePen, deadPen, xingPen, netBonus, final, kwh: Math.round(T.kwh), regen: Math.round(T.regen), btMax: T.btMax || 0 };
   }
 
-  const api = { omiPicks, toggleReverse, swSync, swFlip, swIdx, swWait, fkOf, fkLanes, fkFollows, fkOwnOpp, trunkLanes, runJn, runCfg, runLane, runStep, leadDelta, runBefore, branchDeltas, branchLane0, ownPair, supportAt, supportColumns, supportPlan, wireAt, slabAt, fenceAt, FENCE_H, FENCE_OFF, FENCE_XGAP, mapX, joinState, joinBlock, joinGate, joinGeom, coupleOf, onShared, labelAt, vehAt, dupHidden, hudLabel, miniPairOf, injectQuake, logosOf, LOGO_OF, passersAt, passDur, oppThruDur, oppThruZ, refreshOpposing, ATCN, INSPECT, SENSORS, makeMission, toggleMeasure, markDefect, measureQ, oppKey, trunkOff, xbOf, xbLanes, xbBprof, XB_ZB1, tAtKm, shareInfo, pickForeign, COUPLE_GAP, singleW, singleEff, oppHidden: (W, T) => singleEff(W, T.x) > 0.25, G, VEH, DIFF, WEATHER, LINE_META, NOTCH_MIN, NOTCH_MAX, notchName, rng, sOfKm, kmOfS, lineOf, biomeAt, gradeAt, gradeKm, inTunnel, structAt, curveAt, lampOn, needsLight, cycleLamp, toggleATC, atcMove, atcGo, ATC_NAMES, turnoutZones, divertsAt, sharesPlatformLane, switchPoints, stationDiverts, trainSeq, timeAt, makeTrip, fillPlan, catalogOf, pickLead, passers,
+  // ---- Tên tuyến theo từng chuyến (2/12/2026, người dùng đề xuất): "Tokaido – Sanyo – Kyushu" và "Tohoku – Hokkaido" chia theo hai ga đầu cuối của chuyến [I]
+  //      tsk: Tokyo–Hakata... = Tokaido-Sanyo; chỉ tới Shin-Osaka = Tokaido; Shin-Osaka–Hakata = Sanyo; Shin-Osaka–Kagoshima-Chuo = Sanyo-Kyushu; mọi chuyến Tsubame / từ Hakata trở xuống = Kyushu
+  //      toh: tới Shin-Aomori = Tohoku; qua Shin-Aomori = Tohoku - Hokkaido; chỉ từ Shin-Aomori = Hokkaido. Các tuyến khác giữ tên cũ.
+  const SVC = { tk: ['Tokaido Shinkansen', '東海道'], ts: ['Tokaido-Sanyo Shinkansen', '東海道・山陽'], sy: ['Sanyo Shinkansen', '山陽'], sk: ['Sanyo-Kyushu Shinkansen', '山陽・九州'], ky: ['Kyushu Shinkansen', '九州'],
+    th: ['Tohoku - Hokkaido Shinkansen', '東北・北海道'], to: ['Tohoku Shinkansen', '東北'], hk: ['Hokkaido Shinkansen', '北海道'] };
+  function svcKey(L, rec) {
+    if (!L || !rec || (L.id !== 'tsk' && L.id !== 'toh')) return null;
+    const ix = L._svcIx || (L._svcIx = (() => { const f = n => L.stations.findIndex(s => s.en === n); return L.id === 'tsk' ? { a: f('Shin-Osaka'), b: f('Hakata') } : { a: f('Shin-Aomori') }; })());
+    const st = rec.s.filter(e => !e[3]).map(e => e[0]); if (!st.length) return null; const lo = Math.min(...st), hi = Math.max(...st);
+    if (L.id === 'tsk') { if (rec.t === 'Tsubame' || lo >= ix.b) return 'ky'; if (lo >= ix.a) return hi > ix.b ? 'sk' : 'sy'; if (hi <= ix.a) return 'tk'; return hi > ix.b ? null : 'ts'; }
+    return lo >= ix.a ? 'hk' : hi > ix.a ? 'th' : 'to';
+  }
+  // { key, en, pa (chữ Nhật dùng trong PA, thiếu chữ 新幹線), ja }: key rỗng = tuyến không chia, dùng tên cũ của tuyến
+  function svcOf(L, rec) {
+    const k = svcKey(L, rec); if (k) return { key: k, en: SVC[k][0], pa: SVC[k][1], ja: SVC[k][1] + '新幹線' };
+    const pa = (L && L.meta && L.meta.pa) || ''; return { key: '', en: L ? L.name : '', pa, ja: pa ? pa + '新幹線' : (L ? L.name : '') };
+  }
+  const svcIsJa = () => !!(root.I18N && root.I18N.lang === 'ja');
+  const svcName = (L, rec) => { const s = svcOf(L, rec); return svcIsJa() ? s.ja : s.en; };      // tên hiển thị theo ngôn ngữ đang dùng (góc trên bên trái, PA, bảng giờ tàu)
+  const svcTitle = k => svcIsJa() ? SVC[k][1] + '新幹線' : SVC[k][0];      // tên theo mã (ô chọn tuyến "Kyushu Shinkansen")
+  const api = { svcKey, svcOf, svcName, svcTitle, omiPicks, toggleReverse, swSync, swFlip, swIdx, swWait, fkOf, fkLanes, fkFollows, fkOwnOpp, trunkLanes, runJn, runCfg, runLane, runStep, leadDelta, runBefore, branchDeltas, branchLane0, ownPair, supportAt, supportColumns, supportPlan, wireAt, slabAt, fenceAt, FENCE_H, FENCE_OFF, FENCE_XGAP, mapX, joinState, joinBlock, joinGate, joinGeom, coupleOf, onShared, labelAt, vehAt, dupHidden, hudLabel, miniPairOf, injectQuake, logosOf, LOGO_OF, passersAt, passDur, oppThruDur, oppThruZ, refreshOpposing, ATCN, INSPECT, SENSORS, makeMission, toggleMeasure, markDefect, measureQ, oppKey, trunkOff, xbOf, xbLanes, xbBprof, XB_ZB1, tAtKm, shareInfo, pickForeign, COUPLE_GAP, singleW, singleEff, oppHidden: (W, T) => singleEff(W, T.x) > 0.25, G, VEH, DIFF, WEATHER, LINE_META, NOTCH_MIN, NOTCH_MAX, notchName, rng, sOfKm, kmOfS, lineOf, biomeAt, gradeAt, gradeKm, inTunnel, structAt, curveAt, lampOn, needsLight, cycleLamp, toggleATC, atcMove, atcGo, ATC_NAMES, turnoutZones, divertsAt, sharesPlatformLane, switchPoints, stationDiverts, trainSeq, timeAt, makeTrip, fillPlan, catalogOf, pickLead, passers,
     createWorld, spawnAt, fgnEvent, createNetwork, inject, netTick, netScore, dispatch: D_, tick, step, allowedSpeed, plannedTime, autopilot, autoDepart, captainDoor, autoExtras, nextTarget, score, fmtT, allTrains, massOf, resistOf, tractiveOf,
     setPower, setBrake, dmTouch, dmAck, coast, toggleCS, adjustCS, toggleWiper, honk, confirmATC, requestClose, ackOldest, announcePA, answerDecision, departBlock, departNow, handleCmd };
   if (typeof module !== 'undefined') module.exports = api; else root.Sim = api;
