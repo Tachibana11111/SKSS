@@ -2329,4 +2329,35 @@ if (section('25c. ATC và vật cản lấy từ lịch toàn quốc: tàu đang
     for (let i = 0; i < 4000 && T.x < (Lt.stations[si].km + 2) * 1000; i++) { if (!T.ebLatch && T.bk === 0 && T.pw < 13) Sim.setPower(T, 13); Sim.tick(W, 0.1, {}, false); vmin = Math.min(vmin, T.v); if (T.ebLatch) eb = true; }
     ok(!eb && vmin * 3.6 > 150, 'Hayabusa 320 km/h sau Yamabiko' + no + ' rẽ vào ' + en + ' (cách ' + bef + ' km, trước ' + lt + ' s): ATC không vào EB, không bị ép chậm quá ' + (vmin * 3.6).toFixed(0) + ' km/h', [eb, (vmin * 3.6).toFixed(0)]); }
 }
+if (section('25d. Tiếng tàu ngược chiều vượt: chế độ thường phát đoạn thu, ù cabin thu nhỏ và thêm tiếng trầm tổng hợp')) {
+  global.document = global.document || {}; const GA = require(path.join(DRIVE, 'audio.js')), G = global.GameAudio || (GA && GA.GameAudio);
+  const mkFake = cabin => { const f = { cabin, clips: [], cab: [], bursts: [], tones: [] }; f.playClip = (g, i, m) => f.clips.push([g, i, m]); f.opposeCabin = (sp, d) => f.cab.push([sp, d]); f.burst = (...a) => f.bursts.push(a); f.tone = (...a) => f.tones.push(a); return f; };
+  { const f = mkFake(false); G.prototype.opposePass.call(f, 0.8); ok(f.clips.length === 1 && f.cab.length === 0 && Math.abs(f.clips[0][0] - (0.35 + 0.4 * 0.8)) < 1e-9, 'chế độ thường: một đoạn thu đúng âm lượng cũ, không có tiếng tổng hợp', f); }
+  { const f = mkFake(true); G.prototype.opposePass.call(f, 0.8); ok(f.clips.length === 1 && Math.abs(f.clips[0][0] - (0.35 + 0.4 * 0.8) * 0.25) < 1e-9 && f.cab.length === 1 && f.cab[0][1] >= 1.8 && f.cab[0][1] <= 2.3, 'ù cabin: đoạn thu còn 1/4 và có tiếng trầm tổng hợp đúng lúc tàu vượt (~2,1 s sau lúc gọi)', f); }
+  { const f = mkFake(true); for (const sp of [0, 0.5, 1]) G.prototype.opposeCabin.call(f, sp, 2.1); ok(f.bursts.every(b => b[4] === 'lowpass' && b[2] <= 400 && b[5] >= 2.1) && f.tones.every(t => t[0] <= 60 && t[4] >= 2.1) && f.bursts.length === 6 && f.tones.length === 3, 'tiếng ù cabin: chỉ nhiễu lọc thông thấp ≤ 400 Hz và âm sin ≤ 60 Hz, bắt đầu không sớm hơn lúc đặt', [f.bursts.length, f.tones.length]); }
+  { const f = mkFake(true), g1 = []; f.burst = (...a) => g1.push(a[1]); G.prototype.opposeCabin.call(f, 0, 0); const lo = Math.max(...g1); g1.length = 0; G.prototype.opposeCabin.call(f, 1, 0); ok(Math.max(...g1) > lo, 'tàu vượt nhanh thì tiếng trầm to hơn'); }
+  { const src = require('fs').readFileSync(path.join(DRIVE, 'audio.js'), 'utf8'); ok(/this\.opposePass\(sp\)/.test(src) && !/this\.playClip\(0\.35 \+ 0\.4 \* sp, 0, 5\.5\)/.test(src), 'update() gọi opposePass thay cho phát thẳng đoạn thu'); }
+}
+if (section('25e. Đèn pha (Sky.lamp): chỉ hắt sáng lên giá đỡ dây điện; hai dải cũ trên mặt đường giữ nguyên')) {
+  require(path.join(DRIVE, 'sky.js'));
+  const La = Sky.lamp, I = La.I;
+  ok(La.cfg.power === 1.9 && La.cfg.spread === 0.55, 'cấu hình theo quyết định 2/12/2026: công suất 190%, độ loe 55% (chỉ phủ đường đôi)', La.cfg);
+  ok(I(0, 0, 60, 'clear') > 0.3, 'giữa chùm, cách 60 m: sáng rõ', I(0, 0, 60, 'clear'));
+  ok(I(15, 0, 60, 'clear') < 0.03 * I(0, 0, 60, 'clear'), 'cách trục chùm 15 m (nhà cửa bên ngoài đoạn ga): dưới 3% độ sáng giữa chùm', [I(15, 0, 60, 'clear'), I(0, 0, 60, 'clear')]);
+  ok(I(7, 0, 60, 'clear') > 0.1 * I(0, 0, 60, 'clear'), 'cách trục 7 m (chân cột giá đỡ dây điện): vẫn được chiếu sáng', [I(7, 0, 60, 'clear'), I(0, 0, 60, 'clear')]);
+  ok(I(0, 0, 60, 'clear') > 3 * I(0, 0, 250, 'clear') && I(0, 0, 2, 'clear') === 0 && I(0, 0, 8, 'clear') < I(0, 0, 40, 'clear'), 'tắt dần theo khoảng cách, không chiếu phía sau đèn, vùng sát đầu tàu yếu hơn vùng 40 m (góc đứng)');
+  ok(I(0, 0, 200, 'rain') < I(0, 0, 200, 'clear') && I(0, 0, 200, 'snow') < I(0, 0, 200, 'rain'), 'mưa rồi tuyết làm chùm yếu dần ở xa', [I(0, 0, 200, 'clear'), I(0, 0, 200, 'rain'), I(0, 0, 200, 'snow')]);
+  ok(I(0, 8, 20, 'clear') < 0.5 * I(0, 1, 20, 'clear'), 'vật cao (8 m) ở gần (20 m) sáng yếu hơn phần thấp: giới hạn góc đứng của chùm', [I(0, 8, 20, 'clear'), I(0, 1, 20, 'clear')]);
+  ok(I(3, 0, 80, 'clear') === I(-3, 0, 80, 'clear'), 'chùm đối xứng quanh trục');
+  { const sh = La.shade, n = s => s.match(/[\d.]+/g).map(Number), a = 'rgba(40,44,48,0.95)', b2 = sh(a, 0.6, 4.5), c2 = sh('rgb(20,24,28)', 0.6, 4.5), d2 = sh('rgb(20,24,28)', 3, 20), e2 = n(b2), f2 = n(c2);
+    ok(sh(a, 0, 4.5) === a && sh(a, 0.001, 4.5) === a, 'shade: cường độ bằng 0 giữ nguyên chuỗi màu (không đổi gì ở vùng tối)');
+    ok(e2.length === 4 && e2[3] === 0.95 && e2[0] > 40 && e2[1] > 44 && e2[2] > 48, 'shade: giữ độ trong suốt, làm sáng cả ba kênh', b2);
+    ok(f2[0] / 20 > f2[2] / 28 && f2[0] <= 255 && n(d2).every(v => v <= 255), 'shade: thiên ấm (đỏ tăng nhiều hơn xanh lam), không vượt 255', [c2, d2]);
+    ok(n(sh('rgb(20,24,28)', 1, 9))[0] > n(sh('rgb(20,24,28)', 1, 3))[0], 'shade: hệ số G lớn hơn thì sáng hơn'); }
+  { const cv = require('fs').readFileSync(path.join(DRIVE, 'cabview.js'), 'utf8');
+    ok(/lampGrad\(colB/.test(cv) && /lampGrad\(pcB/.test(cv) && /lampSky\.I\(Xrel/.test(cv), 'cabview.js: cột và xà giá đỡ dây điện sáng theo chùm (dải màu dọc cột)');
+    ok(!/lampSky\.I\(\(ef\(zm\)/.test(cv) && /rg\(fcol, \(0\.2 \* al\)\.toFixed\(3\)\)/.test(cv), 'cabview.js: hàng rào thép ngoài ga không hắt sáng (đã gỡ theo yêu cầu 2/12/2026, giữ nguyên bản gốc)');
+    ok(/cc = wI > 0\.01 \? lampSky\.shade\(odd \? concrete : concrete2, wI, 4\)/.test(cv) && /\(side > 0 \? 1 : 0\.6\)/.test(cv), 'cabview.js: tường cổ ga / tường bao ga hắt sáng theo chùm');
+    ok(/strip\(z => lo\(z\) - 3\.4, z => lo\(z\) \+ 3\.4, 0, ZN, 900, lg\)/.test(cv) && /if \(lampOn\) \{ const lg = ctx\.createLinearGradient/.test(cv) && !/lampSky\.ground|lampSky\.haze|const strip0/.test(cv), 'cabview.js: mặt đường vẫn dùng hai dải gradient cũ (các thử nghiệm làm lại mặt đường đã gỡ)'); }
+}
 Promise.all(global.__pending || []).then(() => { if (process.argv.includes('--count')) console.log('SECTIONS ' + secN); console.log(`\nKẾT QUẢ: ${pass} đạt, ${fail} lỗi`); if (fail) { failures.slice(0, 40).forEach(f => console.log('  ✗ ' + f)); process.exit(1); } });

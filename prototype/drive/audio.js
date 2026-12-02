@@ -97,6 +97,9 @@
   GameAudio.prototype.tunnelBoom = function () { this.tone(55, 0.6, 'sine', 0.35, 0, 38); this.burst(0.7, 0.25, 300, 1, 'lowpass'); this.burst(0.5, 0.12, 2500, 1, 'bandpass', 0, 600); };
   GameAudio.prototype.tunnelExit = function () { this.burst(0.35, 0.18, 1800, 1, 'bandpass', 0, 5000); this.tone(70, 0.3, 'sine', 0.12); };
   GameAudio.prototype.oppose = function (sp) { const g = 0.15 + 0.3 * sp; this.burst(0.9, g, 500, 0.8, 'bandpass', 0, 3200); this.burst(0.9, g, 3200, 0.8, 'bandpass', 0.55, 400); this.tone(50, 0.3, 'sine', 0.3 * sp, 0.45, 35); };
+  // tàu ngược chiều vượt (khoảng 2,3 s sau lúc gọi): thường phát đoạn thu thật; chế độ ù cabin thì đoạn thu nhỏ còn 1/4 và thêm tiếng tổng hợp trầm (xung áp suất + thụp), như nghe trong thân tàu kín [I]
+  GameAudio.prototype.opposePass = function (sp) { const g = 0.35 + 0.4 * sp; if (this.cabin) { this.playClip(g * 0.25, 0, 5.5); this.opposeCabin(sp, 2.1); } else this.playClip(g, 0, 5.5); };
+  GameAudio.prototype.opposeCabin = function (sp, delay) { const d = delay || 0, g = 0.12 + 0.28 * sp; this.burst(0.6, g, 160, 0.7, 'lowpass', d, 320); this.burst(1.1, g * 0.8, 320, 0.7, 'lowpass', d + 0.2, 110); this.tone(46, 0.35, 'sine', 0.32 * sp, d + 0.15, 32); };
   GameAudio.prototype.thunder = function () { this.lastThunder = performance.now(); this.burst(2.4, 0.5, 130, 0.7, 'lowpass'); this.burst(1.2, 0.35, 90, 0.7, 'lowpass', 0.8); };
   // còi hơi (空気笛) của Shinkansen, tổng hợp [I]: hai cao độ hơi lệch nhau (hai còi cùng kêu) có thành phần hơi gió, vào nhanh, ngắt gọn; KHÔNG dùng còi điện/nhạc của tàu thường. Cao độ là ước lượng, chưa có số liệu kiểm chứng [?]
   GameAudio.prototype.bellSet = function (vol) {      // chuông đường ngang bằng bản ghi: lặp liên tục khi còn trong tầm, to dần khi lại gần; vol = 0 thì tắt
@@ -260,7 +263,7 @@
       { const xg = (W.xings || []).find(g => g.s - T.x > -25 && g.s - T.x < 520); R.bell = (R.bell || 0) - dt;      // chuông đường ngang (踏切警報機): kêu khi tàu cách đường ngang < 520 m
         if (xg && v > 3 && this.bellBuf) this.bellWant = 0.12 + 0.5 * (1 - Math.max(0, xg.s - T.x) / 520);
         else if (xg && v > 3 && R.bell < 0) { const d = Math.max(0, xg.s - T.x), vol = 0.03 + 0.07 * (1 - d / 520); this.tone(2150, 0.09, 'sine', vol, 0); this.tone(1750, 0.09, 'sine', vol, 0.14); R.bell = 0.3; } }
-      if (this.prevWt !== undefined && (v > 40 || W.oppCat) && !root.Sim.oppHidden(W, T)) for (const t0 of W.opposing || []) if (this.prevWt < t0 - 2.3 && W.t >= t0 - 2.3) this.playClip(0.35 + 0.4 * sp, 0, 5.5);
+      if (this.prevWt !== undefined && (v > 40 || W.oppCat) && !root.Sim.oppHidden(W, T)) for (const t0 of W.opposing || []) if (this.prevWt < t0 - 2.3 && W.t >= t0 - 2.3) this.opposePass(sp);
       if (W.weatherKind === 'typhoon' || W.weatherKind === 'rain') { R.thunder -= dt; if (R.thunder < 0) { if (W.weatherKind === 'typhoon' || Math.random() < 0.4) this.thunder(); R.thunder = 35 + Math.random() * 70; } }
     }
     this.bellSet(this.bellWant || 0);

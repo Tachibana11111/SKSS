@@ -334,6 +334,7 @@
     drawTracks();
     // đèn pha: chỉ bật khi tối, trong hầm, hoặc mưa/tuyết lúc nhá nhem; ban ngày ngoài hầm thì tắt. Chùm sáng bám đường đang chạy (kể cả đường nhánh/đường cong)
     const lampOn = S.lampOn(W, T), lightLvl = lampOn ? Math.max(0.55, night * (1 - wx * 0.2), zExit !== null ? 0.9 : 0) : 0;
+    const lampSky = lampOn && root.Sky && root.Sky.lamp ? root.Sky.lamp : null, lampWk = rain ? 'rain' : inSnow ? 'snow' : 'clear', lampLvl = Math.min(1, lightLvl), lampAx = z => c.lane - (c.off ? c.off(z) : 0);      // đèn pha chỉ hắt sáng lên giá đỡ dây điện (lampGrad); mặt đường vẫn là hai dải bên dưới
     if (lampOn) { const lg = ctx.createLinearGradient(0, py + ph, 0, c.hy + 4); lg.addColorStop(0, 'rgba(255,246,210,' + 0.75 * lightLvl + ')'); lg.addColorStop(0.45, 'rgba(255,246,210,' + 0.32 * lightLvl + ')'); lg.addColorStop(1, 'rgba(255,246,210,0)');
       const cx0 = c.lane, lo = z => cx0 - (c.off ? c.off(z) : 0); strip(z => lo(z) - 3.4, z => lo(z) + 3.4, 0, ZN, 900, lg);      // lo: tâm chùm sáng trong khung vật thể (X - lane + off = 0): khung đường Akita/Yamagata có bước khung runStep nên phải trừ off
       const lg2 = ctx.createLinearGradient(0, py + ph, 0, c.hy + 4); lg2.addColorStop(0, 'rgba(255,246,210,' + 0.2 * lightLvl + ')'); lg2.addColorStop(0.6, 'rgba(255,246,210,0)'); strip(z => lo(z) - 9, z => lo(z) + 9, 0.02, ZN, 260, lg2); }
@@ -350,9 +351,9 @@
         const ex = q.st.extent[side > 0 ? 1 : 0] + side * 1.4, zS = q.d - FA + 100, zE = q.d + FB - 150, wf = z => LAY.smooth(zS, zS + 150, z) * (1 - LAY.smooth(zE - 150, zE, z)),
           e = z => side > 0 ? Math.max(lerp(Math.max(0, oppAt(z)) + 2.9, ex, wf(z)), xr(z) + 1.2) : Math.min(lerp(Math.min(0, oppAt(z)) - 2.9, ex, wf(z)), xl(z) - 1.2), th = 0.3 * side;      // tường đứng yên theo toạ độ ga (không trượt theo đường toả ra), chỉ nhường chỗ cho đường thật
         for (let a = Math.max(ta, ZN); a < tb; a += 12) { const b = Math.min(tb, a + 12), inSt = b > za && a < zb, h = inSt ? 4.4 : 1.9, zm = (a + b) / 2, odd = Math.floor((T.x + a) / 12) % 2;
-          sink.push({ z: zm, fn: () => { const ea = e(a), eb = e(b);
-            quad(P(ea, 0, a), P(eb, 0, b), P(eb, h, b), P(ea, h, a), odd ? concrete : concrete2);
-            quad(P(ea, h, a), P(eb, h, b), P(eb + th, h, b), P(ea + th, h, a), cap);
+          sink.push({ z: zm, fn: () => { const ea = e(a), eb = e(b), wI = lampSky ? lampSky.I(((ea + eb) / 2 - lampAx(zm)) * 0.55, h * 0.5, zm, lampWk) * lampLvl * (side > 0 ? 1 : 0.6) : 0, cc = wI > 0.01 ? lampSky.shade(odd ? concrete : concrete2, wI, 4) : (odd ? concrete : concrete2), cp = wI > 0.01 ? lampSky.shade(cap, wI, 4) : cap;      // tường cổ ga / ga hắt sáng theo chùm (bên gần tàu ta mạnh hơn)
+            quad(P(ea, 0, a), P(eb, 0, b), P(eb, h, b), P(ea, h, a), cc);
+            quad(P(ea, h, a), P(eb, h, b), P(eb + th, h, b), P(ea + th, h, a), cp);
             if (inSt) { quad(P(ea, h, a), P(eb, h, b), P(eb, h + 2.2, b), P(ea, h + 2.2, a), glass); const pa = P(ea, 0, a), pb = P(ea, h + 2.2, a), w = Math.max(1, 0.18 * c.f / a); ctx.strokeStyle = 'rgba(70,80,92,.7)'; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke(); }
           } }); }
       }
@@ -504,8 +505,11 @@
 
     // ---- dây điện trên cao (mỗi đường) và trụ điện giữa hai đường chính
     // giá đỡ dây điện: kiểu theo kết cấu và bối cảnh (S.supportAt): cổng thép Vトラス (nền đắp), xà ống thép nhẹ (cầu cạn, cầu), xà かご (ga nhiều đường), cột bên + tay đòn xoay (đường đơn), giá treo trên trần (hầm); cột thép / bê tông / ống thép đổi theo đoạn. Không bao giờ có cột giữa hai đường (S.supportColumns): hai cột ở hai mép ngoài.
-    const gantry = (zq, xa, xb, heads, noPair) => zq >= physLoZ && zq <= physHiZ && items.push({ z: zq, fn: () => { const sg = !!(L.single && L.single.length) && S.singleEff(W, T.x + zq) > 0.6 && Math.max(...heads) - Math.min(...heads) < 2.5, sup = S.supportAt(L, W.lineId, km(zq), { single: sg, wide: Math.abs(xb - xa) > 18 || shr(zq) && heads.slice().sort((p, q) => p - q).reduce((n, h, i, a) => n + (i === 0 || h - a[i - 1] >= 2 ? 1 : 0), 0) >= 4 }), s = c.f / zq, dl = day * (1 - wx * 0.3), col = mixc([24, 30, 38], [96, 108, 122], dl);
-      const pc = sup.pole === 'conc' ? mixc([62, 64, 62], [172, 172, 164], dl) : sup.pole === 'pipe' ? mixc([44, 50, 60], [138, 148, 158], dl) : col, pw = sup.pole === 'conc' ? 0.55 : sup.pole === 'pipe' ? 0.22 : 0.3;
+    const gantry = (zq, xa, xb, heads, noPair) => zq >= physLoZ && zq <= physHiZ && items.push({ z: zq, fn: () => { const sg = !!(L.single && L.single.length) && S.singleEff(W, T.x + zq) > 0.6 && Math.max(...heads) - Math.min(...heads) < 2.5, sup = S.supportAt(L, W.lineId, km(zq), { single: sg, wide: Math.abs(xb - xa) > 18 || shr(zq) && heads.slice().sort((p, q) => p - q).reduce((n, h, i, a) => n + (i === 0 || h - a[i - 1] >= 2 ? 1 : 0), 0) >= 4 }), s = c.f / zq, dl = day * (1 - wx * 0.3), colB = mixc([24, 30, 38], [96, 108, 122], dl);
+      const lampGrad = (base, Xrel, G) => { if (!lampSky) return base; const ys = [8, 6, 4, 2, 0.4], cs = ys.map(y => lampSky.shade(base, lampSky.I(Xrel, y, zq, lampWk) * lampLvl, G)); if (cs.every(v => v === base)) return base;
+        const t0 = P(0, 8.2, zq)[1], t1 = P(0, 0, zq)[1]; if (!(t1 - t0 > 1)) return base; const g = ctx.createLinearGradient(0, t0, 0, t1); ys.forEach((y, i) => g.addColorStop(clamp((P(0, y, zq)[1] - t0) / (t1 - t0), 0, 1), cs[i])); return g; };      // cột và xà sáng theo độ cao: gần thì sáng phần thấp, xa thì sáng cả cột
+      const col = lampGrad(colB, 0.5 * (xa + xb) - lampAx(zq), 2.4);
+      const pcB = sup.pole === 'conc' ? mixc([62, 64, 62], [172, 172, 164], dl) : sup.pole === 'pipe' ? mixc([44, 50, 60], [138, 148, 158], dl) : colB, pc = lampGrad(pcB, Math.min(Math.abs(xa - lampAx(zq)), Math.abs(xb - lampAx(zq))), 2.4), pw = sup.pole === 'conc' ? 0.55 : sup.pole === 'pipe' ? 0.22 : 0.3;
       // Bo cuc giá đỡ mới (27/11/2026): S.supportPlan chon kieu theo so duong rieng biet: tay don tung duong (ngoai ga), hai thanh thep goc tu (duong doi trong ga), xa dan + bo treo doi (3 duong tro len), tran ham; cot luon nam ngoai hai mep hanh lang nen khong cam vao ray hay san ga
       const plan = S.supportPlan(heads, xa, xb, { kind: sup.kind, inSt: noPair ? false : !!inStationZone(zq, zq), noPair: !!noPair }), yC = 5.2, pipe = sup.kind === 'pipe', insc = mixc([18, 92, 76], [64, 186, 156], dl);
       if (SHW && plan.cols.length) { const hc = sup.kind === 'pipe' ? 8.5 : 7.8, pts = plan.cols.map(xc => { let f = 1; const dz = SHW.mz * hc; if (dz < 0 && zq + dz < ZN + 0.5) f = Math.max(0, (zq - ZN - 0.5) / -dz); return [xc, xc - SHW.mx * hc * f, zq + dz * f]; });      // bóng cột (và xà ngang nối hai cột) đổ xuống nền theo hướng nắng

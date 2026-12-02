@@ -242,8 +242,25 @@
   function shadow(o) { if (!OPT.shadow) return null; const L = light(o); if (L.dir < 0.08 || L.sAlt < 2) return null; return { a: 0.3 * L.dir, mx: L.mx, mz: L.mz, Lg: L.Lg }; }
   // màu của một bề mặt mặt trước (nhà gần trong winview): c = [r,g,b] → [r,g,b] đã cộng ánh nắng nếu quay về phía mặt trời, tối đi nếu ngược sáng
   function face(o, c) { if (!OPT.face) return c; const L = light(o); if (L.dir < 0.04 || L.sAlt <= 0) return c; const f = L.fl * L.dir * (0.4 + 0.6 * L.low); if (f > 0) { const m = 1 + 0.25 * f, s = 0.22 * f * 255; return [c[0] * m + L.sunCol[0] / 255 * s, c[1] * m + L.sunCol[1] / 255 * s * 0.9, c[2] * m + L.sunCol[2] / 255 * s * 0.75]; } const m = 1 + 0.3 * f; return [c[0] * m, c[1] * m, c[2] * m]; }
+  // ======== Đèn pha: chỉ dùng để hắt sáng lên giá đỡ dây điện (2/12/2026) [I] ========
+  // Hai dải gradient cũ của cabview vẫn là phần chiếu sáng mặt đường; các thử nghiệm làm lại cả mặt đường, nền, quầng sáng đều bị người dùng chê (giả hơn bản cũ) nên đã gỡ.
+  // lampI(X, Y, z, wk): cường độ chùm tại điểm cách trục chùm X mét (ngang), cao Y mét trên ray, cách đầu tàu z mét; loe ngang theo khoảng cách, giới hạn góc đứng, tắt dần theo khoảng cách và mưa/tuyết.
+  const LAMP = { power: 1.9, spread: 0.55, LH: 1.1, gain: 4.5 }, VISL = { clear: 1e9, rain: 700, snow: 420 };
+  function lampI(X, Y, z, wk) {
+    if (z < 3) return 0;
+    const sx = (2.2 + 0.085 * z) * LAMP.spread, ev = (Math.atan2(Y - LAMP.LH, z) + 0.03) / 0.11, rg = 110 * Math.sqrt(LAMP.power);
+    return LAMP.power * Math.exp(-0.5 * (X / sx) * (X / sx)) * Math.exp(-0.5 * ev * ev) / (1 + (z / rg) * (z / rg)) * sm(3, 14, z) * Math.exp(-z / ((VISL[wk] || 1e9) * 1.5)) * 1.1;
+  }
+  // lampShade(fill, I, G): nhân màu 'rgb(r,g,b)' hoặc 'rgba(r,g,b,a)' lên (1 + G·(1 − e^(−1,1 I))) lần, thiên ấm nhẹ, giữ độ trong suốt; I nhỏ thì trả đúng chuỗi cũ
+  const _rgbCache = new Map();
+  function lampShade(fill, I, G) {
+    const k = 1 - Math.exp(-1.1 * I); if (k < 0.012) return fill;
+    let n = _rgbCache.get(fill); if (!n) { n = fill.match(/[\d.]+/g).map(Number); if (_rgbCache.size > 400) _rgbCache.clear(); _rgbCache.set(fill, n); }
+    const m = 1 + G * k, r = Math.round(Math.min(255, n[0] * m * 1.08)), g = Math.round(Math.min(255, n[1] * m * 0.97)), b = Math.round(Math.min(255, n[2] * m * 0.78));
+    return n.length > 3 ? 'rgba(' + r + ',' + g + ',' + b + ',' + n[3] + ')' : 'rgb(' + r + ',' + g + ',' + b + ')';
+  }
   // dựng sẵn ảnh mây dày (mưa/tuyết) khi rảnh để lúc đổi thời tiết không bị khựng
   let warmed = false;
   function warm() { if (warmed || typeof setTimeout === 'undefined') return; warmed = true; const q = [[0, 0.95], [1, 0.95], [0, 0.9], [1, 0.9]]; const step = () => { const j = q.shift(); if (!j) return; try { tileOf(j[0], j[1]); } catch (e) { return; } setTimeout(step, 600); }; setTimeout(step, 2500); }
-  root.Sky = { opt: OPT, light, compose, rim, railGlint, shadow, face, draw, storm, fog, horStr, skyAt, _tiles: tiles };
+  root.Sky = { lamp: { cfg: LAMP, I: lampI, shade: lampShade }, opt: OPT, light, compose, rim, railGlint, shadow, face, draw, storm, fog, horStr, skyAt, _tiles: tiles };
 })(typeof window !== 'undefined' ? window : globalThis);
