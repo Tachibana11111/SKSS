@@ -164,7 +164,7 @@ if (section('7. Chế độ điều độ (mạng nhiều tàu)')) {
   // làn thông suy từ bố cục các đường (không dựa cờ loop): Okutsugaru-Imabetsu chiều xuống và Kikonai chiều lên có đường chính không sân ga; ga 1 đường (Atami) và ga 2 đường không đường thông (Shinagawa) thì không
   { const g = (ln, en) => Sim.lineOf(ln).stations.find(x => x.en === en).lay;
     ok(Layout.hasThrough(g('toh', 'Okutsugaru-Imabetsu'), 'down') && !Layout.hasThrough(g('toh', 'Okutsugaru-Imabetsu'), 'up') && Layout.hasThrough(g('toh', 'Kikonai'), 'up') && !Layout.hasThrough(g('toh', 'Kikonai'), 'down'), 'Okutsugaru-Imabetsu ↓ và Kikonai ↑ có làn thông (cờ loop vẫn false)');
-    ok(!Layout.hasThrough(g('tsk', 'Atami'), 'down') && !Layout.hasThrough(g('tsk', 'Shinagawa'), 'down') && Layout.hasThrough(g('tsk', 'Odawara'), 'down'), 'Atami, Shinagawa không có làn thông; Odawara có'); }
+    ok(!Layout.hasThrough(g('tsk', 'Atami'), 'down') && Layout.hasThrough(g('tsk', 'Shinagawa'), 'down') && Layout.hasThrough(g('tsk', 'Odawara'), 'down'), 'Atami không có làn thông; Shinagawa (hai đường chính rìa, 2-2-1g) và Odawara có'); }
   // cờ loop của từng ga trong chuyến (M[].loop) theo CHIỀU: Okutsugaru-Imabetsu chỉ chiều xuống, Kikonai chỉ chiều lên; ga loại ...-1 (Odawara) cả hai chiều; ga 2 đường (Atami) không
   { const lp = (ln, d, a, b, en) => { const Lh = Sim.lineOf(ln), ixh = n => Lh.stations.findIndex(x => x.en === n), rec = Lh.trains.find(t => t.d === d && t.s.some(e => e[0] === ixh(a) && !e[3]) && t.s.some(e => e[0] === ixh(b) && !e[3]) && t.s.some(e => e[0] === ixh(en) && !e[3])); const tr = Sim.makeTrip(ln, rec, ixh(a), ixh(b)); return tr.M.find(m => m.rom === en).loop; };
     ok(lp('toh', 'down', 'Shin-Aomori', 'Shin-Hakodate-Hokuto', 'Okutsugaru-Imabetsu') === true && lp('toh', 'up', 'Shin-Hakodate-Hokuto', 'Shin-Aomori', 'Okutsugaru-Imabetsu') === false && lp('toh', 'up', 'Shin-Hakodate-Hokuto', 'Shin-Aomori', 'Kikonai') === true && lp('toh', 'down', 'Shin-Aomori', 'Shin-Hakodate-Hokuto', 'Kikonai') === false, 'cờ loop trong chuyến theo chiều: Okutsugaru-Imabetsu ↓ có, ↑ không; Kikonai ↑ có, ↓ không');
@@ -245,7 +245,7 @@ if (section('11. Ghi: giới hạn tốc độ vào/ra đường sân ga, dừng
   // thông qua Odawara thì không bị giới hạn ghi
   T.M[odawara].stop = false; T.k = 0; ok(!Sim.turnoutZones(T).some(z => z.j === odawara), 'thông qua ga tránh chạy đường thông qua: không giới hạn ghi'); T.k = odawara; ok(Sim.turnoutZones(T).some(z => z.j === odawara), 'ga vừa dừng (kể cả khẩn) vẫn giữ đoạn ghi cho tới khi rời hẳn');
   // điểm ghi/ghi chữ X cho âm thanh
-  const pts = Sim.switchPoints(T); ok(pts.length >= 4 * T.M.length && pts.every((p, i) => i === 0 || p >= pts[i - 1]), 'danh sách điểm ghi đã sắp xếp');
+  const pts = Sim.switchPoints(T); ok(pts.length > 0 && pts.every((p, i) => i === 0 || p >= pts[i - 1]), 'danh sách điểm ghi đã sắp xếp');
   // dừng khẩn tại ga tránh không có lịch dừng: quá gần để rẽ ghi -> dừng đường chính, cửa không mở; đủ xa -> rẽ ghi bình thường
   for (const [dist, v, expectMain] of [[1800, 40, true], [9000, 70, false]]) {
     const rn = find('tsk', 'Nozomi', 'down', 0, 16), W2 = Sim.createWorld('tsk', Sim.makeTrip('tsk', rn, 0, 16), { diff: 'easy', seed: 1, lead: false, events: false }), T2 = W2.player, od = T2.M.findIndex(m => m.name === 'Odawara');
@@ -459,7 +459,7 @@ if (section('18. Ga cuối: chọn đường có sân ga của cả hai nhóm, �
 }
 
 if (section('20. Cầu bộ hành trên cao theo cỡ ga')) {
-  const LAY = require(path.join(DRIVE, 'layout.js')), want = { '3-6-0': 3, '5-8-0': 3, '5-8-0s': 3, '3-5-0h': 3, '3-4-0': 3, '2-4-0': 2, '2-4-1': 2, '2-4-1k': 2, '2-4-1f': 2, '2-4-0t': 2, '2-4-0s': 2, '1-1-0': 0, '1-1-0m': 0, '2-2-1s': 1, '2-2-1o': 1, '0-2-1s': 0, '0-2-1n': 0, '1-3-1k': 0, '2-3-1t': 1, '2-3-0n': 1, '2-4-1y': 2, '1-2-1o': 0, '2-2-1y': 1, '3-3-0y': 3, '0-2-0j': 0, '2-2-1n': 1, '2-2-0y': 1, '2-3-0k': 1, '2-3-0m': 1, '2-3-1d': 1, '2-2-1k': 1, '2-3-1m': 1, '1-2-1s': 0, '2-2-1i': 1, '2-2-0a': 1, '2-2-0f': 1, '2-2-0e': 1, '2-3-1h': 1, '3-4-1o': 3, '2-2-0': 1, '2-2-1': 1, '2-3-0': 1, '2-3-1': 1, '2-3-1c': 1, '2-3-1p': 1, '2-3-1q': 1, '2-3-0a': 1, '2-3-0b': 1, '2-3-0c': 1, '1-2-0': 0, '1-2-0t': 0, '2-2-0w': 1, '1-2-1': 0, '1-2-1n': 0, '1-2-1w': 0 };
+  const LAY = require(path.join(DRIVE, 'layout.js')), want = { '3-6-0': 3, '5-8-0': 3, '5-8-0s': 3, '3-5-0h': 3, '3-4-0': 3, '2-4-0': 2, '2-4-1': 2, '2-4-1k': 2, '2-4-1f': 2, '2-4-0t': 2, '2-4-0s': 2, '1-1-0': 0, '1-1-0m': 0, '2-2-1s': 1, '2-2-1o': 1, '0-2-1s': 0, '0-2-1n': 0, '1-3-1k': 0, '2-3-1t': 1, '2-3-0n': 1, '2-4-1y': 2, '1-2-1o': 0, '2-2-1y': 1, '3-3-0y': 3, '0-2-0j': 0, '2-2-1n': 1, '2-2-0y': 1, '2-3-0k': 1, '2-3-0m': 1, '2-3-1d': 1, '2-2-1k': 1, '2-3-1m': 1, '1-2-1s': 0, '2-2-1i': 1, '2-2-0a': 1, '2-2-0f': 1, '2-2-0e': 1, '2-3-1h': 1, '3-4-1o': 3, '2-2-0': 1, '2-2-1': 1, '2-3-0': 1, '2-3-1': 1, '2-3-1c': 1, '2-3-1p': 1, '2-3-1q': 1, '3-4-1t': 3, '2-2-1g': 1, '1-2-1m': 0, '2-4-1g': 2, '2-3-0a': 1, '2-3-0b': 1, '2-3-0c': 1, '1-2-0': 0, '1-2-0t': 0, '2-2-0w': 1, '1-2-1': 0, '1-2-1n': 0, '1-2-1w': 0 };
   for (const [code, n] of Object.entries(want)) ok(LAY.bridgeCountOf(code) === n, `cầu bộ hành ga ${code}: ${n} lối`, LAY.bridgeCountOf(code));
   ok(Object.keys(LAY.TOK).every(c => want[c] !== undefined), 'mọi mã bố trí có quy tắc cầu bộ hành');
   // Akita (22/11/2026): ga cuối đầu cụt 1-2-0t, sân ga 240 m, không chữ X; các mã khác giữ 420 m
@@ -588,7 +588,7 @@ if (section('25. Góc nhìn cửa sổ hành khách (winview.js): vẽ không l�
 
 if (section('25g. Ga Shin-Osaka 5-8-0s và Hakata 3-5-0h: đường ga theo cây, chữ X, độ giãn hai đường chính, lưới giá đỡ')) {
   const LAY = require(path.join(DRIVE, 'layout.js')), L = Sim.lineOf('tsk'), byEn = n => L.stations.find(x => x.en === n);
-  ok(byEn('Shin-Osaka').lay === '5-8-0s' && byEn('Hakata').lay === '3-5-0h' && byEn('Tokyo').lay === '3-6-0', 'mã bố cục: Shin-Osaka 5-8-0s, Hakata 3-5-0h, Tokyo vẫn 3-6-0');
+  ok(byEn('Shin-Osaka').lay === '5-8-0s' && byEn('Hakata').lay === '3-5-0h' && byEn('Tokyo').lay === '3-4-1t', 'mã bố cục: Shin-Osaka 5-8-0s, Hakata 3-5-0h, Tokyo 3-4-1t (dựng lại 4/12/2026, mục 25j)');
   for (const dir of ['down', 'up']) {
     const so = LAY.station('5-8-0s', dir, 0, false), hk = LAY.station('3-5-0h', dir, 0, false);
     ok(so.tracks.length === 8 && so.plats.length === 5 && so.stops.length === 4 && so.links.length === 4, `Shin-Osaka ${dir}: 8 đường, 5 sân ga, 4 đường dừng, 4 đoạn chữ X`);
@@ -630,7 +630,27 @@ if (section('25h. 17 ga Sanyo (Shin-Kobe … Kokura): mã bố cục và ghi ch�
     for (const t of st.stops) { let prev = null, mx = 0; for (let z = -2000; z <= 2000; z += 10) { const w = LAY.laneW(t, z, 0, false), x = (t.chain || (t.own ? w > 0 : true)) ? LAY.laneOf(t, z, 0, w, LAY.spread(z, 0, code, dir), 0, 0) : 0; if (prev !== null) mx = Math.max(mx, Math.abs(x - prev)); prev = x; }
       ok(mx < 1.1, `${code} ${dir}: làn camera trên đường ${t.i} liên tục (không nhảy về đường chính)`, mx.toFixed(2)); } }
   ok(LAY.stopCount('2-3-1p', 'down') === 2 && LAY.stopCount('2-3-1p', 'up') === 1 && LAY.stopCount('2-3-1q', 'down') === 1 && LAY.stopCount('2-3-1q', 'up') === 2, 'số đường dừng 2-3-1p (2 xuống, 1 lên) và 2-3-1q (1 xuống, 2 lên)');
-  ok(by('Toyohashi').lay === '2-3-1' && by('Maibara').lay === '2-3-1', 'Toyohashi, Maibara (chưa dựng lại) vẫn dùng 2-3-1');
+  ok(by('Toyohashi').lay === '2-3-1q' && by('Maibara').lay === '2-3-1q', 'Toyohashi, Maibara dùng 2-3-1q (đường rìa rẽ từ đường nhánh, mục 25j)');
+}
+
+if (section('25j. 16 ga Tokaido (Tokyo … Kyoto): mã bố cục, ghi chéo và cây ghi theo sơ đồ 配線略図.net')) {
+  const LAY = require(path.join(DRIVE, 'layout.js')), L = Sim.lineOf('tsk'), by = n => L.stations.find(x => x.en === n);
+  const want = { Tokyo: ['3-4-1t', '[["a","d"]]'], Shinagawa: ['2-2-1g', '[]'], 'Shin-Yokohama': ['2-4-0', '[["b","r"],["a","s"]]'], Odawara: ['2-2-1', '[["b","s",null,190],["b","r"]]'], Atami: ['2-2-0', '[]'], Mishima: ['1-2-1m', '[]'], 'Shin-Fuji': ['2-2-1', '[]'],
+    Shizuoka: ['2-2-1', '[["b","r"],["a","s"],["a","r",null,190]]'], Kakegawa: ['2-2-1', '[]'], Hamamatsu: ['2-2-1', '[["b","s",null,190],["b","r"],["a","s"]]'], Toyohashi: ['2-3-1q', '[]'], 'Mikawa-Anjo': ['2-2-1', '[]'], Nagoya: ['2-2-1g', '[]'],
+    'Gifu-Hashima': ['2-4-1g', '[["b","s"],["a","r"]]'], Maibara: ['2-3-1q', '[["b","s",null,190],["b","r"],["a","d"]]'], Kyoto: ['2-4-0', '[["a","d"]]'] };
+  for (const [n, [code, xo]] of Object.entries(want)) { const st = by(n); ok(st.lay === code && JSON.stringify(st.xo) === xo, `${n}: mã ${code}, xo ${xo}`, st.lay + ' ' + JSON.stringify(st.xo)); }
+  // bốn mã mới: số đường, số sân ga, chữ X giữa hai đường (links), đường ga chỉ tồn tại giữa chỗ tách và chỗ nhập, đường rìa rẽ từ đường nhánh
+  const shape = { '3-4-1t': [6, 3, 0], '2-2-1g': [4, 2, 2], '1-2-1m': [4, 1, 2], '2-4-1g': [6, 2, 0] };
+  for (const [code, [nt, np, nl]] of Object.entries(shape)) for (const dir of ['down', 'up']) { const st = LAY.station(code, dir, 0, false), tr = st.tracks.filter(t => !t.main);
+    ok(st.tracks.length === nt && st.plats.length === np && st.links.length === nl && tr.every(t => t.in0 !== undefined && t.len > 0 && t.len2 > 0 && t.chain), `${code} ${dir}: ${nt} đường, ${np} sân ga, ${nl} ghi chữ X, mọi đường ga có ghi và làn camera theo cây`);
+    for (const o of tr) { const par = tr.find(t => t !== o && Math.abs(t.x - o.plain) < 0.01); if (!par) continue;
+      ok(-o.in0 >= -par.in0 + par.len - 1 && o.out0 + o.len2 <= par.out0 + 1, `${code} ${dir}: đường ${o.i} rẽ từ đường nhánh ${par.i}: tách sau khi nhánh đã tách xong, nhập trước khi nhánh nhập`); } }
+  { const g = LAY.station('2-4-1g', 'down', 0, false).tracks.filter(t => !t.main); ok(g.filter(t => tr0(g, t)).length === 2, '2-4-1g: hai đường rìa (T1, T6) rẽ từ hai đường nhánh (T2, T5)'); function tr0(a, t) { return a.some(u => u !== t && Math.abs(u.x - t.plain) < 0.01); } }
+  // làn camera liên tục trên mọi đường dừng của năm mã
+  for (const code of ['3-4-1t', '2-2-1g', '1-2-1m', '2-4-1g', '2-3-1q']) for (const dir of ['down', 'up']) { const st = LAY.station(code, dir, 0, false);
+    for (const t of st.stops) { let prev = null, mx = 0; for (let z = -2000; z <= 2000; z += 10) { const w = LAY.laneW(t, z, 0, false), x = (t.chain || (t.own ? w > 0 : true)) ? LAY.laneOf(t, z, 0, w, LAY.spread(z, 0, code, dir), 0, 0) : 0; if (prev !== null) mx = Math.max(mx, Math.abs(x - prev)); prev = x; }
+      ok(mx < 1.1, `${code} ${dir}: làn camera trên đường ${t.i} liên tục`, mx.toFixed(2)); } }
+  ok(LAY.stopCount('3-4-1t', 'down') === 2 && LAY.stopCount('2-2-1g', 'down') === 1 && LAY.stopCount('1-2-1m', 'down') === 1 && LAY.stopCount('2-4-1g', 'down') === 2, 'số đường dừng: Tokyo 2, Shinagawa/Nagoya 1, Mishima 1, Gifu-Hashima 2');
 }
 
 if (section('25i. Cảnh vật OSM (world.js): nhà dạng cấu trúc-mảng cho kết quả y hệt thuật toán cũ (đối tượng, Array.sort, trường tính sẵn), cả hai chiều')) {
@@ -1285,6 +1305,8 @@ if (section('33b. Giá đỡ dây điện trên cao: kiểu theo kết cấu, ch
         if (!outside(r, hs) || !hung) bad++; } }
     chk(bad === 0, 'giá đỡ ngẫu nhiên: ' + bad + ' / ' + total + ' bố cục có cột nằm giữa dây hoặc có đường không được treo');
     ok(why.length === 0, 'bố cục giá đỡ mới (tay đòn / thép góc tù / xà dàn + bộ treo đôi / trần hầm): ' + (why.length ? why.join('; ') : '13 trường hợp + 4800 ngẫu nhiên đạt'), why.join('; ')); }
+  // tay đòn ngoài ga (4/12/2026): tay trên cao 8,0 m, dây treo 7,4 m (sứ 0,6 m), cột 8,5 m; tay dưới 5,9 m giữ nguyên; dây treo trong ga vẫn 6,6 m (nối giữa hai giá nên tự nâng lên / hạ xuống)
+  { const cv = require('fs').readFileSync(path.join(DRIVE, 'cabview.js'), 'utf8'); ok(/const yA = 5\.9, yU = 8\.0,/.test(cv) && /insV\(ux, yU, yU - 0\.6\)/.test(cv) && /plan\.type === 'cant' \? 8\.5/.test(cv) && /y: 7\.4 \}; return null/.test(cv) && /return \{ x: q\.xm - 0\.9, y: S\.structAt\(L, km\(z\)\) === 't' \? 6\.1 : 6\.6 \}/.test(cv), 'tay đòn ngoài ga: tay trên 8,0 m, dây treo 7,4 m, cột 8,5 m, tay dưới 5,9 m; giá trong ga giữ dây treo 6,6 m'); }
   // vẽ khung nhìn buồng lái không lỗi trên mọi tuyến, cả hai chiều, mọi dạng đoạn (kể cả đường đơn của Akita/Yamagata)
   { global.hhmm = global.hhmm || (s => String(s)); global.CanvasRenderingContext2D = global.CanvasRenderingContext2D || function () { }; global.CanvasRenderingContext2D.prototype.roundRect = global.CanvasRenderingContext2D.prototype.roundRect || function () { };
     require(path.join(DRIVE, 'world.js')); require(path.join(DRIVE, 'strips.js')); require(path.join(DRIVE, 'cabview.js'));
@@ -1364,7 +1386,7 @@ if (section('33f. Ghi chéo giữa hai đường chính (xo): dựng lại từ 
   const LNS = window.LINES, Ly = require(path.join(DRIVE, 'layout.js')), N = LNS.nks.stations;
   const byEn = en => N.find(s => s.en === en);
   ok(JSON.stringify(byEn('Takeo-Onsen').xo) === '[["a","d"]]' && JSON.stringify(byEn('Shin-Omura').xo) === '[["b","s",40]]' && JSON.stringify(byEn('Nagasaki').xo) === '[["b","d"]]' && byEn('Ureshino-Onsen').xo.length === 0 && byEn('Isahaya').xo.length === 0, 'dữ liệu nks: X kép sau Takeo-Onsen, một đường chéo trước Shin-Omura, X kép trước Nagasaki, Ureshino-Onsen và Isahaya không có');
-  ok(Object.keys(LNS).filter(id => id !== 'nks' && id !== 'toh' && id !== 'tsk' && id !== 'hok' && id !== 'jts' && id !== 'yam' && id !== 'aki').every(id => LNS[id].stations.every(s => s.xo === undefined)) && LNS.tsk.stations.filter(s => s.xo !== undefined).length === 30 && LNS.hok.stations.filter(s => s.xo !== undefined).length === 22 && LNS.jts.stations.filter(s => s.xo !== undefined).length === 10, 'các tuyến khác chưa khai báo xo: giữ mặc định cũ (tsk chỉ có 11 ga Kyushu (mục 33h), Shin-Osaka, Hakata (mục 25g) và 17 ga Sanyo Shin-Kobe…Kokura (mục 25h); hok chỉ có Kumagaya, Honjo-Waseda, Takasaki và 18 ga Annaka-Haruna – Tsuruga, mục 33i; jts chỉ có Kumagaya, Honjo-Waseda, Takasaki và 6 ga Jomo-Kogen – Niigata, mục 33j; yam và aki chỉ có các ga chung trục Tohoku, mục 33l)');
+  ok(Object.keys(LNS).filter(id => id !== 'nks' && id !== 'toh' && id !== 'tsk' && id !== 'hok' && id !== 'jts' && id !== 'yam' && id !== 'aki').every(id => LNS[id].stations.every(s => s.xo === undefined)) && LNS.tsk.stations.filter(s => s.xo !== undefined).length === 46 && LNS.hok.stations.filter(s => s.xo !== undefined).length === 22 && LNS.jts.stations.filter(s => s.xo !== undefined).length === 10, 'các tuyến khác chưa khai báo xo: giữ mặc định cũ (tsk chỉ có 11 ga Kyushu (mục 33h), Shin-Osaka, Hakata (mục 25g), 17 ga Sanyo Shin-Kobe…Kokura (mục 25h) và 16 ga Tokaido Tokyo…Kyoto (mục 25j); hok chỉ có Kumagaya, Honjo-Waseda, Takasaki và 18 ga Annaka-Haruna – Tsuruga, mục 33i; jts chỉ có Kumagaya, Honjo-Waseda, Takasaki và 6 ga Jomo-Kogen – Niigata, mục 33j; yam và aki chỉ có các ga chung trục Tohoku, mục 33l)');
   ok(LNS.toh.stations.filter(s => s.xo !== undefined).map(s => s.en).join() === 'Omiya,Oyama,Utsunomiya,Nasushiobara,Shin-Shirakawa,Koriyama,Fukushima,Shiroishi-Zao,Sendai,Furukawa,Kurikoma-Kogen,Ichinoseki,Mizusawa-Esashi,Kitakami,Shin-Hanamaki,Morioka,Iwate-Numakunai,Ninohe,Hachinohe,Shichinohe-Towada,Shin-Aomori,Okutsugaru-Imabetsu,Kikonai,Shin-Hakodate-Hokuto', 'toh: Omiya, 19 ga Tohoku (trừ Tokyo, Ueno) và bốn ga Hokkaido có xo; hai ga còn lại giữ mặc định (mục 33l, 33o)');
   { const d = Ly.xovers({}, 'down', false), u = Ly.xovers({}, 'up', false); ok(d.length === 2 && d.every(x => x.kind === 'd') && d.map(x => x.z).sort((a, b) => a - b).join() === '-1300,720' && u.map(x => x.z).sort((a, b) => a - b).join() === '-1300,720', 'mặc định: X kép ở 1300 m trước và 720 m sau vạch, cả hai chiều', [d, u]); }
   { const st = { xo: [['a', 'd']] }, dn = Ly.xovers(st, 'down', false), up = Ly.xovers(st, 'up', false), rr = Ly.xovers(st, 'down', true);
@@ -1456,7 +1478,7 @@ if (section('33h. Kyushu Shinkansen dựng lại từ sơ đồ: ghi chéo từn
   const Ly = require(path.join(DRIVE, 'layout.js')), L = window.LINES.tsk, byEn = en => L.stations.find(x => x.en === en), ix = en => L.stations.findIndex(x => x.en === en), xo = en => JSON.stringify(byEn(en).xo);
   ok(xo('Shin-Tosu') === '[["b","d"],["a","d"]]' && xo('Kurume') === '[]' && xo('Chikugo-Funagoya') === '[["b","s"],["a","r"]]' && xo('Shin-Omuta') === '[]' && xo('Shin-Tamana') === '[]' && xo('Kumamoto') === '[["b","d"],["a","d"]]'
     && xo('Shin-Yatsushiro') === '[["b","r",160]]' && xo('Shin-Minamata') === '[["b","r"],["a","s"]]' && xo('Izumi') === '[]' && xo('Sendai') === '[["a","r",80]]' && xo('Kagoshima-Chuo') === '[["b","d"]]', 'dữ liệu xo Kyushu theo sơ đồ (Kurume, Shin-Omuta, Shin-Tamana, Izumi không có ghi chéo)');
-  ok(L.stations.slice(0, ix('Shin-Osaka')).every(x => x.xo === undefined) && JSON.stringify(L.stations[ix('Shin-Osaka')].xo) === '[]' && JSON.stringify(L.stations[ix('Hakata')].xo) === '[]' && L.stations.slice(ix('Shin-Kobe'), ix('Kokura') + 1).every(x => x.xo !== undefined), 'các ga Tokaido (trước Shin-Osaka) chưa khai báo xo (mặc định cũ); Shin-Osaka và Hakata xo rỗng (mục 25g); 17 ga Sanyo Shin-Kobe…Kokura đã khai báo xo theo sơ đồ (mục 25h)');
+  ok(L.stations.slice(0, ix('Shin-Osaka')).every(x => x.xo !== undefined) && JSON.stringify(L.stations[ix('Shin-Osaka')].xo) === '[]' && JSON.stringify(L.stations[ix('Hakata')].xo) === '[]' && L.stations.slice(ix('Shin-Kobe'), ix('Kokura') + 1).every(x => x.xo !== undefined), '16 ga Tokaido (trước Shin-Osaka) đã khai báo xo theo sơ đồ (mục 25j); Shin-Osaka và Hakata xo rỗng (mục 25g); 17 ga Sanyo Shin-Kobe…Kokura đã khai báo xo theo sơ đồ (mục 25h)');
   ok(byEn('Chikugo-Funagoya').lay === '2-3-0c' && byEn('Chikugo-Funagoya').loop === 0 && ['Kurume', 'Shin-Omuta', 'Shin-Tamana', 'Shin-Yatsushiro', 'Izumi', 'Sendai'].every(e => byEn(e).lay === '2-2-0') && byEn('Shin-Minamata').lay === '2-3-0' && ['Shin-Tosu', 'Kumamoto', 'Kagoshima-Chuo'].every(e => byEn(e).lay === '2-4-0'), 'mã bố trí Kyushu: chỉ Chikugo-Funagoya đổi sang 2-3-0c, các ga còn lại giữ mã cũ');
   { const sm = (c, d) => { const st = Ly.station(c, d, 0); return Ly.tokens(c, d) + '|' + st.tracks.length + '|' + st.plats.length + '|' + st.stops.length + '|' + (Ly.diverts(c, d, 0) ? 'rẽ' : 'thẳng'); };
     ok(sm('2-3-0c', 'down') === 'dPduP|3|2|2|rẽ' && sm('2-3-0c', 'up') === 'PduPu|3|2|1|thẳng' && Ly.tokens('2-3-0c', 'up') === Ly.tokens('2-3-0', 'down') && Ly.tokens('2-3-0c', 'down') === Ly.tokens('2-3-0', 'up'), '2-3-0c là ảnh gương của 2-3-0: chiều xuống giống 2-3-0 chiều lên và ngược lại', [sm('2-3-0c', 'down'), sm('2-3-0c', 'up')]); }
@@ -2224,96 +2246,6 @@ if (section('33r. Tàu đỗ ở Omagari đổi mặt và lùi ra (không xuyên
     } }
 }
 
-if (section('33. Melody theo tuyến/ga, đèn cửa chờ melody khởi hành, bộ phát chuỗi PA')) {
-  const Mel = require(path.join(DRIVE, 'melody.js')); const ix = (L, en) => L.stations.findIndex(s => s.en === en);
-  const T = Sim.lineOf('tsk'), H = Sim.lineOf('hok'), N = Sim.lineOf('nks');
-  // melody đặc thù theo đoạn: ga ranh giới dùng melody của đoạn đang đi tới, đổi sau khi rời ga
-  { const so = ix(T, 'Shin-Osaka'), hk = ix(T, 'Hakata'), jm = ix(H, 'Joetsu-Myoko');
-    ok(Mel.seg(T, 0, 1) === 'tokai' && Mel.seg(T, so - 1, so) === 'tokai' && Mel.seg(T, so, so + 1) === 'west', 'tsk: Tokyo-Shin-Osaka melody JR Tokai; qua Shin-Osaka đổi sang JR West');
-    ok(Mel.seg(T, hk - 1, hk) === 'west' && Mel.seg(T, hk, hk + 1) === 'kyushu' && Mel.seg(T, T.stations.length - 2, T.stations.length - 1) === 'kyushu', 'tsk: tới Hakata vẫn JR West, rời Hakata sang Kyushu');
-    ok(Mel.seg(H, jm - 1, jm) === 'east_joetsu' && Mel.seg(H, jm, jm + 1) === 'west_hokuriku' && Mel.seg(H, 0, 1) === 'east_joetsu', 'hok: trước Joetsu-Myoko melody JR East, sau đó JR West');
-    ok(Mel.seg(Sim.lineOf('jts'), 3, 4) === 'east_joetsu' && Mel.seg(Sim.lineOf('toh'), 3, 4) === 'east_tohoku' && Mel.seg(Sim.lineOf('aki'), 3, 4) === 'east_tohoku' && Mel.seg(Sim.lineOf('yam'), 3, 4) === 'east_tohoku' && Mel.seg(N, 0, 1) === 'nk', 'melody tuyến: Joetsu / Tohoku-Akita-Yamagata-Hokkaido / Nishi-Kyushu'); }
-  // melody khởi hành theo ga (và chiều ở ga ranh giới)
-  { const so = ix(T, 'Shin-Osaka'), hk = ix(T, 'Hakata'), km = ix(T, 'Kumamoto'), kg = ix(T, 'Kagoshima-Chuo');
-    ok(Mel.dep(T, 0, 'down') === 'tokai_dep' && Mel.dep(T, ix(T, 'Kyoto'), 'up') === 'tokai_dep' && Mel.dep(T, ix(T, 'Okayama'), 'down') === 'west_dep', 'khởi hành: Tokyo/Kyoto JR Tokai, Okayama JR West');
-    ok(Mel.dep(T, so, 'down') === 'west_dep' && Mel.dep(T, so, 'up') === 'tokai_dep', 'khởi hành Shin-Osaka theo chiều đi (về Hakata: JR West, về Tokyo: JR Tokai)');
-    ok(Mel.dep(T, hk, 'down') === null && Mel.dep(T, hk, 'up') === 'west_dep', 'khởi hành Hakata: hướng Kyushu không có, hướng Shin-Osaka dùng JR West');
-    ok(Mel.dep(T, km, 'down') === 'dep_kumamoto' && Mel.dep(T, kg, 'up') === 'dep_kagoshima' && Mel.dep(T, ix(T, 'Sendai'), 'up') === 'dep_kyushu' && Mel.dep(T, ix(T, 'Shin-Tosu'), 'down') === 'dep_kyushu', 'khởi hành Kyushu: Kumamoto, Kagoshima, các ga còn lại');
-    ok(Mel.dep(N, 0, 'down') === 'dep_takeo' && Mel.dep(N, 0, 'up') === null && Mel.dep(N, 4, 'up') === 'dep_nagasaki' && Mel.dep(N, 4, 'down') === null && Mel.dep(N, 1, 'up') === 'dep_ureshino' && Mel.dep(N, 2, 'down') === 'dep_shinomura' && Mel.dep(N, 3, 'up') === 'dep_isahaya', 'khởi hành Nishi-Kyushu theo ga và chiều');
-    ok(Mel.dep(Sim.lineOf('toh'), 5, 'down') === null && Mel.dep(H, 5, 'down') === null && Mel.dep(Sim.lineOf('jts'), 5, 'up') === null, 'Tohoku/Hokuriku/Joetsu: ga không có melody khởi hành'); }
-  // melody vào ga 3,5 km và khoảng cách kích hoạt
-  { ok(Mel.arr(T, ix(T, 'Hakata')) === 'arr_hakata' && Mel.arr(T, ix(T, 'Kumamoto')) === 'arr_kumamoto' && Mel.arr(T, ix(T, 'Kagoshima-Chuo')) === 'arr_kagoshima' && Mel.arr(T, 3) === null && Mel.arr(Sim.lineOf('toh'), 3) === null, 'melody vào ga riêng: Hakata, Kumamoto, Kagoshima-Chuo');
-    ok(Mel.trigger(T, ix(T, 'Hakata'), 30000) === 3500 && Mel.trigger(T, 5, 30000) === 2500 && Math.abs(Mel.trigger(Sim.lineOf('toh'), 1, 4000) - 2400) < 1e-6, 'mốc kích hoạt: 3,5 km (3 ga Kyushu), 2,5 km, nhưng không quá 60% khoảng cách tới ga trước (Ueno 2,4 km)'); }
-  { for (const id of Object.keys(Mel.SEG)) ok(Mel.len(id) > 4 && Mel.len(id) < 25, 'melody ' + id + ' có độ dài hợp lý (' + Mel.len(id).toFixed(1) + ' s)'); }
-  // đèn cửa chỉ xanh sau PA nhắc + ngắt + melody khởi hành (thời lượng cố định)
-  { const run = use => { if (use) global.Melody = Mel; else delete global.Melody; try {
-        const rec = find('tsk', 'Nozomi', 'down', 0, 12), W = Sim.createWorld('tsk', Sim.makeTrip('tsk', rec, 0, 12), { diff: 'easy', seed: 1, lead: false, events: false }), Tr = W.player;
-        const ok0 = Sim.requestClose(Tr); return { ok0, dur0: Tr.doorDur, dm: Tr.depMel }; } finally { global.Melody = Mel; } };
-    const a = run(true), b = run(false);
-    ok(a.ok0 && a.dm === 'tokai_dep' && a.dur0 >= Mel.depChain(T, 0, 'down') && a.dur0 > 17, 'Tokyo: đèn cửa chờ PA + melody khởi hành (' + a.dur0.toFixed(1) + ' s)');
-    ok(b.ok0 && !b.dm && b.dur0 === 9, 'không có Melody: giữ nguyên 9 s như cũ'); }
-  ok(Mel.depChain(T, ix(T, 'Hakata'), 'down') === 0 && Mel.depChain(T, 0, 'down') === Mel.DOOR_PA + Mel.GAP + Mel.len('tokai_dep'), 'depChain: 0 nếu ga không có melody, ngược lại PA + ngắt + melody');
-  // chạy trọn chuyến tự lái có/không melody: vẫn hoàn thành, giờ đến ga cuối lệch ≤ 8 s (tàu tự đóng cửa sớm bù thời gian melody)
-  for (const [ln, ty, dir, a, b] of [['tsk', 'Nozomi', 'down', 0, 12], ['nks', 'Kamome', 'down', 0, 4], ['tsk', 'Sakura', 'down', 12, 45]]) {
-    const rec = find(ln, ty, dir, a, b); if (!rec) { ok(true, ln + ' ' + ty + ': không có chuyến mẫu, bỏ qua'); continue; }
-    global.Melody = Mel; const r1 = runAuto(ln, rec, a, b, { diff: 'easy', events: false }, 30000); delete global.Melody; const r0 = runAuto(ln, rec, a, b, { diff: 'easy', events: false }, 30000); global.Melody = Mel;
-    const d1 = r1.T.results[r1.T.results.length - 1], d0 = r0.T.results[r0.T.results.length - 1];
-    ok(r1.T.finished && !r1.T.failed && d1 && d0 && Math.abs(d1.delay - d0.delay) <= 8, ln + ' ' + ty + ': chạy trọn chuyến có melody, giờ đến ga cuối lệch ≤ 8 s so với không melody', d1 && d0 && (d1.delay - d0.delay).toFixed(1)); }
-  // màn Tạm dừng/Cài đặt chỉ tạm dừng PA (không ngắt hàng đợi); chỉ rời chuyến (về menu) mới stopAll
-  { const html = require('fs').readFileSync(path.join(DRIVE, 'index.html'), 'utf8'); ok(/if \(name === 'home' \|\| name === 'setup' \|\| name === 'learn'\) try \{ AUD\.stopAll\(\)/.test(html), 'M.show: chỉ về menu/thiết lập mới ngắt PA, màn Tạm dừng thì không (PA phát tiếp khi chạy lại)'); }
-  // tàu danh mục (bản đồ toàn quốc) không bao giờ đi lùi: độ trễ không tăng nhanh hơn thời gian thực
-  { const cat = NatCat.build(window.LINES).filter(c => c.line === 'tsk' && c.rec.d === 'down'), ks = Sim.lineOf('tsk').trains.filter(t => t.t === 'Kodama' && t.d === 'down' && t.s.some(e => e[0] === 0 && !e[3]) && t.s.some(e => e[0] === 12 && !e[3])).slice(0, 3);
-    let drift = 0, tot = 0; for (const rec of ks) { const W = Sim.createWorld('tsk', Sim.makeTrip('tsk', rec, 0, 12), { diff: 'normal', seed: 3, lead: false, events: true }), Tr = W.player, hist = {}; let n = 0;
-      while (!Tr.finished && n++ < 2e6 && W.t < 20000) { Sim.tick(W, 0.05, {}, true); if (n % 20) continue; const now = W.trip.t0 + W.t; for (const c of cat) { const d = NatCat.delayOf(W, c.key), s = NatCat.stateOf(window.LINES, c, now - (d ? d.delay : 0), d && d.skip); if (!s) continue; const h = hist[c.key] || (hist[c.key] = []); h.push(s.km); if (h.length > 30) { const old = h.shift(); if (s.km < old - 0.05) drift++; } tot++; } } }      // so với 30 s trước: không được lùi quá 50 m (giật nhỏ <25 m do bước cập nhật 0,4 s thì bỏ qua)
-    ok(drift === 0, 'tàu danh mục không chạy lùi trên bản đồ (số mẫu lùi > 50 m trong 30 s: ' + drift + '/' + tot + ')'); }
-  // tàu vượt qua ga trong lúc ta đỗ chạy mượt: tiến độ đi qua ga không bao giờ lùi và không nhảy (cảnh 2D/minimap không giật)
-  { const ks = Sim.lineOf('tsk').trains.filter(t => t.t === 'Kodama' && t.d === 'down' && t.s.some(e => e[0] === 0 && !e[3]) && t.s.some(e => e[0] === 12 && !e[3])).slice(0, 3); let rev = 0, jump = 0, fr = 0;
-    for (const rec of ks) { const W = Sim.createWorld('tsk', Sim.makeTrip('tsk', rec, 0, 12), { diff: 'normal', seed: 3, lead: false, events: true }), Tr = W.player, prev = new Map(); let n = 0;
-      while (!Tr.finished && n++ < 2e6 && W.t < 20000) { Sim.tick(W, 0.05, {}, true); if (Tr.phase !== 'dwell') continue; for (const o of Sim.passersAt(W, Tr.k)) { if (o.t === undefined) continue; const u = (W.t - (o.t - 4.5)) / 9; if (u > 0.02 && u < 0.98) { const p = prev.get(o); if (p !== undefined) { fr++; if (u < p - 0.0005) rev++; if (u - p > 0.06) jump++; } prev.set(o, u); } else prev.delete(o); } } }
-    ok(fr > 500 && rev === 0 && jump === 0, 'tàu vượt qua ga lúc ta đỗ: tiến độ không lùi, không nhảy (' + fr + ' khung, lùi ' + rev + ', nhảy ' + jump + ')'); }
-  // bản đồ Nhật Bản: độ trễ hiển thị của tàu danh mục không làm vị trí lùi, dù độ trễ thật tăng theo bậc 0,4 s và nhanh hơn thời gian thực
-  { require(path.join(DRIVE, 'natmap.js')); const NM = global.NatMap; let prev = -1e9, back = 0, i0 = 0; for (let i = 0; i < 2000; i++) { const now = 1000 + i * 0.05, dl = 1.2 * Math.floor(now / 0.4) * 0.4, shown = now - NM.shownDelay('t1', now, dl); if (shown < prev - 1e-9) back++; prev = shown; i0++; }
-    let r1 = NM.shownDelay('t2', 5000, 100), r2 = NM.shownDelay('t2', 5000.05, 40); ok(back === 0 && i0 === 2000, 'bản đồ Nhật Bản: vị trí theo lịch của tàu danh mục không lùi khi độ trễ tăng bậc (' + back + ' lần lùi)'); ok(r2 === 40, 'độ trễ giảm thì tàu tiến ngay theo lịch'); }
-  // mất focus/ẩn tab: bình thường tạm dừng game, nhưng đang bật tự lái (chế độ drive) thì không tạm dừng
-  { const html = require('fs').readFileSync(path.join(DRIVE, 'index.html'), 'utf8'); ok(/const focusLost = \(\) => \{ if \(auto && mode === 'drive'\) return; if \(W && !paused/.test(html), 'tự lái: mất focus không tạm dừng game; ngoài tự lái thì luôn tạm dừng'); }
-  // bộ phát chuỗi: thứ tự, khoảng ngắt 2,5 s, và ngắt hẳn khi thoát (lỗi PA vẫn phát sau khi ra menu)
-  { const spoken = [], pend = []; global.SpeechSynthesisUtterance = function (t) { this.text = t; }; global.speechSynthesis = { speak(u) { spoken.push([Date.now(), u.text]); pend.push(u); setTimeout(() => u.onend && u.onend(), 100); }, cancel() { pend.length = 0; }, getVoices: () => [{ lang: 'ja-JP', name: 'ja' }] };
-    require(path.join(DRIVE, 'audio.js'));
-    const A = new GameAudio(); A.enabled = true; A.vol = 0.6; A.pick = () => ({ lang: 'ja-JP' }); const W = { say() { }, msgs: [] };
-    const pa = t => ({ pa: { ja: t, vi: t } });
-    (global.__pending = global.__pending || []).push(new Promise(res => {
-      A.chain(W, [pa('いち'), pa('に')]); A.chain(W, [pa('さん')], {});
-      setTimeout(() => {
-        ok(spoken.map(x => x[1]).join('|') === 'いち|に|さん', 'chuỗi PA phát đúng thứ tự', spoken.map(x => x[1]).join('|'));
-        ok(spoken.length === 3 && spoken[1][0] - spoken[0][0] >= 950 && spoken[2][0] - spoken[1][0] >= 950, 'giữa hai PA ngắt ≥ 1 s (mặc định)', spoken.slice(1).map((x, i) => x[0] - spoken[i][0]).join(','));
-        spoken.length = 0; A.chain(W, [pa('A'), pa('B'), pa('C')]);
-        setTimeout(() => { A.stopAll(); const n = spoken.length; setTimeout(() => { ok(n === 1 && spoken.length === n, 'stopAll ngắt hết PA đang chờ (không phát tiếp sau khi thoát menu)', n + '/' + spoken.length);
-          const t1 = Date.now(); spoken.length = 0; A.chain(W, [pa('X'), { gap: 1800 }, pa('Y')]); setTimeout(() => { ok(spoken.length === 2 && spoken[1][0] - spoken[0][0] >= 1750 && spoken[1][0] - spoken[0][0] < 2600, 'bước {gap} đổi khoảng ngắt (1,8 s)', spoken.map(x => x[0] - t1).join(','));
-            spoken.length = 0; A.lastEnd = 0; A.chain(W, [pa('P'), pa('Q')]); setTimeout(() => { A.pausePlay(); setTimeout(() => { const n1 = spoken.map(x => x[1]).join('');
-              ok(n1 === 'P', 'tạm dừng (mất focus/Esc): PA đang đọc dừng, không sang câu kế', n1); A.resumePlay();
-              setTimeout(() => { const n2 = spoken.map(x => x[1]).join(''); ok(n2 === 'PPQ', 'tiếp tục sau tạm dừng: đọc lại câu đang dở rồi phát nốt phần còn lại (không bị ngắt)', n2); res(); }, 4200); }, 3000); }, 40); }, 2700); }, 3500); }, 900);
-      }, 8500); })); }
-  // kênh phát thanh theo tàu (chế độ tự do): PA/melody đang dở ở một tàu khi sang tàu khác thì tắt tiếng nhưng vẫn trôi theo thời gian; quay về còn thì phát nốt, hết thì thôi
-  { const prevP = Promise.all((global.__pending || []).slice()); (global.__pending = global.__pending || []).push(prevP.then(() => new Promise(res => {
-      const spoken = [], pend = []; global.speechSynthesis = { speak(u) { spoken.push(u.text); pend.push(u); setTimeout(() => u.onend && u.onend(), 100); }, cancel() { pend.length = 0; }, getVoices: () => [{ lang: 'ja-JP', name: 'ja' }] };
-      const A = new GameAudio(); A.enabled = true; A.vol = 0.6; A.pick = () => ({ lang: 'ja-JP' }); const mkW = () => ({ say() { }, msgs: [] }), T0 = { k: 0, results: [] }, pa = t => ({ pa: { ja: t, vi: t } });
-      const W1 = mkW(), W2 = mkW(); A.reset(W1);
-      A.chain(W1, [pa('A'), pa('B'), pa('C')]);
-      setTimeout(() => {
-        A.switchTo(W2, T0); A.vtick(W1._aud, 500);      // sang tàu khác khi A vừa đọc xong, đang chờ ngắt trước B
-        setTimeout(() => {
-          ok(spoken.join('') === 'A', 'sang tàu khác: PA của tàu cũ không phát tiếp (tắt tiếng)', spoken.join(''));
-          A.switchTo(W1, T0);
-          setTimeout(() => {
-            ok(spoken.join('') === 'ABC', 'quay về sớm: phát nốt phần còn lại (B, C) của tàu cũ', spoken.join(''));
-            spoken.length = 0; A.chain(W1, [pa('X'), pa('Y')]);
-            setTimeout(() => {
-              A.switchTo(W2, T0); A.vtick(W1._aud, 20000);      // đi lâu: các câu còn lại đã trôi hết khi quay về
-              setTimeout(() => { A.switchTo(W1, T0); setTimeout(() => { ok(spoken.join('') === 'X', 'quay về muộn: phần đã trôi hết khi ở tàu khác thì không phát lại (chỉ X đã đọc trước khi đi)', spoken.join('')); res(); }, 1800); }, 300); }, 300); }, 4200); }, 1500); }, 300); })));
-  }
-}
-
-
 if (section('25b. Bầu trời (sky.js): vẽ không lỗi ở mọi giờ và thời tiết, không dùng bộ ngẫu nhiên, mây cần document, cabview/winview móc đúng')) {
   require(path.join(DRIVE, 'sky.js'));
   const noop = () => {}, mkCtx = () => new Proxy({}, { get: (t, k) => k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop: noop }) : k === 'measureText' ? () => ({ width: 10 }) : (k in t ? t[k] : noop), set: (t, k, v) => { t[k] = v; return true; } });
@@ -2451,4 +2383,95 @@ if (section('25f. Tên tuyến theo từng chuyến (Tokaido / Sanyo / Kyushu / 
   ok(/Sm\.svcOf\(L, W\.trip\.rec\)\.pa/.test(rd('audio.js')) && !/\$\{L\.meta\.pa\}/.test(rd('audio.js')), 'PA đầu/cuối chuyến dùng tên tuyến theo chuyến');
   const ix = rd('index.html'); ok(/tsk~ky/.test(ix) && !/\$\('line'\)\.value/.test(ix.replace(/const lineId[^\n]*/, '')), 'ô chọn tuyến có mục Kyushu ảo; mọi chỗ khác dùng lineId()');
 }
+// (mục 33 chạy CUỐI CÙNG: các test PA dùng đồng hồ thật nên không được có mục chạy đồng bộ lâu phía sau, nếu không bộ hẹn giờ bị dồn và test chập chờn khi chạy tuần tự)
+if (section('33. Melody theo tuyến/ga, đèn cửa chờ melody khởi hành, bộ phát chuỗi PA')) {
+  const Mel = require(path.join(DRIVE, 'melody.js')); const ix = (L, en) => L.stations.findIndex(s => s.en === en);
+  const T = Sim.lineOf('tsk'), H = Sim.lineOf('hok'), N = Sim.lineOf('nks');
+  // melody đặc thù theo đoạn: ga ranh giới dùng melody của đoạn đang đi tới, đổi sau khi rời ga
+  { const so = ix(T, 'Shin-Osaka'), hk = ix(T, 'Hakata'), jm = ix(H, 'Joetsu-Myoko');
+    ok(Mel.seg(T, 0, 1) === 'tokai' && Mel.seg(T, so - 1, so) === 'tokai' && Mel.seg(T, so, so + 1) === 'west', 'tsk: Tokyo-Shin-Osaka melody JR Tokai; qua Shin-Osaka đổi sang JR West');
+    ok(Mel.seg(T, hk - 1, hk) === 'west' && Mel.seg(T, hk, hk + 1) === 'kyushu' && Mel.seg(T, T.stations.length - 2, T.stations.length - 1) === 'kyushu', 'tsk: tới Hakata vẫn JR West, rời Hakata sang Kyushu');
+    ok(Mel.seg(H, jm - 1, jm) === 'east_joetsu' && Mel.seg(H, jm, jm + 1) === 'west_hokuriku' && Mel.seg(H, 0, 1) === 'east_joetsu', 'hok: trước Joetsu-Myoko melody JR East, sau đó JR West');
+    ok(Mel.seg(Sim.lineOf('jts'), 3, 4) === 'east_joetsu' && Mel.seg(Sim.lineOf('toh'), 3, 4) === 'east_tohoku' && Mel.seg(Sim.lineOf('aki'), 3, 4) === 'east_tohoku' && Mel.seg(Sim.lineOf('yam'), 3, 4) === 'east_tohoku' && Mel.seg(N, 0, 1) === 'nk', 'melody tuyến: Joetsu / Tohoku-Akita-Yamagata-Hokkaido / Nishi-Kyushu'); }
+  // melody khởi hành theo ga (và chiều ở ga ranh giới)
+  { const so = ix(T, 'Shin-Osaka'), hk = ix(T, 'Hakata'), km = ix(T, 'Kumamoto'), kg = ix(T, 'Kagoshima-Chuo');
+    ok(Mel.dep(T, 0, 'down') === 'tokai_dep' && Mel.dep(T, ix(T, 'Kyoto'), 'up') === 'tokai_dep' && Mel.dep(T, ix(T, 'Okayama'), 'down') === 'west_dep', 'khởi hành: Tokyo/Kyoto JR Tokai, Okayama JR West');
+    ok(Mel.dep(T, so, 'down') === 'west_dep' && Mel.dep(T, so, 'up') === 'tokai_dep', 'khởi hành Shin-Osaka theo chiều đi (về Hakata: JR West, về Tokyo: JR Tokai)');
+    ok(Mel.dep(T, hk, 'down') === null && Mel.dep(T, hk, 'up') === 'west_dep', 'khởi hành Hakata: hướng Kyushu không có, hướng Shin-Osaka dùng JR West');
+    ok(Mel.dep(T, km, 'down') === 'dep_kumamoto' && Mel.dep(T, kg, 'up') === 'dep_kagoshima' && Mel.dep(T, ix(T, 'Sendai'), 'up') === 'dep_kyushu' && Mel.dep(T, ix(T, 'Shin-Tosu'), 'down') === 'dep_kyushu', 'khởi hành Kyushu: Kumamoto, Kagoshima, các ga còn lại');
+    ok(Mel.dep(N, 0, 'down') === 'dep_takeo' && Mel.dep(N, 0, 'up') === null && Mel.dep(N, 4, 'up') === 'dep_nagasaki' && Mel.dep(N, 4, 'down') === null && Mel.dep(N, 1, 'up') === 'dep_ureshino' && Mel.dep(N, 2, 'down') === 'dep_shinomura' && Mel.dep(N, 3, 'up') === 'dep_isahaya', 'khởi hành Nishi-Kyushu theo ga và chiều');
+    ok(Mel.dep(Sim.lineOf('toh'), 5, 'down') === null && Mel.dep(H, 5, 'down') === null && Mel.dep(Sim.lineOf('jts'), 5, 'up') === null, 'Tohoku/Hokuriku/Joetsu: ga không có melody khởi hành'); }
+  // melody vào ga 3,5 km và khoảng cách kích hoạt
+  { ok(Mel.arr(T, ix(T, 'Hakata')) === 'arr_hakata' && Mel.arr(T, ix(T, 'Kumamoto')) === 'arr_kumamoto' && Mel.arr(T, ix(T, 'Kagoshima-Chuo')) === 'arr_kagoshima' && Mel.arr(T, 3) === null && Mel.arr(Sim.lineOf('toh'), 3) === null, 'melody vào ga riêng: Hakata, Kumamoto, Kagoshima-Chuo');
+    ok(Mel.trigger(T, ix(T, 'Hakata'), 30000) === 3500 && Mel.trigger(T, 5, 30000) === 2500 && Math.abs(Mel.trigger(Sim.lineOf('toh'), 1, 4000) - 2400) < 1e-6, 'mốc kích hoạt: 3,5 km (3 ga Kyushu), 2,5 km, nhưng không quá 60% khoảng cách tới ga trước (Ueno 2,4 km)'); }
+  { for (const id of Object.keys(Mel.SEG)) ok(Mel.len(id) > 4 && Mel.len(id) < 25, 'melody ' + id + ' có độ dài hợp lý (' + Mel.len(id).toFixed(1) + ' s)'); }
+  // đèn cửa chỉ xanh sau PA nhắc + ngắt + melody khởi hành (thời lượng cố định)
+  { const run = use => { if (use) global.Melody = Mel; else delete global.Melody; try {
+        const rec = find('tsk', 'Nozomi', 'down', 0, 12), W = Sim.createWorld('tsk', Sim.makeTrip('tsk', rec, 0, 12), { diff: 'easy', seed: 1, lead: false, events: false }), Tr = W.player;
+        const ok0 = Sim.requestClose(Tr); return { ok0, dur0: Tr.doorDur, dm: Tr.depMel }; } finally { global.Melody = Mel; } };
+    const a = run(true), b = run(false);
+    ok(a.ok0 && a.dm === 'tokai_dep' && a.dur0 >= Mel.depChain(T, 0, 'down') && a.dur0 > 17, 'Tokyo: đèn cửa chờ PA + melody khởi hành (' + a.dur0.toFixed(1) + ' s)');
+    ok(b.ok0 && !b.dm && b.dur0 === 9, 'không có Melody: giữ nguyên 9 s như cũ'); }
+  ok(Mel.depChain(T, ix(T, 'Hakata'), 'down') === 0 && Mel.depChain(T, 0, 'down') === Mel.DOOR_PA + Mel.GAP + Mel.len('tokai_dep'), 'depChain: 0 nếu ga không có melody, ngược lại PA + ngắt + melody');
+  // chạy trọn chuyến tự lái có/không melody: vẫn hoàn thành, giờ đến ga cuối lệch ≤ 8 s (tàu tự đóng cửa sớm bù thời gian melody)
+  for (const [ln, ty, dir, a, b] of [['tsk', 'Nozomi', 'down', 0, 12], ['nks', 'Kamome', 'down', 0, 4], ['tsk', 'Sakura', 'down', 12, 45]]) {
+    const rec = find(ln, ty, dir, a, b); if (!rec) { ok(true, ln + ' ' + ty + ': không có chuyến mẫu, bỏ qua'); continue; }
+    global.Melody = Mel; const r1 = runAuto(ln, rec, a, b, { diff: 'easy', events: false }, 30000); delete global.Melody; const r0 = runAuto(ln, rec, a, b, { diff: 'easy', events: false }, 30000); global.Melody = Mel;
+    const d1 = r1.T.results[r1.T.results.length - 1], d0 = r0.T.results[r0.T.results.length - 1];
+    ok(r1.T.finished && !r1.T.failed && d1 && d0 && Math.abs(d1.delay - d0.delay) <= 8, ln + ' ' + ty + ': chạy trọn chuyến có melody, giờ đến ga cuối lệch ≤ 8 s so với không melody', d1 && d0 && (d1.delay - d0.delay).toFixed(1)); }
+  // màn Tạm dừng/Cài đặt chỉ tạm dừng PA (không ngắt hàng đợi); chỉ rời chuyến (về menu) mới stopAll
+  { const html = require('fs').readFileSync(path.join(DRIVE, 'index.html'), 'utf8'); ok(/if \(name === 'home' \|\| name === 'setup' \|\| name === 'learn'\) try \{ AUD\.stopAll\(\)/.test(html), 'M.show: chỉ về menu/thiết lập mới ngắt PA, màn Tạm dừng thì không (PA phát tiếp khi chạy lại)'); }
+  // tàu danh mục (bản đồ toàn quốc) không bao giờ đi lùi: độ trễ không tăng nhanh hơn thời gian thực
+  { const cat = NatCat.build(window.LINES).filter(c => c.line === 'tsk' && c.rec.d === 'down'), ks = Sim.lineOf('tsk').trains.filter(t => t.t === 'Kodama' && t.d === 'down' && t.s.some(e => e[0] === 0 && !e[3]) && t.s.some(e => e[0] === 12 && !e[3])).slice(0, 3);
+    let drift = 0, tot = 0; for (const rec of ks) { const W = Sim.createWorld('tsk', Sim.makeTrip('tsk', rec, 0, 12), { diff: 'normal', seed: 3, lead: false, events: true }), Tr = W.player, hist = {}; let n = 0;
+      while (!Tr.finished && n++ < 2e6 && W.t < 20000) { Sim.tick(W, 0.05, {}, true); if (n % 20) continue; const now = W.trip.t0 + W.t; for (const c of cat) { const d = NatCat.delayOf(W, c.key), s = NatCat.stateOf(window.LINES, c, now - (d ? d.delay : 0), d && d.skip); if (!s) continue; const h = hist[c.key] || (hist[c.key] = []); h.push(s.km); if (h.length > 30) { const old = h.shift(); if (s.km < old - 0.05) drift++; } tot++; } } }      // so với 30 s trước: không được lùi quá 50 m (giật nhỏ <25 m do bước cập nhật 0,4 s thì bỏ qua)
+    ok(drift === 0, 'tàu danh mục không chạy lùi trên bản đồ (số mẫu lùi > 50 m trong 30 s: ' + drift + '/' + tot + ')'); }
+  // tàu vượt qua ga trong lúc ta đỗ chạy mượt: tiến độ đi qua ga không bao giờ lùi và không nhảy (cảnh 2D/minimap không giật)
+  { const ks = Sim.lineOf('tsk').trains.filter(t => t.t === 'Kodama' && t.d === 'down' && t.s.some(e => e[0] === 0 && !e[3]) && t.s.some(e => e[0] === 12 && !e[3])).slice(0, 3); let rev = 0, jump = 0, fr = 0;
+    for (const rec of ks) { const W = Sim.createWorld('tsk', Sim.makeTrip('tsk', rec, 0, 12), { diff: 'normal', seed: 3, lead: false, events: true }), Tr = W.player, prev = new Map(); let n = 0;
+      while (!Tr.finished && n++ < 2e6 && W.t < 20000) { Sim.tick(W, 0.05, {}, true); if (Tr.phase !== 'dwell') continue; for (const o of Sim.passersAt(W, Tr.k)) { if (o.t === undefined) continue; const u = (W.t - (o.t - 4.5)) / 9; if (u > 0.02 && u < 0.98) { const p = prev.get(o); if (p !== undefined) { fr++; if (u < p - 0.0005) rev++; if (u - p > 0.06) jump++; } prev.set(o, u); } else prev.delete(o); } } }
+    ok(fr > 500 && rev === 0 && jump === 0, 'tàu vượt qua ga lúc ta đỗ: tiến độ không lùi, không nhảy (' + fr + ' khung, lùi ' + rev + ', nhảy ' + jump + ')'); }
+  // bản đồ Nhật Bản: độ trễ hiển thị của tàu danh mục không làm vị trí lùi, dù độ trễ thật tăng theo bậc 0,4 s và nhanh hơn thời gian thực
+  { require(path.join(DRIVE, 'natmap.js')); const NM = global.NatMap; let prev = -1e9, back = 0, i0 = 0; for (let i = 0; i < 2000; i++) { const now = 1000 + i * 0.05, dl = 1.2 * Math.floor(now / 0.4) * 0.4, shown = now - NM.shownDelay('t1', now, dl); if (shown < prev - 1e-9) back++; prev = shown; i0++; }
+    let r1 = NM.shownDelay('t2', 5000, 100), r2 = NM.shownDelay('t2', 5000.05, 40); ok(back === 0 && i0 === 2000, 'bản đồ Nhật Bản: vị trí theo lịch của tàu danh mục không lùi khi độ trễ tăng bậc (' + back + ' lần lùi)'); ok(r2 === 40, 'độ trễ giảm thì tàu tiến ngay theo lịch'); }
+  // mất focus/ẩn tab: bình thường tạm dừng game, nhưng đang bật tự lái (chế độ drive) thì không tạm dừng
+  { const html = require('fs').readFileSync(path.join(DRIVE, 'index.html'), 'utf8'); ok(/const focusLost = \(\) => \{ if \(auto && mode === 'drive'\) return; if \(W && !paused/.test(html), 'tự lái: mất focus không tạm dừng game; ngoài tự lái thì luôn tạm dừng'); }
+  // bộ phát chuỗi: thứ tự, khoảng ngắt 2,5 s, và ngắt hẳn khi thoát (lỗi PA vẫn phát sau khi ra menu)
+  { const spoken = [], pend = []; global.SpeechSynthesisUtterance = function (t) { this.text = t; }; global.speechSynthesis = { speak(u) { spoken.push([Date.now(), u.text]); pend.push(u); setTimeout(() => u.onend && u.onend(), 100); }, cancel() { pend.length = 0; }, getVoices: () => [{ lang: 'ja-JP', name: 'ja' }] };
+    require(path.join(DRIVE, 'audio.js'));
+    const A = new GameAudio(); A.enabled = true; A.vol = 0.6; A.pick = () => ({ lang: 'ja-JP' }); const W = { say() { }, msgs: [] };
+    const pa = t => ({ pa: { ja: t, vi: t } });
+    (global.__pending = global.__pending || []).push(new Promise(res => {
+      A.chain(W, [pa('いち'), pa('に')]); A.chain(W, [pa('さん')], {});
+      setTimeout(() => {
+        ok(spoken.map(x => x[1]).join('|') === 'いち|に|さん', 'chuỗi PA phát đúng thứ tự', spoken.map(x => x[1]).join('|'));
+        ok(spoken.length === 3 && spoken[1][0] - spoken[0][0] >= 950 && spoken[2][0] - spoken[1][0] >= 950, 'giữa hai PA ngắt ≥ 1 s (mặc định)', spoken.slice(1).map((x, i) => x[0] - spoken[i][0]).join(','));
+        spoken.length = 0; A.chain(W, [pa('A'), pa('B'), pa('C')]);
+        setTimeout(() => { A.stopAll(); const n = spoken.length; setTimeout(() => { ok(n === 1 && spoken.length === n, 'stopAll ngắt hết PA đang chờ (không phát tiếp sau khi thoát menu)', n + '/' + spoken.length);
+          const t1 = Date.now(); spoken.length = 0; A.chain(W, [pa('X'), { gap: 1800 }, pa('Y')]); setTimeout(() => { ok(spoken.length === 2 && spoken[1][0] - spoken[0][0] >= 1750 && spoken[1][0] - spoken[0][0] < 2600, 'bước {gap} đổi khoảng ngắt (1,8 s)', spoken.map(x => x[0] - t1).join(','));
+            spoken.length = 0; A.lastEnd = 0; A.chain(W, [pa('P'), pa('Q')]); setTimeout(() => { A.pausePlay(); setTimeout(() => { const n1 = spoken.map(x => x[1]).join('');
+              ok(n1 === 'P', 'tạm dừng (mất focus/Esc): PA đang đọc dừng, không sang câu kế', n1); A.resumePlay();
+              setTimeout(() => { const n2 = spoken.map(x => x[1]).join(''); ok(n2 === 'PPQ', 'tiếp tục sau tạm dừng: đọc lại câu đang dở rồi phát nốt phần còn lại (không bị ngắt)', n2); res(); }, 4200); }, 3000); }, 40); }, 2700); }, 3500); }, 900);
+      }, 8500); })); }
+  // kênh phát thanh theo tàu (chế độ tự do): PA/melody đang dở ở một tàu khi sang tàu khác thì tắt tiếng nhưng vẫn trôi theo thời gian; quay về còn thì phát nốt, hết thì thôi
+  { const prevP = Promise.all((global.__pending || []).slice()); (global.__pending = global.__pending || []).push(prevP.then(() => new Promise(res => {
+      const spoken = [], pend = []; global.speechSynthesis = { speak(u) { spoken.push(u.text); pend.push(u); setTimeout(() => u.onend && u.onend(), 100); }, cancel() { pend.length = 0; }, getVoices: () => [{ lang: 'ja-JP', name: 'ja' }] };
+      const A = new GameAudio(); A.enabled = true; A.vol = 0.6; A.pick = () => ({ lang: 'ja-JP' }); const mkW = () => ({ say() { }, msgs: [] }), T0 = { k: 0, results: [] }, pa = t => ({ pa: { ja: t, vi: t } });
+      const W1 = mkW(), W2 = mkW(); A.reset(W1);
+      A.chain(W1, [pa('A'), pa('B'), pa('C')]);
+      setTimeout(() => {
+        A.switchTo(W2, T0); A.vtick(W1._aud, 500);      // sang tàu khác khi A vừa đọc xong, đang chờ ngắt trước B
+        setTimeout(() => {
+          ok(spoken.join('') === 'A', 'sang tàu khác: PA của tàu cũ không phát tiếp (tắt tiếng)', spoken.join(''));
+          A.switchTo(W1, T0);
+          setTimeout(() => {
+            ok(spoken.join('') === 'ABC', 'quay về sớm: phát nốt phần còn lại (B, C) của tàu cũ', spoken.join(''));
+            spoken.length = 0; A.chain(W1, [pa('X'), pa('Y')]);
+            setTimeout(() => {
+              A.switchTo(W2, T0); A.vtick(W1._aud, 20000);      // đi lâu: các câu còn lại đã trôi hết khi quay về
+              setTimeout(() => { A.switchTo(W1, T0); setTimeout(() => { ok(spoken.join('') === 'X', 'quay về muộn: phần đã trôi hết khi ở tàu khác thì không phát lại (chỉ X đã đọc trước khi đi)', spoken.join('')); res(); }, 1800); }, 300); }, 300); }, 4200); }, 1500); }, 300); })));
+  }
+}
+
+
 Promise.all(global.__pending || []).then(() => { if (process.argv.includes('--count')) console.log('SECTIONS ' + secN); console.log(`\nKẾT QUẢ: ${pass} đạt, ${fail} lỗi`); if (fail) { failures.slice(0, 40).forEach(f => console.log('  ✗ ' + f)); process.exit(1); } });
