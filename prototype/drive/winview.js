@@ -61,7 +61,7 @@
       const m = gs === m0.s ? m0 : Object.assign({}, m0, { s: gs }), key = W.lineId + ':' + m.i + ':' + W.dir + (W.termPick && W.termPick[m.i] !== undefined ? ':t' + W.termPick[m.i] : '');
       const st = stCache[key] || (stCache[key] = LAY.station(L.stations[m.i].lay || '2-2-0', W.dir, LAY.pickOf(L.stations[m.i], m.i, W)));
       sts.push({ m, i, gs, st, stopHere: !!(m.stop || T.forced === i || (i === T.k && T.phase !== 'end')) }); });
-    let lane = 0; for (const q of sts) if (q.stopHere && !q.m.mainStop && !(S.fkFollows(W, sCam) && LAY.isFk(q.st.code))) { const o = q.st.ours, w = LAY.laneW(o, sCam, q.gs, W.lineId === 'yam'); if (o.own ? w > 0 : true) lane += LAY.laneOf(o, sCam, q.gs, w, LAY.spread(sCam, q.gs, q.st.code, W.dir), 1300, 720); }
+    let lane = 0; for (const q of sts) if (q.stopHere && !q.m.mainStop && !(S.fkFollows(W, sCam) && LAY.isFk(q.st.code))) { const o = q.st.ours, w = LAY.laneW(o, sCam, q.gs, W.lineId === 'yam'); if (o.chain || (o.own ? w > 0 : true)) lane += LAY.laneOf(o, sCam, q.gs, w, LAY.spread(sCam, q.gs, q.st.code, W.dir), 1300, 720); }
     for (const q of sts) if (q.st.detour && !(q.stopHere && !q.m.mainStop && !q.st.ours.main)) lane += LAY.detourX(q.st, sCam, q.gs);
     lane += S.runLane(W, sCam);      // ngã rẽ Akita chiều lên: tàu mini chạy làn ngược chiều tới ghi chéo 's' của Morioka
     if (xbOn && W.lineId === 'hok' && W.dir === 'up') {
