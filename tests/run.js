@@ -459,7 +459,7 @@ if (section('18. Ga cuối: chọn đường có sân ga của cả hai nhóm, �
 }
 
 if (section('20. Cầu bộ hành trên cao theo cỡ ga')) {
-  const LAY = require(path.join(DRIVE, 'layout.js')), want = { '3-6-0': 3, '5-8-0': 3, '5-8-0s': 3, '3-5-0h': 3, '3-4-0': 3, '2-4-0': 2, '2-4-1': 2, '2-4-1k': 2, '2-4-1f': 2, '2-4-0t': 2, '2-4-0s': 2, '1-1-0': 0, '1-1-0m': 0, '2-2-1s': 1, '2-2-1o': 1, '0-2-1s': 0, '0-2-1n': 0, '1-3-1k': 0, '2-3-1t': 1, '2-3-0n': 1, '2-4-1y': 2, '1-2-1o': 0, '2-2-1y': 1, '3-3-0y': 3, '0-2-0j': 0, '2-2-1n': 1, '2-2-0y': 1, '2-3-0k': 1, '2-3-0m': 1, '2-3-1d': 1, '2-2-1k': 1, '2-3-1m': 1, '1-2-1s': 0, '2-2-1i': 1, '2-2-0a': 1, '2-2-0f': 1, '2-2-0e': 1, '2-3-1h': 1, '3-4-1o': 3, '2-2-0': 1, '2-2-1': 1, '2-3-0': 1, '2-3-1': 1, '2-3-1c': 1, '2-3-0a': 1, '2-3-0b': 1, '2-3-0c': 1, '1-2-0': 0, '1-2-0t': 0, '2-2-0w': 1, '1-2-1': 0, '1-2-1n': 0, '1-2-1w': 0 };
+  const LAY = require(path.join(DRIVE, 'layout.js')), want = { '3-6-0': 3, '5-8-0': 3, '5-8-0s': 3, '3-5-0h': 3, '3-4-0': 3, '2-4-0': 2, '2-4-1': 2, '2-4-1k': 2, '2-4-1f': 2, '2-4-0t': 2, '2-4-0s': 2, '1-1-0': 0, '1-1-0m': 0, '2-2-1s': 1, '2-2-1o': 1, '0-2-1s': 0, '0-2-1n': 0, '1-3-1k': 0, '2-3-1t': 1, '2-3-0n': 1, '2-4-1y': 2, '1-2-1o': 0, '2-2-1y': 1, '3-3-0y': 3, '0-2-0j': 0, '2-2-1n': 1, '2-2-0y': 1, '2-3-0k': 1, '2-3-0m': 1, '2-3-1d': 1, '2-2-1k': 1, '2-3-1m': 1, '1-2-1s': 0, '2-2-1i': 1, '2-2-0a': 1, '2-2-0f': 1, '2-2-0e': 1, '2-3-1h': 1, '3-4-1o': 3, '2-2-0': 1, '2-2-1': 1, '2-3-0': 1, '2-3-1': 1, '2-3-1c': 1, '2-3-1p': 1, '2-3-1q': 1, '2-3-0a': 1, '2-3-0b': 1, '2-3-0c': 1, '1-2-0': 0, '1-2-0t': 0, '2-2-0w': 1, '1-2-1': 0, '1-2-1n': 0, '1-2-1w': 0 };
   for (const [code, n] of Object.entries(want)) ok(LAY.bridgeCountOf(code) === n, `cầu bộ hành ga ${code}: ${n} lối`, LAY.bridgeCountOf(code));
   ok(Object.keys(LAY.TOK).every(c => want[c] !== undefined), 'mọi mã bố trí có quy tắc cầu bộ hành');
   // Akita (22/11/2026): ga cuối đầu cụt 1-2-0t, sân ga 240 m, không chữ X; các mã khác giữ 420 m
@@ -609,6 +609,52 @@ if (section('25g. Ga Shin-Osaka 5-8-0s và Hakata 3-5-0h: đường ga theo cây
   const S2 = Sim.supportPlan; ok(S2([0, -4.3], 8, -12, { kind: 'x', inSt: false }).type === 'cant' && ['gable', 'truss'].includes(S2([0, -9], 8, -17, { kind: 'x', inSt: true }).type), 'giá đỡ hai đường: ngoài ga tay đòn đơn, vùng giãn/co của Shin-Osaka (inSt) dùng giá chữ A hoặc xà dàn');
   ok(/o\.chain \|\| \(o\.own \? w > 0/.test(require('fs').readFileSync(path.join(DRIVE, 'cabview.js'), 'latin1')) && /o\.chain \|\| \(o\.own \? w > 0/.test(require('fs').readFileSync(path.join(DRIVE, 'winview.js'), 'latin1')), 'camera luôn cộng làn của đường ga theo cây (không nhảy về đường chính sau khi nhập đường mẹ)');
   ok(/inWideZone/.test(require('fs').readFileSync(path.join(DRIVE, 'cabview.js'), 'latin1')) && LAY.SUPW.has('5-8-0s'), 'cabview dùng giá lưới ở đoạn hai đường chính giãn/co của Shin-Osaka');
+}
+
+if (section('25h. 17 ga Sanyo (Shin-Kobe … Kokura): mã bố cục và ghi chéo theo sơ đồ 配線略図.net')) {
+  const LAY = require(path.join(DRIVE, 'layout.js')), L = Sim.lineOf('tsk'), by = n => L.stations.find(x => x.en === n);
+  const want = { 'Shin-Kobe': ['2-2-0', '[]'], 'Nishi-Akashi': ['2-2-1', '[["b","r",null,190],["b","s"]]'], 'Himeji': ['2-3-1p', '[["b","r",null,190],["b","s"],["a","r"]]'], 'Aioi': ['2-2-1', '[["a","s"]]'], 'Okayama': ['2-4-0', '[["b","r",null,190],["b","s"],["a","s"],["a","r",null,190]]'], 'Shin-Kurashiki': ['2-2-1', '[["a","s"]]'], 'Fukuyama': ['2-2-1', '[["a","r"],["a","s",null,190]]'], 'Shin-Onomichi': ['2-2-1', '[]'], 'Mihara': ['2-2-1', '[["a","r"]]'], 'Higashi-Hiroshima': ['2-2-1', '[]'], 'Hiroshima': ['2-4-0', '[["b","d",36],["a","s"],["a","r",null,190]]'], 'Shin-Iwakuni': ['2-3-1q', '[["b","r"]]'], 'Tokuyama': ['2-2-1', '[["b","s"]]'], 'Shin-Yamaguchi': ['2-2-1', '[["b","s"],["a","r"]]'], 'Asa': ['2-2-1', '[]'], 'Shin-Shimonoseki': ['2-3-1p', '[["b","s"]]'], 'Kokura': ['2-4-0', '[["a","s"]]'] };
+  for (const [n, [code, xo]] of Object.entries(want)) { const st = by(n); ok(st.lay === code && JSON.stringify(st.xo) === xo, `${n}: mã ${code}, xo ${xo}`, st.lay + ' ' + JSON.stringify(st.xo)); }
+  // hai mã mới (đường rìa rẽ từ đường nhánh): cây ghi, làn camera liên tục, đường rìa chỉ tồn tại giữa chỗ tách và chỗ nhập
+  for (const code of ['2-3-1p', '2-3-1q']) for (const dir of ['down', 'up']) {
+    const st = LAY.station(code, dir, 0, false), tr = st.tracks.filter(t => !t.main);
+    ok(st.tracks.length === 5 && st.plats.length === 2 && tr.length === 3 && tr.every(t => t.in0 !== undefined && t.len > 0 && t.len2 > 0), `${code} ${dir}: 5 đường, 2 sân ga, 3 đường ga đều có ghi`);
+    const byI = new Map(tr.map(t => [t.i, t])); const outer = tr.filter(t => Math.abs(t.x) > 12);
+    ok(outer.length === 1, `${code} ${dir}: đúng một đường rìa cách đường chính hơn 12 m`);
+    for (const o of outer) { const par = tr.find(t => t !== o && Math.abs(t.x - o.plain) < 0.01);
+      ok(!!par && !par.main, `${code} ${dir}: đường rìa rẽ từ đường nhánh (đường mẹ là đường ga, không phải đường chính)`);
+      if (par) ok(-o.in0 >= -par.in0 + par.len - 1 && o.out0 + o.len2 <= par.out0 + 1, `${code} ${dir}: đường rìa tách sau khi đường nhánh đã tách xong và nhập lại trước khi đường nhánh nhập`); }
+  }
+  // làn camera liên tục trên mọi đường dừng của hai mã mới, Yonezawa (2-4-1y) và Tendo (2-3-1d) (kể cả đường rìa rẽ từ đường nhánh): cùng điều kiện cộng làn như cabview/winview
+  for (const code of ['2-3-1p', '2-3-1q', '2-4-1y', '2-3-1d']) for (const dir of ['down', 'up']) { const st = LAY.station(code, dir, 0, false);
+    for (const t of st.stops) { let prev = null, mx = 0; for (let z = -2000; z <= 2000; z += 10) { const w = LAY.laneW(t, z, 0, false), x = (t.chain || (t.own ? w > 0 : true)) ? LAY.laneOf(t, z, 0, w, LAY.spread(z, 0, code, dir), 0, 0) : 0; if (prev !== null) mx = Math.max(mx, Math.abs(x - prev)); prev = x; }
+      ok(mx < 1.1, `${code} ${dir}: làn camera trên đường ${t.i} liên tục (không nhảy về đường chính)`, mx.toFixed(2)); } }
+  ok(LAY.stopCount('2-3-1p', 'down') === 2 && LAY.stopCount('2-3-1p', 'up') === 1 && LAY.stopCount('2-3-1q', 'down') === 1 && LAY.stopCount('2-3-1q', 'up') === 2, 'số đường dừng 2-3-1p (2 xuống, 1 lên) và 2-3-1q (1 xuống, 2 lên)');
+  ok(by('Toyohashi').lay === '2-3-1' && by('Maibara').lay === '2-3-1', 'Toyohashi, Maibara (chưa dựng lại) vẫn dùng 2-3-1');
+}
+
+if (section('25i. Cảnh vật OSM (world.js): nhà dạng cấu trúc-mảng cho kết quả y hệt thuật toán cũ (đối tượng, Array.sort, trường tính sẵn), cả hai chiều')) {
+  const fs = require('fs'); require(path.join(DRIVE, 'world.js')); const WD = window.World, Lm = 1069.1 * 1000;
+  // bản tham chiếu: đúng thuật toán trước khi chuyển sang mảng kiểu
+  const ref = (u8, s0) => { const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength); const nb = dv.getUint32(2, true); let p = 22; const b = [];
+    for (let i = 0; i < nb; i++, p += 10) b.push({ s: dv.getUint16(p, true) / 10, d: dv.getInt16(p + 2, true) / 10, w: dv.getUint8(p + 4) / 2, l: dv.getUint8(p + 5) / 2, a: dv.getUint8(p + 6) / 255 * Math.PI, lev: dv.getUint8(p + 7), t: dv.getUint8(p + 8) });
+    b.sort((u, v) => u.s - v.s);
+    for (const B of b) { const ca = Math.abs(Math.cos(B.a)), sa = Math.abs(Math.sin(B.a)); B.ds = B.w * ca + B.l * sa; B.dd = B.w * sa + B.l * ca; B.tone = Math.abs(Math.sin((s0 + B.s) * 12.9898 + B.d * 78.233) * 43758.5453) % 1; B.lv = B.lev || (B.t === 1 ? 4 : B.t === 2 ? 2 : B.t === 3 ? 1 : B.t === 4 ? 1.5 : 2); }
+    return b; };
+  const refCollect = (b, s0, up, sg0, sg1, eLo, eHi, dO) => { const a = up ? Lm - sg1 : sg0, bb = up ? Lm - sg0 : sg1, out = [];
+    for (const B of b) { const s = s0 + B.s; if (s < a - 40 || s > bb + 40) continue; const e = up ? (dO || 0) - B.d : B.d - (dO || 0); if (e < eLo || e > eHi) continue; const sg = up ? Lm - s : s; if (sg < sg0 || sg > sg1) continue; out.push([sg, e, B.dd, B.ds, B.lv * 3.2 + 1.5, B.t, B.lev, B.tone]); }
+    return out; };      // cả hai chiều duyệt theo s dữ liệu tăng dần (như vòng lặp cũ)
+  let tot = 0, any = false;
+  for (const k of [3, 8, 40, 130]) { const f = path.join(DRIVE, 'world', 'tsk', k + '.js'); if (!fs.existsSync(f)) continue; any = true;
+    const m = fs.readFileSync(f, 'utf8').match(/"([A-Za-z0-9+\/=]{50,})"|'([A-Za-z0-9+\/=]{50,})'/), raw = Buffer.from(m[1] || m[2], 'base64'), u8 = new Uint8Array(raw), s0 = k * 4000;
+    WD._r('tsk', k, m[1] || m[2]); const R = ref(u8, s0), bd = WD.parse(u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength), s0).b;
+    ok(bd.n === R.length && R.every((B, j) => bd.S[j] / 10 === B.s && bd.D[j] / 10 === B.d && bd.W[j] / 2 === B.w && bd.Lg[j] / 2 === B.l && bd.A[j] / 255 * Math.PI === B.a && bd.LEV[j] === B.lev && bd.T[j] === B.t), `đoạn ${k}: ${R.length} nhà, cùng thứ tự và cùng giá trị gốc (sắp ổn định theo s)`);
+    for (const [up, sg0, sg1, dO] of [[false, s0 + 200, s0 + 3800, 0], [true, Lm - (s0 + 3800), Lm - (s0 + 200), -4.3], [false, s0 + 1000, s0 + 1400, -4.3]]) {
+      const got = []; WD.collect('tsk', up ? 'up' : 'down', 1069.1, sg0, sg1, -420, 420, dO, (...r) => got.push(r));
+      const want = refCollect(R, s0, up, sg0, sg1, -420, 420, dO), key = r => JSON.stringify(r), g2 = got.map(key), w2 = want.map(key);
+      ok(g2.length === w2.length && g2.every((v, i) => v === w2[i]), `đoạn ${k} ${up ? 'lên' : 'xuống'} dOurs ${dO}: collect khớp bản tham chiếu (${got.length} nhà)`, got.length + ' / ' + want.length); tot += got.length; }
+  }
+  ok(!any || tot > 1000, 'đã so sánh một lượng nhà đủ lớn', tot);
 }
 
 if (section('26. Tuyến mini: chỉ ga Tokyo chọn đường dừng / qua ghi chữ X, ga cuối nhánh (Akita, Shinjo) thì không')) {
@@ -1316,7 +1362,7 @@ if (section('33f. Ghi chéo giữa hai đường chính (xo): dựng lại từ 
   const LNS = window.LINES, Ly = require(path.join(DRIVE, 'layout.js')), N = LNS.nks.stations;
   const byEn = en => N.find(s => s.en === en);
   ok(JSON.stringify(byEn('Takeo-Onsen').xo) === '[["a","d"]]' && JSON.stringify(byEn('Shin-Omura').xo) === '[["b","s",40]]' && JSON.stringify(byEn('Nagasaki').xo) === '[["b","d"]]' && byEn('Ureshino-Onsen').xo.length === 0 && byEn('Isahaya').xo.length === 0, 'dữ liệu nks: X kép sau Takeo-Onsen, một đường chéo trước Shin-Omura, X kép trước Nagasaki, Ureshino-Onsen và Isahaya không có');
-  ok(Object.keys(LNS).filter(id => id !== 'nks' && id !== 'toh' && id !== 'tsk' && id !== 'hok' && id !== 'jts' && id !== 'yam' && id !== 'aki').every(id => LNS[id].stations.every(s => s.xo === undefined)) && LNS.tsk.stations.filter(s => s.xo !== undefined).length === 13 && LNS.hok.stations.filter(s => s.xo !== undefined).length === 22 && LNS.jts.stations.filter(s => s.xo !== undefined).length === 10, 'các tuyến khác chưa khai báo xo: giữ mặc định cũ (tsk chỉ có 11 ga Kyushu (mục 33h) và Shin-Osaka, Hakata (mục 25g); hok chỉ có Kumagaya, Honjo-Waseda, Takasaki và 18 ga Annaka-Haruna – Tsuruga, mục 33i; jts chỉ có Kumagaya, Honjo-Waseda, Takasaki và 6 ga Jomo-Kogen – Niigata, mục 33j; yam và aki chỉ có các ga chung trục Tohoku, mục 33l)');
+  ok(Object.keys(LNS).filter(id => id !== 'nks' && id !== 'toh' && id !== 'tsk' && id !== 'hok' && id !== 'jts' && id !== 'yam' && id !== 'aki').every(id => LNS[id].stations.every(s => s.xo === undefined)) && LNS.tsk.stations.filter(s => s.xo !== undefined).length === 30 && LNS.hok.stations.filter(s => s.xo !== undefined).length === 22 && LNS.jts.stations.filter(s => s.xo !== undefined).length === 10, 'các tuyến khác chưa khai báo xo: giữ mặc định cũ (tsk chỉ có 11 ga Kyushu (mục 33h), Shin-Osaka, Hakata (mục 25g) và 17 ga Sanyo Shin-Kobe…Kokura (mục 25h); hok chỉ có Kumagaya, Honjo-Waseda, Takasaki và 18 ga Annaka-Haruna – Tsuruga, mục 33i; jts chỉ có Kumagaya, Honjo-Waseda, Takasaki và 6 ga Jomo-Kogen – Niigata, mục 33j; yam và aki chỉ có các ga chung trục Tohoku, mục 33l)');
   ok(LNS.toh.stations.filter(s => s.xo !== undefined).map(s => s.en).join() === 'Omiya,Oyama,Utsunomiya,Nasushiobara,Shin-Shirakawa,Koriyama,Fukushima,Shiroishi-Zao,Sendai,Furukawa,Kurikoma-Kogen,Ichinoseki,Mizusawa-Esashi,Kitakami,Shin-Hanamaki,Morioka,Iwate-Numakunai,Ninohe,Hachinohe,Shichinohe-Towada,Shin-Aomori,Okutsugaru-Imabetsu,Kikonai,Shin-Hakodate-Hokuto', 'toh: Omiya, 19 ga Tohoku (trừ Tokyo, Ueno) và bốn ga Hokkaido có xo; hai ga còn lại giữ mặc định (mục 33l, 33o)');
   { const d = Ly.xovers({}, 'down', false), u = Ly.xovers({}, 'up', false); ok(d.length === 2 && d.every(x => x.kind === 'd') && d.map(x => x.z).sort((a, b) => a - b).join() === '-1300,720' && u.map(x => x.z).sort((a, b) => a - b).join() === '-1300,720', 'mặc định: X kép ở 1300 m trước và 720 m sau vạch, cả hai chiều', [d, u]); }
   { const st = { xo: [['a', 'd']] }, dn = Ly.xovers(st, 'down', false), up = Ly.xovers(st, 'up', false), rr = Ly.xovers(st, 'down', true);
@@ -1408,7 +1454,7 @@ if (section('33h. Kyushu Shinkansen dựng lại từ sơ đồ: ghi chéo từn
   const Ly = require(path.join(DRIVE, 'layout.js')), L = window.LINES.tsk, byEn = en => L.stations.find(x => x.en === en), ix = en => L.stations.findIndex(x => x.en === en), xo = en => JSON.stringify(byEn(en).xo);
   ok(xo('Shin-Tosu') === '[["b","d"],["a","d"]]' && xo('Kurume') === '[]' && xo('Chikugo-Funagoya') === '[["b","s"],["a","r"]]' && xo('Shin-Omuta') === '[]' && xo('Shin-Tamana') === '[]' && xo('Kumamoto') === '[["b","d"],["a","d"]]'
     && xo('Shin-Yatsushiro') === '[["b","r",160]]' && xo('Shin-Minamata') === '[["b","r"],["a","s"]]' && xo('Izumi') === '[]' && xo('Sendai') === '[["a","r",80]]' && xo('Kagoshima-Chuo') === '[["b","d"]]', 'dữ liệu xo Kyushu theo sơ đồ (Kurume, Shin-Omuta, Shin-Tamana, Izumi không có ghi chéo)');
-  ok(L.stations.slice(0, ix('Hakata') + 1).every(x => x.xo === undefined || x.en === 'Shin-Osaka' || x.en === 'Hakata') && JSON.stringify(L.stations[ix('Shin-Osaka')].xo) === '[]' && JSON.stringify(L.stations[ix('Hakata')].xo) === '[]', 'các ga Tokaido-Sanyo chưa khai báo xo (mặc định cũ), trừ Shin-Osaka và Hakata (xo rỗng: ghi chéo là links, mục 25g)');
+  ok(L.stations.slice(0, ix('Shin-Osaka')).every(x => x.xo === undefined) && JSON.stringify(L.stations[ix('Shin-Osaka')].xo) === '[]' && JSON.stringify(L.stations[ix('Hakata')].xo) === '[]' && L.stations.slice(ix('Shin-Kobe'), ix('Kokura') + 1).every(x => x.xo !== undefined), 'các ga Tokaido (trước Shin-Osaka) chưa khai báo xo (mặc định cũ); Shin-Osaka và Hakata xo rỗng (mục 25g); 17 ga Sanyo Shin-Kobe…Kokura đã khai báo xo theo sơ đồ (mục 25h)');
   ok(byEn('Chikugo-Funagoya').lay === '2-3-0c' && byEn('Chikugo-Funagoya').loop === 0 && ['Kurume', 'Shin-Omuta', 'Shin-Tamana', 'Shin-Yatsushiro', 'Izumi', 'Sendai'].every(e => byEn(e).lay === '2-2-0') && byEn('Shin-Minamata').lay === '2-3-0' && ['Shin-Tosu', 'Kumamoto', 'Kagoshima-Chuo'].every(e => byEn(e).lay === '2-4-0'), 'mã bố trí Kyushu: chỉ Chikugo-Funagoya đổi sang 2-3-0c, các ga còn lại giữ mã cũ');
   { const sm = (c, d) => { const st = Ly.station(c, d, 0); return Ly.tokens(c, d) + '|' + st.tracks.length + '|' + st.plats.length + '|' + st.stops.length + '|' + (Ly.diverts(c, d, 0) ? 'rẽ' : 'thẳng'); };
     ok(sm('2-3-0c', 'down') === 'dPduP|3|2|2|rẽ' && sm('2-3-0c', 'up') === 'PduPu|3|2|1|thẳng' && Ly.tokens('2-3-0c', 'up') === Ly.tokens('2-3-0', 'down') && Ly.tokens('2-3-0c', 'down') === Ly.tokens('2-3-0', 'up'), '2-3-0c là ảnh gương của 2-3-0: chiều xuống giống 2-3-0 chiều lên và ngược lại', [sm('2-3-0c', 'down'), sm('2-3-0c', 'up')]); }
@@ -1416,7 +1462,7 @@ if (section('33h. Kyushu Shinkansen dựng lại từ sơ đồ: ghi chéo từn
     ok(zs('Shin-Tosu', 'down') === 'd-1300,d720' && zs('Kurume', 'down') === '' && zs('Kurume', 'up') === '' && zs('Chikugo-Funagoya', 'down') === 's-1300,r720' && zs('Chikugo-Funagoya', 'up') === 's720,r-1300' && zs('Shin-Yatsushiro', 'down') === 'r-730' && zs('Shin-Yatsushiro', 'up') === 'r180'
       && zs('Shin-Minamata', 'down') === 'r-1300,s720' && zs('Shin-Minamata', 'up') === 'r720,s-1300' && zs('Sendai', 'down') === 'r100' && zs('Sendai', 'up') === 'r-650' && zs('Kagoshima-Chuo', 'down') === 'd-1300' && zs('Kagoshima-Chuo', 'up') === 'd720', 'vị trí và loại ghi chéo Kyushu theo hai chiều: ga có đường tránh giữ ghi chéo ở vị trí cũ của chữ X (1300 m trước / 720 m sau, ngoài chỗ đường tránh rẽ ra), ga hai đường dùng khoảng cách sát sân ga'); }
   // thứ tự theo sơ đồ: ở ga có đường tránh, ghi chéo nằm NGOÀI chỗ đường tránh rẽ ra (trước ga) và nhập lại (sau ga)
-  for (const [ln, LL] of [['tsk', L], ['toh', window.LINES.toh]]) for (const x of LL.stations) { if (!x.xo || !x.xo.length) continue; const st = Ly.station(x.lay, 'down', 0), loops = st.tracks.filter(t => t.in0 !== undefined); if (!loops.length) continue;
+  for (const [ln, LL] of [['tsk', L], ['toh', window.LINES.toh]]) for (const x of LL.stations) { if (!x.xo || !x.xo.length || x.en === 'Hiroshima') continue;      // Hiroshima (2-4-0): theo sơ đồ sanyo/010_05 chữ X nằm GIỮA chỗ đường ngoài rẽ ra và đầu sân ga (cách 36 m), nên không thuộc quy tắc này const st = Ly.station(x.lay, 'down', 0), loops = st.tracks.filter(t => t.in0 !== undefined); if (!loops.length) continue;
     for (const d of ['down', 'up']) { const sd = Ly.station(x.lay, d, 0), lp = sd.tracks.filter(t => t.in0 !== undefined && t.in0 < 1e4 && t.out0 < 1e4), xv = Ly.xovers(x, d, false), inMax = Math.max(...lp.map(t => t.in0)), outMax = Math.max(...lp.map(t => t.out0 + t.len));
       ok(xv.every(v => v.z < 0 ? -v.z - 150 >= inMax - 1 : v.z >= outMax - 1), ln + ' ' + x.en + ' ' + d + ': ghi chéo nằm ngoài chỗ đường tránh rẽ ra / nhập lại (đúng thứ tự sơ đồ)', [xv.map(v => v.z), inMax, outMax]); } }
   // vẽ cabview (camera trước/sau): bật/tắt xovers
