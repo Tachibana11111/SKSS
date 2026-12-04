@@ -634,7 +634,8 @@ if (section('25h. 17 ga Sanyo (Shin-Kobe … Kokura): mã bố cục và ghi ch�
 }
 
 if (section('25i. Cảnh vật OSM (world.js): nhà dạng cấu trúc-mảng cho kết quả y hệt thuật toán cũ (đối tượng, Array.sort, trường tính sẵn), cả hai chiều')) {
-  const fs = require('fs'); require(path.join(DRIVE, 'world.js')); const WD = window.World, Lm = 1069.1 * 1000;
+  // bản World riêng cho mục này: nạp đoạn thật vào bộ nhớ đệm sẽ làm các mục sau (vẽ buồng lái không có DOM) thấy cảnh vật và gọi document.createElement
+  const fs = require('fs'), wPath = require.resolve(path.join(DRIVE, 'world.js')), prevWorld = window.World; delete require.cache[wPath]; require(wPath); const WD = window.World, Lm = 1069.1 * 1000;
   // bản tham chiếu: đúng thuật toán trước khi chuyển sang mảng kiểu
   const ref = (u8, s0) => { const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength); const nb = dv.getUint32(2, true); let p = 22; const b = [];
     for (let i = 0; i < nb; i++, p += 10) b.push({ s: dv.getUint16(p, true) / 10, d: dv.getInt16(p + 2, true) / 10, w: dv.getUint8(p + 4) / 2, l: dv.getUint8(p + 5) / 2, a: dv.getUint8(p + 6) / 255 * Math.PI, lev: dv.getUint8(p + 7), t: dv.getUint8(p + 8) });
@@ -655,6 +656,7 @@ if (section('25i. Cảnh vật OSM (world.js): nhà dạng cấu trúc-mảng ch
       ok(g2.length === w2.length && g2.every((v, i) => v === w2[i]), `đoạn ${k} ${up ? 'lên' : 'xuống'} dOurs ${dO}: collect khớp bản tham chiếu (${got.length} nhà)`, got.length + ' / ' + want.length); tot += got.length; }
   }
   ok(!any || tot > 1000, 'đã so sánh một lượng nhà đủ lớn', tot);
+  if (prevWorld) window.World = prevWorld; else delete window.World; delete require.cache[wPath];
 }
 
 if (section('26. Tuyến mini: chỉ ga Tokyo chọn đường dừng / qua ghi chữ X, ga cuối nhánh (Akita, Shinjo) thì không')) {
