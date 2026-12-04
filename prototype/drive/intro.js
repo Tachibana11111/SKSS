@@ -61,7 +61,7 @@
 
   // ---------- CSS ----------
   const CSS = `
-  #intro{position:fixed;inset:0;z-index:90;touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #intro{position:fixed;inset:0;z-index:90;touch-action:none;cursor:var(--c-arrow),auto;-webkit-tap-highlight-color:transparent}      /* con trỏ tàu của cursors.js ngay từ đầu intro (trước là bàn tay mặc định) */
   #intro .ibg{position:absolute;inset:0;background:#05080c}
   #intro canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   body.introOn #m-home .logo b{visibility:hidden}
