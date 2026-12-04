@@ -90,7 +90,7 @@
   function draw(ctx, x, y, w, h, W, T, o) {
     if (!ST && !build()) { ctx.fillStyle = '#0b0f14'; ctx.fillRect(x, y, w, h); return; }
     const r = V.rect = [x, y, w, h], dk = !V.light, txt0 = o.txt, btn0 = o.button, mini = !!o.mini, U = mini ? 1 : 1.35;      // U: hệ số phóng chữ và phần tử (bản đồ lớn dễ đọc hơn; ô nhỏ giữ nguyên)
-    const txt = U === 1 ? txt0 : (t, tx, ty, col, f, al) => txt0(t, tx, ty, col, f ? f.replace(/(\d+)px/, (m, n) => Math.round(n * U) + 'px') : f, al), btn = (bx0, by0, bw0, bh0, lab, fn, on, col, fs, icon) => btn0(bx0, by0, Math.round(bw0 * U), Math.round(bh0 * U), lab, fn, on, col, Math.round((fs || 12) * U), icon);
+    const txt = U === 1 ? txt0 : (t, tx, ty, col, f, al) => txt0(t, tx, ty, col, f ? f.replace(/(\d+)px/, (m, n) => Math.round(n * U) + 'px') : f, al), btn = (bx0, by0, bw0, bh0, lab, fn, on, col, fs, icon) => btn0(bx0, by0, Math.round(bw0 * U), Math.round(bh0 * U), lab, fn, on, col, Math.round((fs || 12) * U), icon, true);
     NC().step(W); const H = W.haz || { cells: [], quakes: [] }, wt = W.t, kmPx = V.s / 111;
     if (!V.fit) { V.fit = true; V.s = h / 15.5; V.cx = 137.6; V.cy = 38.0; }
     ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();

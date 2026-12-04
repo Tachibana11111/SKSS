@@ -25,7 +25,7 @@
   aside input[type=checkbox]{width:auto}
   aside input[type=range]{padding:0;border:0}
   aside .btns{display:flex;gap:4px} aside .btns button{flex:1;padding:4px 0}
-  aside button:hover{background:#2c4059;cursor:pointer}
+  aside button:hover{background:#2c4059;cursor:var(--c-pointer),pointer}
   aside .go{background:#2a6fd6;border-color:#4aa3ff;font-weight:600}
   aside .tab.on{background:#2a6fd6;border-color:#4aa3ff}
   aside .tabs{display:flex;gap:4px} aside .tabs .tab{flex:1;padding:4px 2px;font-size:12px}
@@ -51,7 +51,7 @@
   #menu .wm{max-width:900px;margin:0 auto}
   #menu .hd{display:flex;align-items:center;gap:14px;margin-bottom:18px}
   #menu .hd h2{margin:0;font-size:21px}
-  #menu button{background:#223042;color:var(--fg);border:1px solid #33475e;border-radius:8px;padding:0 16px;height:40px;font:inherit;cursor:pointer}
+  #menu button{background:#223042;color:var(--fg);border:1px solid #33475e;border-radius:8px;padding:0 16px;height:40px;font:inherit;cursor:var(--c-pointer),pointer}
   #menu button:hover{background:#2c4059}
   #menu button.go{background:#2a6fd6;border-color:#4aa3ff;font-weight:600}
   #menu button.go:hover{background:#3a7fe6}
@@ -99,6 +99,7 @@
   #menu #m-setup label.w2,#menu #m-setup #vehBox,#menu #m-setup #legBox,#menu #m-setup label.inl{grid-column:1 / -1}
   #menu #m-setup label.inl{flex-direction:row;align-items:center;gap:10px;font-size:13px;color:var(--fg)} #menu #m-setup label.w2 .btns{display:flex;gap:6px}
   #menu #m-setup .grp{margin:0 0 4px}
+  @media (min-width:761px){#menu #m-setup #mSetB{padding-top:19px}}      /* cột phải bắt đầu bằng công tắc (không có dòng nhãn nhỏ phía trên) nên đẩy xuống để hàng Độ khó|Thời tiết thẳng hàng với hàng Từ|Đến bên trái */
   #menu #mTrainPrev{position:relative;height:134px;margin:6px 0 56px;overflow:hidden;pointer-events:none}
   #menu #mTrainPrev img{position:absolute;bottom:4px;max-width:none;display:none}
   #menu #mTrainPrev.hr{-webkit-mask-image:linear-gradient(to left,#000 70%,transparent);mask-image:linear-gradient(to left,#000 70%,transparent)} #menu #mTrainPrev.hl{-webkit-mask-image:linear-gradient(to right,#000 70%,transparent);mask-image:linear-gradient(to right,#000 70%,transparent)}
@@ -141,16 +142,16 @@
   #menu .kl>div{display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid #243447}
   #menu .kl .kc{display:flex;gap:4px;flex:none;min-width:92px} #menu .kl span:last-child{color:#c8d4e2}
   #menu .lk{background:none;border:0;color:var(--mut);text-decoration:underline;height:auto;padding:0;font-size:12px}
-  #menu .lk:hover{background:none;color:var(--fg)}
+  #menu .lk:hover{background:none;color:var(--fg)} #menu .lk + .lk{margin-left:20px}
   #menu .cred h2{margin:0 0 6px;font-size:21px} #menu .cred p{line-height:1.6} #menu .cred .dim{color:var(--mut)}
   #menu .cred table{width:100%;border-collapse:collapse;font-size:13px;border:1px solid #33475e} #menu .cred td{padding:7px 10px;border-bottom:1px solid #2a3b4f} #menu .cred td+td{text-align:right;color:var(--mut)}
   #picker{position:fixed;z-index:58;background:#18212c;border:1px solid #33475e;border-radius:8px;display:flex;flex-direction:column;box-shadow:0 8px 28px rgba(0,0,0,.55)}
   #picker input{margin:6px;background:#223042;color:var(--fg);border:1px solid #33475e;border-radius:6px;padding:5px 8px;font:inherit}
   #picker .list{overflow:auto;padding:0 4px 6px}
-  #picker .it{padding:4px 10px;border-radius:5px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #picker .it{padding:4px 10px;border-radius:5px;cursor:var(--c-pointer),pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #picker .it:hover,#picker .it.hl{background:#2c4059}
   #picker .it.cur{color:#4aa3ff;font-weight:600}
-  #picker .it.dis{color:#566a80;cursor:not-allowed}
+  #picker .it.dis{color:#566a80;cursor:var(--c-no),not-allowed}
   #picker .none{padding:8px 12px;color:var(--mut)}
   label{color:var(--mut)}
   #wrap{margin:0 auto;padding:0;position:relative;min-width:0;width:100%}
@@ -171,7 +172,7 @@
   #modal .pbar{position:sticky;top:-18px;z-index:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:-18px -18px 10px;padding:14px 18px;background:rgba(10,14,20,.97);border-bottom:1px solid #243447}
   #modal .pbar h2{margin:0;font-size:20px}
   #modal .pbtn{display:flex;gap:8px;flex-wrap:wrap}
-  #modal .pbtn button{height:36px;padding:0 14px;border-radius:8px;border:1px solid #33475e;background:#223042;color:var(--fg);font:inherit;font-size:13px;cursor:pointer}
+  #modal .pbtn button{height:36px;padding:0 14px;border-radius:8px;border:1px solid #33475e;background:#223042;color:var(--fg);font:inherit;font-size:13px;cursor:var(--c-pointer),pointer}
   #modal .pbtn button:hover{background:#2c4059}
   #modal .pbtn button.go{background:#2a6fd6;border-color:#4aa3ff;font-weight:600}
   #modal .pbtn button.dn{color:#ff9a9a;border-color:#6b3a3a;background:transparent}
@@ -226,7 +227,7 @@
   <div id="modal"></div>
 <div id="rot"><div><span data-ic="phone" data-size="22"></span> Xoay ngang màn hình để chơi.<br><span style="color:#8aa0b5;font-size:14px">Cần chạm: cần kéo/phanh ở bảng bên dưới, nút Còi/Cửa/Tạm dừng ở bảng nút điều khiển. Nên bật toàn màn hình.</span></div></div>
 <button id="fsBtn" title="Toàn màn hình"><span data-ic="full" data-size="16"></span> Toàn màn hình</button>
-<div id="ck" style="display:none;position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.82);align-items:center;justify-content:center;flex-direction:column;gap:10px;padding:12px"><div style="color:#e8eef5;font:600 15px system-ui" id="ckTitle"></div><canvas id="ckCv" width="1920" height="618" style="width:min(96vw,1400px);height:auto;border-radius:8px;background:#0b0f14"></canvas><div style="color:#9fb4c9;font:13px system-ui;text-align:center" id="ckCap"></div><div style="display:flex;gap:8px"><button id="ckClose" style="background:#243447;color:#e8eef5;border:1px solid #33475e;border-radius:6px;padding:7px 18px;font:inherit;cursor:pointer">Đóng (Esc)</button></div><div style="color:#6b7f95;font:11px system-ui">Ảnh chỉ xem tạm, không được lưu; đóng cửa sổ là xoá.</div></div>
+<div id="ck" style="display:none;position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.82);align-items:center;justify-content:center;flex-direction:column;gap:10px;padding:12px"><div style="color:#e8eef5;font:600 15px system-ui" id="ckTitle"></div><canvas id="ckCv" width="1920" height="618" style="width:min(96vw,1400px);height:auto;border-radius:8px;background:#0b0f14"></canvas><div style="color:#9fb4c9;font:13px system-ui;text-align:center" id="ckCap"></div><div style="display:flex;gap:8px"><button id="ckClose" style="background:#243447;color:#e8eef5;border:1px solid #33475e;border-radius:6px;padding:7px 18px;font:inherit;cursor:var(--c-pointer),pointer">Đóng (Esc)</button></div><div style="color:#6b7f95;font:11px system-ui">Ảnh chỉ xem tạm, không được lưu; đóng cửa sổ là xoá.</div></div>
 </div>
 <aside id="sideR">
   <div class="row" id="rowDrive2">
@@ -248,7 +249,7 @@
       <button data-m="profile">Hồ sơ</button>
       <button data-m="settings">Cài đặt</button>
     </div>
-    <p style="text-align:center;margin-top:26px"><button class="lk" data-m="credits">Ghi công tài nguyên</button></p>
+    <p style="text-align:center;margin-top:26px"><button class="lk" data-m="credits">Ghi công tài nguyên</button><button class="lk" id="mIntro">Xem lại intro</button></p>
   </div></div>
   <div class="scr" id="m-setup"><div class="wm">
     <div class="hd"><button data-m="home">‹ Quay lại</button><h2>Thiết lập chuyến đi</h2></div>
@@ -318,6 +319,7 @@
 <script src="realmode.js"></script>
 <script src="natmap.js"></script>
 <script src="icons.js"></script>
+<script src="uiskin.js"></script>
 <script src="fullui.js"></script>
 <script src="audio.js"></script>
 <script src="tutorial.js"></script>
@@ -325,6 +327,8 @@
 <script src="world.js"></script>
 <script src="strips.js"></script>
 <script src="music.js"></script>
+<script src="cursors.js"></script>
+<script src="intro.js"></script>
 <script>
 I18N.applyDom(document.body); Icons.hydrate(document); document.title = _t('Lái Shinkansen - bản thử 0.4'); document.documentElement.lang = I18N.lang;      // dịch văn bản tĩnh trong HTML theo ngôn ngữ đã chọn
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
@@ -614,23 +618,23 @@ function mapPick(kind, r) {
 }
 function closePicker() { if (picker) { picker.el.remove(); document.removeEventListener('mousedown', picker.out, true); picker = null; } }
 function openPicker(sel, po) {      // po: { rect, width } khi mở từ ô vẽ trên canvas (bản đồ toàn quốc)
-  closePicker(); const r = po && po.rect || sel.getBoundingClientRect(), vw = innerWidth, vh = innerHeight, w = Math.min(po && po.width || 460, vw - 16), maxH = Math.floor(vh * 0.82);
+  closePicker(); const r = po && po.rect || sel.getBoundingClientRect(), vw = innerWidth, vh = innerHeight, w = Math.min(po && po.width || Math.round(r.width), vw - 16), maxH = Math.floor(vh * 0.82);
   const el = document.createElement('div'); el.id = 'picker'; el.style.width = w + 'px'; el.style.maxHeight = maxH + 'px';
-  const left = r.left < vw / 2 ? Math.min(r.right + 8, vw - w - 8) : Math.max(8, r.left - w - 8); el.style.left = left + 'px';
+  const below = !po, left = below ? Math.max(8, Math.min(r.left, vw - w - 8)) : r.left < vw / 2 ? Math.min(r.right + 8, vw - w - 8) : Math.max(8, r.left - w - 8); el.style.left = left + 'px';      // ô chọn trong menu: danh sách thả ngay dưới ô (hết chỗ thì lật lên trên); ô tìm trên bản đồ: bên cạnh
   const inp = document.createElement('input'); inp.placeholder = _t('Gõ để tìm…'); const list = document.createElement('div'); list.className = 'list'; el.append(inp, list); document.body.appendChild(el);
-  const opts = [...sel.options]; let shown = [], hl = 0;
+  const opts = [...sel.options]; let shown = [], hl = 0; if (opts.length <= 8) inp.style.cssText = 'position:absolute;opacity:0;width:1px;height:1px;margin:0;padding:0;border:0;pointer-events:none';      // ít mục: bỏ ô tìm kiếm (vẫn nhận phím mũi tên / Enter)
   const render = () => { const q = norm(inp.value.trim()); const qs = squash(q); shown = opts.filter(o => { if (!q) return true; return [o.text].concat((o.dataset.rom || '').split('|')).some(fv => { const h = norm(fv); return h.includes(q) || squash(h).includes(qs); }); }); list.innerHTML = '';
     if (!shown.length) { const n = document.createElement('div'); n.className = 'none'; n.textContent = _t('Không có mục nào khớp.'); list.appendChild(n); }
     shown.forEach((o, k) => { const d = document.createElement('div'); d.className = 'it' + (o.value === sel.value ? ' cur' : '') + (o.disabled ? ' dis' : '') + (k === hl ? ' hl' : ''); d.textContent = o.text; d.title = o.text;
       d.onmousedown = e => { e.preventDefault(); e.stopPropagation(); }; d.onclick = () => choose(o); list.appendChild(d); });
-    const cur = list.querySelector('.hl'); if (cur) cur.scrollIntoView({ block: 'nearest' }); el.style.top = Math.max(8, Math.min(r.top - 8, vh - el.offsetHeight - 8)) + 'px'; };
+    const cur = list.querySelector('.hl'); if (cur) cur.scrollIntoView({ block: 'nearest' }); if (below) { const sb = vh - r.bottom - 12, sa = r.top - 12, up = el.scrollHeight > sb && sa > sb; el.style.maxHeight = Math.max(120, Math.min(maxH, up ? sa : sb)) + 'px'; el.style.top = (up ? Math.max(8, r.top - 4 - el.offsetHeight) : r.bottom + 4) + 'px'; } else el.style.top = Math.max(8, Math.min(r.top - 8, vh - el.offsetHeight - 8)) + 'px'; };
   const choose = o => { if (!o || o.disabled) return; sel.value = o.value; closePicker(); sel.dispatchEvent(new Event('change')); sel.focus(); };
   inp.oninput = () => { hl = 0; render(); };
   inp.onkeydown = e => { if (e.key === 'Escape') { closePicker(); sel.focus(); e.preventDefault(); } else if (e.key === 'ArrowDown') { hl = Math.min(shown.length - 1, hl + 1); render(); e.preventDefault(); } else if (e.key === 'ArrowUp') { hl = Math.max(0, hl - 1); render(); e.preventDefault(); } else if (e.key === 'Enter') { choose(shown[hl]); e.preventDefault(); } e.stopPropagation(); };
-  const out = e => { if (!el.contains(e.target)) closePicker(); }; document.addEventListener('mousedown', out, true); picker = { el, out };
+  const out = e => { if (!el.contains(e.target) && e.target !== sel) closePicker(); }; document.addEventListener('mousedown', out, true); picker = { el, out, sel };
   const ci = opts.findIndex(o => o.value === sel.value); hl = Math.max(0, ci); render(); inp.focus();
 }
-for (const id of ['train', 'from', 'to', 'via']) { const sel = $(id); sel.addEventListener('mousedown', e => { e.preventDefault(); openPicker(sel); }); sel.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); openPicker(sel); } }); }
+for (const id of ['line', 'dir', 'vehSel', 'train', 'from', 'to', 'via', 'diff', 'weather', 'scenery']) { const sel = $(id); sel.addEventListener('mousedown', e => { e.preventDefault(); sel._md = performance.now(); if (picker && picker.sel === sel) closePicker(); else openPicker(sel); }); sel.addEventListener('click', e => { e.preventDefault(); if (!sel._md || performance.now() - sel._md > 800) { if (!(picker && picker.sel === sel)) openPicker(sel); } }); sel.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); openPicker(sel); } }); }
 // ---- chế độ
 function setMode(m) {
   mode = m; closeModal();
@@ -820,8 +824,9 @@ function advise(sc) {
 
 // ---- vẽ
 function txt(s, x, y, c, f, al) { ctx.fillStyle = c || '#e8eef5'; ctx.font = f || '14px system-ui'; ctx.textAlign = al || 'left'; ctx.fillText(s, x, y); }
-function panel(x, y, w, h, c) { ctx.fillStyle = c || '#18212c'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 8); ctx.fill(); }
-function button(x, y, w, h, label, fn, on, color, fs, icon) { ctx.fillStyle = on ? (color || '#2a6fd6') : '#243447'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 6); ctx.fill(); const col = on ? '#fff' : '#c8d4e2', f = (fs || 12) + 'px system-ui';
+function panel(x, y, w, h, c) { if (!c) { UISkin.panel(ctx, x, y, w, h, 8); return; } ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect(x, y, w, h, 8); ctx.fill(); }
+function button(x, y, w, h, label, fn, on, color, fs, icon, nolamp) { const bc = on ? (color || '#2a6fd6') : null, col = on ? '#fff' : '#d7e0ea', f = (fs || 12) + 'px system-ui'; ctx.font = f; const tw0 = ctx.measureText(label).width + (icon ? Math.round(h * 0.58) + Math.round(h * 0.25) : 0);
+  UISkin.btn(ctx, x, y, w, h, 7, on, bc); if (!nolamp && w >= tw0 + 36) UISkin.lamp(ctx, x + 11, y + h / 2, 3.5, on, bc);      // giao diện theme C: nút nổi, đèn báo nhỏ bên trái khi đủ chỗ (không đổi bố cục nhãn)
   if (icon) { ctx.font = f; const ic = Math.round(h * 0.58), gap = Math.round(h * 0.25), tw = ctx.measureText(label).width, x0 = x + (w - (ic + gap + tw)) / 2; Icons.draw(ctx, icon, x0 + ic / 2, y + h / 2, ic, col, 2); txt(label, x0 + ic + gap, y + h / 2 + (fs ? 5 : 4), col, f, 'left'); }      // biểu tượng tự vẽ bên trái chữ
   else txt(label, x + w / 2, y + h / 2 + (fs ? 5 : 4), col, f, 'center'); btns.push({ x: x + curOX, y: y + curOY, w, h, fn }); }
 function lamp(x, y, label, on, color) { ctx.fillStyle = on ? color : '#243447'; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill(); if (on) { ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2; ctx.stroke(); } txt(label, x + 12, y + 4, on ? '#fff' : '#7a8ea5', '12px system-ui'); }
@@ -1098,7 +1103,7 @@ const M = (function () {
   ['show', 'hide', 'openProfile', 'closeProfile'].forEach(k => { const f = m[k]; m[k] = function () { const r = f.apply(this, arguments); musicVis(); return r; }; });      // cập nhật ngay khi đổi màn hình (không đợi khung vẽ)
   return m;
 })();
-trainList(); vehUpd(); $('from').onchange(); setMode('drive'); startDrive(); paused = true; M.show('home'); try { if (sessionStorage.getItem('mScr') === 'settings') { sessionStorage.removeItem('mScr'); M.show('settings', 'home'); } } catch (e) { } requestAnimationFrame(frame);
+trainList(); vehUpd(); $('from').onchange(); setMode('drive'); startDrive(); paused = true; M.show('home'); try { if (sessionStorage.getItem('mScr') === 'settings') { sessionStorage.removeItem('mScr'); M.show('settings', 'home'); } } catch (e) { } try { Intro.go(); } catch (e) { try { Intro.abort(); } catch (e2) { } } requestAnimationFrame(frame);
 </script>
 </body>
 </html>

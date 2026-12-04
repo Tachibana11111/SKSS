@@ -90,7 +90,7 @@ function lever(x, y, w, h, kind) {
   const cutNow = kind === 'pw' && T.pwCut && T.pw > 0; ctx.font = '11px system-ui'; const hl = wrapText(kind === 'pw' ? _t('phím ↑ / ↓') : _t('phím W / S'), w - 12); if (cutNow) hl.push(...wrapText(_t('ga bị ngắt: về N'), w - 12)); const ebNow = kind !== 'pw' && !!T.ebLatch && T.v > 0.05; if (ebNow) hl.push(...wrapText(_t('EB khoá tới khi dừng hẳn'), w - 12));      // gợi ý tự xuống dòng để cần hẹp vẫn vừa chữ cả ba ngôn ngữ
   const items = kind === 'pw' ? Array.from({ length: 14 }, (_, i) => i) : [8, 7, 6, 5, 4, 3, 2, 1, 0], top = y + 36, bot = y + h - 12 - hl.length * 14 - 8, ch = (bot - top) / items.length;
   items.forEach((n, i) => { const yy = top + i * ch, on = kind === 'pw' ? n === T.pw : n === T.bk, cutHere = cutNow && n === T.pw;
-    ctx.fillStyle = cutHere ? '#3a3320' : on ? (kind === 'pw' ? (n > 0 ? '#4aa3ff' : '#4cd68a') : (n === 8 ? '#ff5a5a' : n > 0 ? '#ff8a4a' : '#4cd68a')) : '#243447'; ctx.fillRect(x + 8, yy + 1, w - 16, ch - 2);
+    const nf = cutHere ? '#3a3320' : on ? (kind === 'pw' ? (n > 0 ? '#4aa3ff' : '#4cd68a') : (n === 8 ? '#ff5a5a' : n > 0 ? '#ff8a4a' : '#4cd68a')) : '#243447'; UISkin.notch(ctx, x + 8, yy + 1, w - 16, ch - 2, nf, nf === '#243447');
     if (cutHere) { ctx.save(); ctx.beginPath(); ctx.rect(x + 8, yy + 1, w - 16, ch - 2); ctx.clip(); ctx.strokeStyle = '#ffc247'; ctx.lineWidth = 2; for (let k = -20; k < w; k += 9) { ctx.beginPath(); ctx.moveTo(x + 8 + k, yy + ch); ctx.lineTo(x + 8 + k + ch, yy); ctx.stroke(); } ctx.restore(); }
     const lab = kind === 'pw' ? (n === 0 ? 'N' : 'P' + n) : (n === 8 ? 'EB' : n === 0 ? 'N' : 'B' + n);
     txt(lab + (cutHere ? ' · ' + _t('NGẮT') : ''), x + w / 2, yy + ch / 2 + 5, cutHere ? '#ffe08a' : on ? '#0b0f14' : '#8aa0b5', (on || cutHere ? 'bold ' : '') + '13px system-ui', 'center'); btns.push({ x: x + 8, y: yy, w: w - 16, h: ch, fn: () => doAct(kind === 'pw' ? 'setpw' : 'setbk', n) }); });
@@ -164,7 +164,7 @@ const ATC_COL = ['#c0392b', '#e08a2f', '#d9b32a', '#1f9d63'];
 function atcLever(x0, y0, w0, h0, blink) {
   const m = T.atcMode === undefined ? 3 : T.atcMode, gh = !!T.ghost, arm = m === 1 && W.t - T.atcArm <= 4, hot = arm && blink && !gh, col = gh && m === 0 ? '#6f8399' : ATC_COL[m], nar = w0 < 200;
   const nm = [_t('CẮT'), _t('CHẠY CHẬM 30'), _t('CHỈ BÁO'), _t('BẬT')];
-  ctx.fillStyle = '#14202c'; ctx.beginPath(); ctx.roundRect(x0, y0, w0, h0, 10); ctx.fill(); ctx.strokeStyle = arm ? (hot ? '#ffd0c8' : '#ff7a6a') : col; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(x0, y0, w0, h0, 10); ctx.stroke();
+  UISkin.well(ctx, x0, y0, w0, h0, 10); ctx.strokeStyle = arm ? (hot ? '#ffd0c8' : '#ff7a6a') : col; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(x0, y0, w0, h0, 10); ctx.stroke();
   txt(_t('CẦN ATC'), x0 + 10, y0 + 16, '#9fb4c9', 'bold 11px system-ui'); txt(nar ? 'A · D' : _t('A: hạ nấc · D: tăng nấc'), x0 + w0 - 10, y0 + 16, '#7f93a9', '11px system-ui', 'right');
   const pad = nar ? 16 : 22, step = (w0 - 2 * pad) / 3, nx = i => x0 + pad + i * step, ty = y0 + 34;
   ctx.strokeStyle = '#2a3b4f'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(nx(0), ty); ctx.lineTo(nx(3), ty); ctx.stroke(); ctx.strokeStyle = col; ctx.beginPath(); ctx.moveTo(nx(3), ty); ctx.lineTo(nx(m), ty); ctx.stroke(); ctx.lineCap = 'butt';
@@ -177,7 +177,7 @@ function atcLever(x0, y0, w0, h0, blink) {
 
 // nút lớn dưới đồng hồ tốc độ (Tốc độ đều, Chạy lùi): sáng khi bật
 function wideBtn(x, y, w, h, label, key, on, col, fn) {
-  ctx.fillStyle = on ? col : '#243447'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 10); ctx.fill(); ctx.strokeStyle = on ? 'rgba(255,255,255,.7)' : '#3b516a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(x, y, w, h, 10); ctx.stroke();
+  UISkin.btn(ctx, x, y, w, h, 10, on, col);
   let fs = 17; ctx.font = 'bold ' + fs + 'px system-ui'; while (fs > 11 && ctx.measureText(label).width > w - 12) { fs--; ctx.font = 'bold ' + fs + 'px system-ui'; }
   txt(label, x + w / 2, y + h / 2 + 1, on ? '#fff' : '#c7d5e4', 'bold ' + fs + 'px system-ui', 'center'); txt(key, x + w / 2, y + h / 2 + 22, on ? 'rgba(255,255,255,.85)' : '#7f93a9', '12px system-ui', 'center'); btns.push({ x, y, w, h, fn });
 }
@@ -185,7 +185,7 @@ function wideBtn(x, y, w, h, label, key, on, col, fn) {
 // ô vuông chỉ có biểu tượng (vẽ bằng nét, không dùng emoji để khỏi lệch giữa các máy)
 function iconBtn(x, y, sz, kind, on, key, fn) {
   const muted = kind === 'sound' && !$('snd').checked;      // nút âm thanh: đỏ khi tắt tiếng
-  ctx.fillStyle = muted ? '#b3342b' : on ? '#2a6fd6' : '#243447'; ctx.beginPath(); ctx.roundRect(x, y, sz, sz, 8); ctx.fill(); ctx.strokeStyle = muted ? '#ff8a80' : on ? '#6fb0ff' : '#3b516a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(x, y, sz, sz, 8); ctx.stroke();
+  UISkin.btn(ctx, x, y, sz, sz, 8, muted || on, muted ? '#b3342b' : '#2a6fd6');
   const cx = x + sz / 2, cy = y + sz / 2 - 2; ctx.strokeStyle = on || muted ? '#fff' : '#9fb4c9'; ctx.fillStyle = ctx.strokeStyle; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (kind === 'radio') { ctx.beginPath(); ctx.roundRect(cx - 12, cy - 10, 24, 17, 4); ctx.stroke(); ctx.beginPath(); ctx.moveTo(cx - 5, cy + 7); ctx.lineTo(cx - 8, cy + 13); ctx.lineTo(cx + 1, cy + 7); ctx.stroke(); for (const dy of [-4, 1]) { ctx.beginPath(); ctx.moveTo(cx - 7, cy + dy); ctx.lineTo(cx + 7, cy + dy); ctx.stroke(); } }
   else if (kind === 'hud') { ctx.beginPath(); ctx.roundRect(cx - 13, cy - 10, 26, 20, 3); ctx.stroke(); ctx.fillRect(cx - 9, cy - 6, 10, 4); ctx.fillRect(cx - 9, cy + 1, 18, 3); }
@@ -199,7 +199,7 @@ function iconBtn(x, y, sz, kind, on, key, fn) {
 
 // ô nút vuông: biểu tượng vẽ bằng nét, nhãn ngắn, phím tắt; sáng khi đang bật
 function tileBtn(x, y, s, icon, label, key, on, color, fn) {
-  ctx.fillStyle = on ? color : '#243447'; ctx.beginPath(); ctx.roundRect(x, y, s, s, 10); ctx.fill(); ctx.strokeStyle = on ? 'rgba(255,255,255,.65)' : '#3b516a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(x, y, s, s, 10); ctx.stroke();
+  UISkin.btn(ctx, x, y, s, s, 10, on, color);
   const cx = x + s / 2, cy = y + s / 2 - 8, c = on ? '#fff' : '#b6c6d8'; ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const ln = (a, b, d, e) => { ctx.beginPath(); ctx.moveTo(cx + a, cy + b); ctx.lineTo(cx + d, cy + e); ctx.stroke(); };
   if (icon === 'door') { ctx.beginPath(); ctx.roundRect(cx - 11, cy - 15, 22, 30, 2); ctx.stroke(); ln(-3, -15, -3, 15); ctx.beginPath(); ctx.arc(cx + 5, cy, 1.8, 0, 7); ctx.fill(); }
@@ -315,7 +315,7 @@ function drawFull() {
     if (!ui.focus) { ctx.fillRect(12, PY + 30, 460, 94); ctx.fillRect(1160, PY + 300, 284, 66); } else ctx.fillRect(155 + GX, PY + 300, 120, 66);
     ctx.fillRect(ui.focus ? 155 + GX + 129 : 158 + GX, PY + 300, 250, 66);
     const bt = _t('ĐANG Ở BUỒNG LÁI {0} · tự lái cố định, không điều khiển được', W.trip.label), bl = _t('Quay về tàu của bạn'); ctx.font = 'bold 13px system-ui'; const tw0 = ctx.measureText(bt).width, bw = Math.ceil(ctx.measureText(bl).width) + 52, tw = Math.min(FW - 40, tw0 + bw + 40), bx0 = (FW - tw) / 2, by0 = DASH_Y - 38;
-    ctx.fillStyle = 'rgba(8,12,18,.86)'; ctx.beginPath(); ctx.roundRect(bx0, by0, tw, 32, 6); ctx.fill(); ctx.strokeStyle = '#4aa3ff'; ctx.lineWidth = 1; ctx.stroke(); txt(bt, bx0 + 14, by0 + 21, '#cfe6ff', 'bold 13px system-ui'); button(bx0 + tw - bw - 4, by0 + 4, bw, 24, bl, backHome, true, '#2a8f5a', 12, 'back'); }
+    ctx.fillStyle = 'rgba(8,12,18,.86)'; ctx.beginPath(); ctx.roundRect(bx0, by0, tw, 32, 6); ctx.fill(); ctx.strokeStyle = '#4aa3ff'; ctx.lineWidth = 1; ctx.stroke(); txt(bt, bx0 + 14, by0 + 21, '#cfe6ff', 'bold 13px system-ui'); button(bx0 + tw - bw - 4, by0 + 4, bw, 24, bl, backHome, true, '#2a8f5a', 12, 'back', true); }
   // ---- lớp phủ: quyết định điều độ, hướng dẫn, chưa chạy, kết thúc, cảnh báo viền
   if (W.decision) { const dd = W.decision, left = Math.max(0, dd.timeout - (W.t - dd.t0)); ctx.fillStyle = 'rgba(40,30,8,.96)'; ctx.strokeStyle = '#ffc247'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(560, 210, 800, 70, 10); ctx.fill(); ctx.stroke();
     txt(dd.text, 576, 234, '#ffe9b0', 'bold 14px system-ui'); txt(_t('Còn ') + Math.ceil(left) + ' s', 1340, 234, '#ffc247', 'bold 13px system-ui', 'right'); button(576, 248, 170, 24, dd.a.label, () => doAct('ack'), true, '#2a8f5a'); button(756, 248, 170, 24, dd.b.label, () => doAct('no'), true, '#8f3a3a'); }
@@ -336,7 +336,7 @@ function drawCabTip() {
   ctx.save(); ctx.font = '16px system-ui'; const lines = Tutorial.wrapLines(ctx, tx, bw - 190), bh = Math.max(56, lines.length * 22 + 24), x = (FW - bw) / 2, y = DASH_Y - bh - 14;
   ctx.fillStyle = 'rgba(14,22,34,.94)'; ctx.strokeStyle = '#4aa3ff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(x, y, bw, bh, 10); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#e8eef5'; ctx.textAlign = 'left'; lines.forEach((l, i) => ctx.fillText(l, x + 16, y + 28 + i * 22)); ctx.restore();
-  button(x + bw - 150, y + (bh - 34) / 2, 134, 34, bt, () => { try { Store.setting('tipCab', 1); } catch (e) { } }, true, '#2a6fd6', 13);
+  button(x + bw - 150, y + (bh - 34) / 2, 134, 34, bt, () => { try { Store.setting('tipCab', 1); } catch (e) { } }, true, '#2a6fd6', 13, null, true);      // gợi ý nằm trên bản đồ toàn quốc: không có đèn nhỏ
 }
 // màn kết thúc phủ lên buồng lái: bỏ các vùng bấm của buồng lái nằm dưới hộp, nếu không bấm vào nút tổng kết có thể trúng nút phía sau (vùng bấm được duyệt theo thứ tự đăng ký)
 function cutBtnsUnder(x, y, w, h) { btns = btns.filter(b => !(b.x < x + w && b.x + b.w > x && b.y < y + h && b.y + b.h > y)); }

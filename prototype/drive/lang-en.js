@@ -650,6 +650,7 @@ I18N.add("en", {
 "Học lái": "Learn to drive",
 "Cài đặt": "Settings",
 "Ghi công tài nguyên": "Asset credits",
+"Xem lại intro": "Replay intro",
 "‹ Quay lại": "‹ Back",
 "Thiết lập chuyến đi": "Trip setup",
 "CHUYẾN": "TRIP",

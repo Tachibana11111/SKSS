@@ -650,6 +650,7 @@ I18N.add("ja", {
 "Học lái": "運転を学ぶ",
 "Cài đặt": "設定",
 "Ghi công tài nguyên": "素材のクレジット",
+"Xem lại intro": "イントロをもう一度見る",
 "‹ Quay lại": "‹ 戻る",
 "Thiết lập chuyến đi": "運行の設定",
 "CHUYẾN": "運行",

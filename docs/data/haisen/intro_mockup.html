@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Mockup intro: bản đồ Nhật 3D nổi, vẽ lần lượt từng tuyến theo năm khai thác, logo hiện dần rồi morph về menu</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 system-ui, "Segoe UI", sans-serif; background: #10151c; color: #e8eef5; }
+  header { padding: 12px 20px; background: #0b0f14; border-bottom: 1px solid #243447; }
+  h1 { margin: 0 0 4px; font-size: 17px; } .note { color: #8aa0b5; font-size: 12.5px; }
+  .opts { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 13px; align-items: center; } .opts label { cursor: pointer; }
+  main { padding: 14px 20px 40px; max-width: 1700px; margin: 0 auto; }
+  .btn { height: 34px; padding: 0 18px 0 32px; border: 1px solid #0b0e13; border-radius: 8px; color: #eafff3; font: inherit; font-weight: 600; cursor: pointer; position: relative;
+    background: linear-gradient(180deg, #2f8b5c, #1c5d3c); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 2px 0 #090c10; }
+  .btn::before { content: ""; position: absolute; left: 12px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: #2fcf7a; box-shadow: 0 0 8px #2fcf7a; }
+  .btn:active { transform: translateY(2px); }
+
+  /* sân khấu 16:9 lớn */
+  .stage { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 10px; border: 1px solid #07090c; background: #05080c; cursor: pointer; user-select: none; container-type: inline-size; }
+  .scene, .idle, .gate, .home { position: absolute; inset: 0; }
+  .skip { position: absolute; right: 10px; bottom: 8px; font-size: 12px; color: rgba(200,215,235,.55); pointer-events: none; z-index: 30; }
+  .idle { display: flex; align-items: center; justify-content: center; color: #4d6078; font-size: 15px; z-index: 29; background: #05080c; }
+  .gate { z-index: 28; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: #05080c; color: #cfe2f5; letter-spacing: 4px; font-size: 3cqw; animation: blink 1.4s infinite; }
+  .gate small { letter-spacing: 1px; font-size: 1.4cqw; color: #6f879f; }
+  @keyframes blink { 50% { opacity: .45; } }
+
+  /* ===== LOGO THẬT: chép nguyên CSS + mã dựng từ index.html (#menu .logo b), đổi bộ chọn thành .lg ===== */
+  .lg { display: block; position: absolute; z-index: 20; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); background: radial-gradient(ellipse at 50% 50%, rgba(8,12,18,.6), rgba(8,12,18,0) 72%); transform-origin: 50% 50%; will-change: transform; }
+  .lg svg { position: relative; z-index: 2; display: block; width: 100%; height: 100%; overflow: visible; } .lg text { font-weight: 900; font-family: 'Segoe UI Black', 'Arial Black', 'Yu Gothic', 'Meiryo', sans-serif; stroke-linejoin: round; fill: none; }
+  .lg .lgi { transform: skewX(-12deg); transform-origin: 50% 60%; } .lg .lgd { stroke: #2b3f55; stroke-width: 1.4; }
+  .lg .lgw { stroke: #8fd0ff; stroke-width: 1.8; stroke-dasharray: 900; stroke-dashoffset: 900; animation: lgdraw 2.8s ease-out forwards; }
+  .lg .lgf { stroke: none; opacity: 0; animation: lgfill 1.6s ease-out 1.4s forwards; }
+  @keyframes lgdraw { 0% { stroke-dashoffset: 900; opacity: 1 } 60% { stroke-dashoffset: 0; opacity: 1 } 100% { stroke-dashoffset: 0; opacity: 0 } } @keyframes lgfill { to { opacity: 1 } }
+  .lg .lgbar { position: absolute; left: 14%; right: 14%; bottom: 8px; height: 4px; transform: skewX(-30deg); background: linear-gradient(90deg, transparent, #1e6fd0 25%, #1e6fd0 75%, #fff); overflow: hidden; z-index: 2; }
+  .lg .lgbar:after { content: ""; position: absolute; top: 0; bottom: 0; width: 22%; background: linear-gradient(90deg, transparent, #fff, transparent); animation: lgbl 1.8s linear infinite; } @keyframes lgbl { from { left: -25% } to { left: 105% } }
+  .lg .lgw2 { position: absolute; z-index: 1; border-radius: 2px; opacity: 0; animation: lgwind linear infinite; } @keyframes lgwind { 0% { transform: translateX(120%); opacity: 0 } 12% { opacity: var(--o) } 88% { opacity: var(--o) } 100% { transform: translateX(-520%); opacity: 0 } }
+
+  /* ===== menu chính giả (đích của morph): logo | 4 nút | làn tàu ===== */
+  .home { z-index: 10; background: linear-gradient(180deg, #0a1018, #0d141d); }
+  .home .slot { position: absolute; left: 4.5%; top: 17%; width: 36%; height: calc(36cqw / 4.13); }
+  .home .col { position: absolute; left: 4.5%; top: 36%; width: 30%; display: grid; gap: .9cqw; }
+  .home .col div { height: 4.2cqw; border-radius: .9cqw; background: linear-gradient(180deg, #2c3541, #1c232d); border: 1px solid #0b0e13; color: #d7e0ea; font-size: 1.5cqw; font-weight: 600; padding-left: 3.8cqw; display: flex; align-items: center; position: relative; box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 .25cqw 0 #090c10; opacity: 0; transform: translateX(-2cqw); }
+  .home .col div::before { content: ""; position: absolute; left: 1.5cqw; width: .9cqw; height: .9cqw; border-radius: 50%; background: #11161d; box-shadow: inset 0 0 0 1px #3a4656; }
+  .home .col div:first-child { background: linear-gradient(180deg, #2f8b5c, #1c5d3c); color: #eafff3; } .home .col div:first-child::before { background: #2fcf7a; box-shadow: 0 0 8px #2fcf7a; }
+  .home .lane { position: absolute; left: 47%; right: 3%; top: 22%; height: 38%; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+  .home .lane .tr { position: absolute; left: 0; right: 0; top: 12%; bottom: 8%; border-radius: 1.4cqw; background: linear-gradient(180deg, #f7fafc 0 58%, #c9d4de 58%); transform: translateX(110%); }
+  .home .lane .tr::before { content: ""; position: absolute; left: 0; right: 0; top: 40%; height: 1.3cqw; background: #1c4fa8; } .home .lane .tr::after { content: ""; position: absolute; left: 5%; right: 5%; top: 14%; height: 3.2cqw; background: repeating-linear-gradient(90deg, #1b2230 0 3cqw, transparent 3cqw 5.6cqw); border-radius: .6cqw; }
+  .home .lane::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #2b3f55; }
+  .home .tag { position: absolute; left: 0; right: 0; top: 3%; text-align: center; color: #5e7690; font-size: 1.2cqw; letter-spacing: 2px; }
+  .home.show .col div { animation: slidein .5s ease-out forwards; } .home.show .col div:nth-child(2) { animation-delay: .08s; } .home.show .col div:nth-child(3) { animation-delay: .16s; } .home.show .col div:nth-child(4) { animation-delay: .24s; }
+  .home.show .lane .tr { animation: lanein 1.4s cubic-bezier(.2, .7, .3, 1) .15s forwards; }
+  @keyframes slidein { to { opacity: 1; transform: none; } } @keyframes lanein { to { transform: none; } }
+  .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mockup intro: bản đồ Nhật 3D nổi, vẽ từng tuyến theo năm khai thác, logo hiện dần rồi morph về menu</h1>
+  <div class="note">Vẽ lần lượt từ tuyến lâu đời nhất (Tokaido 1964) đến mới nhất (Nishi-Kyushu 2022). Bản đồ là khối nổi mỏng, các tuyến vẽ trên mặt nên không bị che. Bấm vào khung hoặc phím bất kỳ để bỏ qua (nhảy thẳng tới menu). Chưa đụng game.</div>
+  <div class="opts">
+    <button class="btn" id="run">Chạy</button>
+    <label><input type="checkbox" id="optGate"> Có bước “Nhấn để vào” trước intro</label>
+    <label><input type="checkbox" id="optSound" checked> Âm thanh thử</label>
+    <label><input type="checkbox" id="optSlow"> Chạy chậm gấp đôi</label>
+  </div>
+</header>
+<main><div class="stage" id="stI"></div></main>
+
+<script src="intro_routes.js"></script>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+let AC = null;
+function audio() { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; }
+const snd = () => $('#optSound').checked;
+function beep(f, d = .12, t = 0, type = 'sine', v = .06) { if (!snd()) return; const a = audio(), o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, a.currentTime + t); g.gain.linearRampToValueAtTime(v, a.currentTime + t + .01); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + t + d); o.connect(g).connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + d + .05); }
+const landSound = () => { beep(523, .25, 0, 'triangle', .05); beep(784, .4, .12, 'triangle', .05); };
+
+// ---- logo thật (chép từ index.html logoBuild: chữ SHINKANSEN, 300x100, sz 34, ls 1.5) ----
+let LGN = 0;
+function makeLogo(wPx) {
+  const el = document.createElement('div'); el.className = 'lg'; el.style.width = wPx + 'px'; el.style.height = (wPx * .242) + 'px';
+  const txt = 'SHINKANSEN', sz = 34, ls = 1.5, id = 'lgg' + (++LGN), T = (c, x) => '<text x="150" y="64" text-anchor="middle" font-size="' + sz + '" letter-spacing="' + ls + '" class="' + c + '"' + (x || '') + '>' + txt + '</text>';
+  let r = 12345; const rnd = () => (r = (r * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, cols = ['#fff', '#bfe0ff', '#5fb0ff'], w = [];
+  for (let k = 0; k < 16; k++) { const wd = 14 + Math.round(rnd() * 24), col = cols[Math.floor(rnd() * 3)]; w.push('<i class="lgw2" style="top:' + (6 + Math.round(rnd() * 86)) + '%;left:100%;width:' + wd + '%;height:' + [1, 1, 2, 2, 3][Math.floor(rnd() * 5)] + 'px;background:linear-gradient(90deg,' + col + ',transparent);--o:' + (0.35 + rnd() * 0.55).toFixed(2) + ';animation-duration:' + (0.7 + rnd() * 1.2).toFixed(2) + 's;animation-delay:-' + (rnd() * 2).toFixed(2) + 's"></i>'); }
+  el.innerHTML = w.join('') + '<svg viewBox="0 0 300 100" aria-hidden="true"><defs><linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="300" y2="0"><stop offset="0" stop-color="#9ec3e6"/><stop offset=".3" stop-color="#fff"/><stop offset=".5" stop-color="#8fc4f5"/><stop offset=".7" stop-color="#fff"/><stop offset="1" stop-color="#9ec3e6"/><animateTransform attributeName="gradientTransform" type="translate" from="-300 0" to="300 0" dur="3.2s" repeatCount="indefinite"/></linearGradient></defs><g class="lgi">' + T('lgd') + T('lgw') + T('lgf', ' style="fill:url(#' + id + ')"') + '</g></svg><div class="lgbar"></div>';
+  return el;
+}
+
+// ---- bộ chạy ----
+const st = $('#stI'); let timers = [], ivs = [], running = false, finished = false, lg = null, landed = false, home = null;
+const sp = () => $('#optSlow').checked ? 2 : 1;
+const at = (ms, fn) => timers.push(setTimeout(fn, ms * sp()));
+const every = (ms, fn) => { const i = setInterval(fn, ms); ivs.push(i); return i; };
+const stop = () => { timers.forEach(t => t && t.cancel ? t.cancel() : clearTimeout(t)); timers = []; ivs.forEach(clearInterval); ivs = []; };
+const W = () => st.clientWidth, H = () => st.clientHeight;
+function idle() { stop(); running = false; finished = false; st.innerHTML = '<div class="scene"></div><div class="idle">Bấm “Chạy” để xem</div><div class="skip"></div>'; }
+// logo thật tại tâm (fx, fy), bề rộng wf (tỉ lệ khung); hiện dần (unfade) trong fadeMs
+function logo(fx, fy, wf, fadeMs) { if (lg) lg.remove(); const w = W() * wf; lg = makeLogo(w); lg.style.left = (W() * fx - w / 2) + 'px'; lg.style.top = (H() * fy - w * .121) + 'px'; lg._c = [W() * fx, H() * fy]; lg._w = w; lg.style.opacity = 0; st.appendChild(lg); lg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: fadeMs * sp(), easing: 'ease-in', fill: 'forwards' }); return lg; }
+// hạ cánh: dựng menu giả (nút còn ẩn), morph logo tới đúng chỗ, rồi hiện nút và làn tàu
+function land(instant) {
+  if (landed) return; landed = true; stop();
+  st.insertAdjacentHTML('beforeend', '<div class="home"><div class="tag">MENU CHÍNH</div><div class="slot"></div><div class="col"><div>Lái tàu</div><div>Học lái</div><div>Hồ sơ</div><div>Cài đặt</div></div><div class="lane"><div class="tr"></div></div></div>');
+  home = $('.home', st); const slot = $('.slot', home), sr = slot.getBoundingClientRect(), pr = st.getBoundingClientRect();
+  if (!lg) logo(.5, .5, .5, 1);
+  lg.getAnimations().forEach(a => { if (a.effect && a.effect.getKeyframes && a.effect.getKeyframes()[0].opacity !== undefined) a.finish(); });
+  const tx = sr.left - pr.left + sr.width / 2, ty = sr.top - pr.top + sr.height / 2, s = sr.width / lg._w, dx = tx - lg._c[0], dy = ty - lg._c[1];
+  const fin = () => { finished = true; running = false; home.classList.add('show'); $('.skip', st).textContent = 'đã vào menu · bấm để chạy lại'; };
+  const scene = $('.scene', st); scene.style.transition = 'opacity .9s'; scene.style.opacity = '0';
+  if (instant) { lg.style.transform = `translate(${dx}px,${dy}px) scale(${s})`; fin(); return; }
+  landSound(); lg.animate([{ transform: 'translate(0,0) scale(1)' }, { transform: `translate(${dx}px,${dy}px) scale(${s})` }], { duration: 1100 * sp(), easing: 'cubic-bezier(.65,0,.2,1)', fill: 'forwards' }).onfinish = () => { lg.style.transform = `translate(${dx}px,${dy}px) scale(${s})`; fin(); };
+}
+function start() {
+  stop(); finished = false; landed = false; running = true; lg = null; home = null; st.innerHTML = '<div class="scene"></div><div class="skip">bấm / phím bất kỳ để bỏ qua</div>';
+  const go = () => { const s = $('.scene', st); intro(s); };
+  if ($('#optGate').checked) { st.insertAdjacentHTML('beforeend', '<div class="gate">NHẤN ĐỂ VÀO<small>(bước này mở khóa âm thanh của trình duyệt)</small></div>'); st._gate = () => { $('.gate', st).remove(); st._gate = null; beep(660, .08, 0, 'square', .03); go(); }; }
+  else go();
+}
+st.addEventListener('click', () => { if (st._gate) { st._gate(); return; } if (running && !landed) land(true); else if (finished) start(); });
+addEventListener('keydown', () => { if (st._gate) st._gate(); else if (running && !landed) land(true); });
+$('#run').addEventListener('click', () => { audio(); start(); });
+idle();
+
+// ---- INTRO: bản đồ 3D nổi, vẽ từng tuyến theo năm khai thác ----
+// thứ tự = năm khai thác (docs/01 [N]; Yamagata 1992 và Akita 1997 là kiến thức nền [K], chưa kiểm chứng trong docs)
+const ORDER = [['tokaido', '1964', 'Tokaido'], ['sanyo', '1972–75', "San'yo"], ['tohoku', '1982', 'Tohoku'], ['joetsu', '1982', 'Joetsu'], ['yamagata', '1992', 'Yamagata'], ['akita', '1997', 'Akita'], ['hokuriku', '1997', 'Hokuriku'], ['kyushu', '2004', 'Kyushu'], ['hokkaido', '2016', 'Hokkaido'], ['nishikyushu', '2022', 'Nishi-Kyushu']];
+function intro(s) {
+  const R = window.INTRO_ROUTES; if (!R) { s.innerHTML = '<div style="color:#f88;padding:20px">Thiếu intro_routes.js (chạy node tools/haisen_intro_routes.js)</div>'; return; }
+  // canvas 1600x900 (nhẹ hơn 30% so với 1920x1080) nhưng mã vẽ dùng toạ độ logic 1920x1080
+  s.innerHTML = '<canvas width="1600" height="900"></canvas>'; const cv = $('canvas', s), c = cv.getContext('2d', { alpha: true }), CW = 1920, CH = 1080, PX = 1600 / CW;
+  const KX = Math.cos(36.5 * Math.PI / 180), cx0 = 136.4, cy0 = 37.0, sc = 98, HT = 24, DIST = 2600;   // phép chiếu như natmap: x = lon·cos(36,5°), y = lat; HT = độ dày khối nổi
+  // viền: toạ độ phẳng tính một lần (u, v theo px), mỗi khung chỉ xoay + chiếu hai mức độ cao (đáy và mặt trên); các lớp thân nội suy giữa hai mức
+  const rings = R.rings.map(r => { const n = r.length, u = new Float32Array(n), v = new Float32Array(n); for (let i = 0; i < n; i++) { u[i] = (r[i][0] - cx0) * KX * sc; v[i] = (cy0 - r[i][1]) * sc; } return { n, u, v, x0: new Float32Array(n), y0: new Float32Array(n), x1: new Float32Array(n), y1: new Float32Array(n) }; });
+  let tilt = 0, zoom = 1, sT = 0, cT = 1, sY = 0, cY = 1;
+  const setCam = (y, t, z) => { tilt = t; zoom = z; sT = Math.sin(t); cT = Math.cos(t); sY = Math.sin(y); cY = Math.cos(y); };
+  const P = (lon, lat, z) => { const u = (lon - cx0) * KX * sc, v = (cy0 - lat) * sc, u2 = u * cY - v * sY, v2 = u * sY + v * cY, d = v2 * sT + z * cT, k = DIST / (DIST - d) * zoom; return [CW / 2 + u2 * k, CH * .52 + (v2 * cT - z * sT) * k]; };
+  function projectRings(ht) { for (const r of rings) for (let i = 0; i < r.n; i++) { const u2 = r.u[i] * cY - r.v[i] * sY, v2 = r.u[i] * sY + r.v[i] * cY, k0 = DIST / (DIST - v2 * sT) * zoom, k1 = DIST / (DIST - (v2 * sT + ht * cT)) * zoom; r.x0[i] = CW / 2 + u2 * k0; r.y0[i] = CH * .52 + v2 * cT * k0; r.x1[i] = CW / 2 + u2 * k1; r.y1[i] = CH * .52 + (v2 * cT - ht * sT) * k1; } }
+  function layerPath(g, f) { g.beginPath(); for (const r of rings) { for (let i = 0; i < r.n; i++) { const x = r.x0[i] + (r.x1[i] - r.x0[i]) * f, y = r.y0[i] + (r.y1[i] - r.y0[i]) * f; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); } }
+  // khối bản đồ vẽ ra canvas phụ và chỉ vẽ lại mỗi 4 khung (camera lắc rất chậm, lệch dưới 1 px); khi đang nổi lên (1,3 s đầu) vẽ mọi khung
+  const mc = document.createElement('canvas'); mc.width = 1600; mc.height = 900; const m = mc.getContext('2d');
+  function drawMap(ht) { m.setTransform(PX, 0, 0, PX, 0, 0); m.clearRect(0, 0, CW, CH); projectRings(ht);
+    { const sg = m.createRadialGradient(CW / 2, CH * .74, 60, CW / 2, CH * .74, 760); sg.addColorStop(0, 'rgba(0,0,0,.5)'); sg.addColorStop(1, 'rgba(0,0,0,0)'); m.save(); m.translate(0, CH * .74); m.scale(1, .42); m.translate(0, -CH * .74); m.fillStyle = sg; m.fillRect(0, CH * .1, CW, CH * 1.2); m.restore(); }
+    const layers = 4; for (let i = 0; i <= layers; i++) { const f = i / layers; layerPath(m, f); m.fillStyle = `rgb(${cols[0].map((b, k) => Math.round(b + (cols[1][k] - b) * f)).join(',')})`; m.fill(); }
+    m.strokeStyle = 'rgba(96,150,205,.55)'; m.lineWidth = 1.4; m.lineJoin = 'round'; m.stroke(); }
+  const ease = x => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x), t0 = performance.now(), rate = 700;
+  const tr = ORDER.map(([k, yr, nm]) => R.routes.find(r => r.key === k)).map((r, i) => { const L = r.pts[r.pts.length - 1][2] - r.pts[0][2], dur = Math.max(680, L / rate * 1000); return { r, yr: ORDER[i][1], nm: ORDER[i][2], dur, L }; });
+  let acc = 1500; for (const q of tr) { q.t0 = acc; acc += q.dur + 320; } const tEnd = acc, tLogo = tEnd + 500;
+  // ga có nhãn: ga lớn + ga đầu và ga cuối của mỗi tuyến (mọi tuyến, kể cả Nishi-Kyushu)
+  for (const q of tr) { const pp = q.r.pts; pp[0][4] = 1; pp[pp.length - 1][4] = 1; }
+  const done = new Set(), cols = [[10, 22, 36], [26, 48, 72]]; let dim = 0, dimFrom = null, raf = 0, nf = 0; const FT = (window.__ft = []);
+  const stat = (q, t) => { const pp = q.r.pts, D0 = pp[0][2], p = Math.min(1, (t - q.t0) / q.dur); return { p, Dw: D0 + ease(p) * (pp[pp.length - 1][2] - D0) }; };
+  function frame() {
+    if (!running) return; const tf = performance.now(), t = (tf - t0) / sp(), rise = ease(t / 1600);
+    setCam(Math.sin(t / 1000 * .55) * .085 * rise, .42 + .5 * rise, (.86 + .14 * rise) + Math.min(.06, t / 90000));
+    c.setTransform(PX, 0, 0, PX, 0, 0); c.clearRect(0, 0, CW, CH);
+    const g = c.createRadialGradient(CW / 2, CH * .66, 80, CW / 2, CH * .66, 900); g.addColorStop(0, 'rgba(24,52,88,.45)'); g.addColorStop(1, 'rgba(5,8,12,0)'); c.fillStyle = g; c.fillRect(0, 0, CW, CH);
+    const ht = HT * rise, mapA = 1 - dim * .55, lineA = 1 - dim * .6; const tA = performance.now();
+    if (rise < 1 || nf % 4 === 0) drawMap(ht); nf++; c.globalAlpha = mapA * rise; c.drawImage(mc, 0, 0, CW, CH); c.globalAlpha = 1;
+    const tB = performance.now();
+    // các tuyến vẽ trên mặt: vầng sáng bằng nét rộng mờ (rẻ hơn shadowBlur), rồi nét chính
+    const zt = ht + 3; c.lineCap = 'round'; let cur = null;
+    for (const q of tr) { if (t < q.t0) continue; const { p, Dw } = stat(q, t), pp = q.r.pts; if (p < 1) cur = q; let tip = null; const pts = [];
+      for (let i = 0; i < pp.length; i++) { const a = P(pp[i][0], pp[i][1], zt); if (pp[i][2] > Dw) { if (i > 0) { const b = pts[pts.length - 1], f = (Dw - pp[i - 1][2]) / (pp[i][2] - pp[i - 1][2]); tip = [b[0] + (a[0] - b[0]) * f, b[1] + (a[1] - b[1]) * f]; pts.push(tip); } break; } pts.push(a); }
+      c.beginPath(); pts.forEach((a, i) => i ? c.lineTo(a[0], a[1]) : c.moveTo(a[0], a[1]));
+      c.globalAlpha = lineA * .28; c.strokeStyle = q.r.col; c.lineWidth = 17; c.stroke(); c.globalAlpha = lineA; c.lineWidth = 6.5; c.stroke();
+      if (tip && p < 1) { c.fillStyle = '#fff'; c.beginPath(); c.arc(tip[0], tip[1], 8, 0, 7); c.fill(); } c.globalAlpha = 1;
+      if (p >= 1 && !done.has(q.nm)) { done.add(q.nm); beep(440 + done.size * 60, .16, 0, 'triangle', .04); } }
+    const tC = performance.now();
+    // ga: cột nhỏ dựng lên khi tuyến vẽ tới; ga lớn và hai đầu mỗi tuyến có nhãn (ga ở phía tây đặt nhãn bên trái)
+    c.font = 'bold 26px system-ui, sans-serif'; c.textBaseline = 'middle'; const seen = new Set();
+    for (const q of tr) { if (t < q.t0) continue; const { Dw, p: pq } = stat(q, t);
+      for (const s0 of q.r.pts) { if (s0[2] > Dw) continue; const age = pq >= 1 ? 1 : Math.min(1, (Dw - s0[2]) / 45), a = P(s0[0], s0[1], zt), b = P(s0[0], s0[1], zt + (s0[4] ? 26 : 12) * age); c.globalAlpha = lineA; c.strokeStyle = 'rgba(210,228,248,.7)'; c.lineWidth = 2; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.arc(b[0], b[1], (s0[4] ? 8 : 4.2), 0, 7); c.fill();
+        if (s0[4] && dim < .1 && !seen.has(s0[3])) { seen.add(s0[3]); const left = s0[0] < 132.8; c.textAlign = left ? 'right' : 'left'; c.fillStyle = `rgba(228,240,252,${age})`; c.fillText(s0[3], b[0] + (left ? -14 : 14), b[1] - 8); c.textAlign = 'left'; } c.globalAlpha = 1; } }
+    { const a = P(139.76667, 35.68111, zt), b = P(139.76667, 35.68111, zt + 26), pulse = (t / 900) % 1; c.globalAlpha = lineA * (1 - pulse) * .6; c.strokeStyle = '#ffd24a'; c.lineWidth = 3; c.beginPath(); c.ellipse(a[0], a[1], 10 + pulse * 52, (10 + pulse * 52) * (cT * .9), 0, 0, 7); c.stroke(); c.globalAlpha = lineA; c.fillStyle = '#ffd24a'; c.beginPath(); c.arc(b[0], b[1], 10, 0, 7); c.fill(); c.globalAlpha = 1; }
+    { let q = null; for (const x of tr) if (t >= x.t0) q = x; if (q && dim < 1) { const k = ease((t - q.t0) / 380), oy = (1 - k) * 22; c.globalAlpha = (1 - dim); c.fillStyle = 'rgba(8,14,22,.55)'; c.fillRect(60, 60, 520, 190);
+      c.save(); c.beginPath(); c.rect(60, 60, 520, 190); c.clip(); c.globalAlpha = (1 - dim) * k; c.fillStyle = '#ffd24a'; c.font = '900 110px "Segoe UI Black", system-ui, sans-serif'; c.fillText(q.yr, 80, 170 + oy); c.fillStyle = q.r.col; c.fillRect(80, 206 + oy, 12, 26); c.fillStyle = '#e8f1fb'; c.font = 'bold 34px system-ui, sans-serif'; c.fillText(q.nm, 104, 219 + oy); c.restore(); c.globalAlpha = 1; } }
+    { let y = 150; c.font = 'bold 26px system-ui, sans-serif'; for (const q of tr) { if (t < q.t0) break; c.globalAlpha = (1 - dim) * Math.min(1, (t - q.t0) / 400); c.fillStyle = q.r.col; c.fillRect(CW - 360, y - 16, 22, 22); c.fillStyle = '#cfe0f2'; c.fillText(q.yr + '  ' + q.nm, CW - 328, y - 4); y += 40; } c.globalAlpha = 1; }
+    if (t > tEnd + 300 && dimFrom === null) dimFrom = t; if (dimFrom !== null) dim = ease((t - dimFrom) / 900);
+    FT.push(performance.now() - tf); if (FT.length > 600) FT.shift(); raf = requestAnimationFrame(frame);
+  }
+  window.__frame = frame; raf = requestAnimationFrame(frame); timers.push({ cancel: () => cancelAnimationFrame(raf) });
+  at(tLogo, () => { logo(.5, .5, .5, 2200); beep(880, .5, 0, 'triangle', .05); }); at(tLogo + 3600, () => land());
+}
+</script>
+</body>
+</html>
