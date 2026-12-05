@@ -3,7 +3,8 @@
 // Đảo: giữ MỌI vòng viền nằm trong khung nhìn (kể cả đảo rất nhỏ, thu bằng hình lục giác nhỏ khi nét viền rút gọn làm mất), thêm Lãnh thổ phương Bắc (Kunashiri, Etorofu, Shikotan, Habomai)
 // và Takeshima (không có trong dữ liệu 47 tỉnh nên vẽ chấm tại toạ độ gần đúng [K]). Đảo nằm hoàn toàn ngoài khung (Okinawa trở xuống phía nam, Ogasawara, Minamitorishima, Senkaku) bị bỏ, không có ô phụ.
 // Bảo toàn menu chính: intro chỉ phủ một lớp #intro lên trên và thêm lớp body.introOn (ẩn logo thật cho tới khi morph xong); các nút, ghi công và làn tàu trượt vào bằng Web Animations
-// (transform/opacity, fill 'backwards') nên KHÔNG để lại bất cứ kiểu nội tuyến hay thay đổi bố cục nào sau khi kết thúc. Bỏ qua: bấm hoặc phím bất kỳ; ?nointro tắt hẳn; chuyển ngôn ngữ (tải lại trang) cũng bỏ qua.
+// (transform/opacity, fill 'backwards') nên KHÔNG để lại bất cứ kiểu nội tuyến hay thay đổi bố cục nào sau khi kết thúc. Intro dừng ở logo cùng nút "Nhấn để bắt đầu" (bấm nút hoặc Enter/Space) rồi mới chuyển về menu;
+// bấm hoặc phím bất kỳ trong lúc bản đồ đang chạy thì nhảy tới đúng chỗ dừng đó; ?nointro tắt hẳn; chuyển ngôn ngữ (tải lại trang) cũng bỏ qua.
 // Năm khai thác: Tokaido, San'yo, Tohoku, Joetsu, Hokuriku, Kyushu, Hokkaido, Nishi-Kyushu theo docs/01 [N]; Yamagata 1992 và Akita 1997 là kiến thức nền [K].
 (function (root) {
   'use strict';
@@ -17,7 +18,7 @@
   const ORDER = [['tokaido', '1964'], ['sanyo', '1972–75'], ['tohoku', '1982'], ['joetsu', '1982'], ['yamagata', '1992'], ['akita', '1997'], ['hokuriku', '1997'], ['kyushu', '2004'], ['hokkaido', '2016'], ['nishikyushu', '2022']];
   const MEDIUM = ['Tokyo', 'Omiya', 'Takasaki', 'Fukushima', 'Morioka', 'Shin-Osaka', 'Hakata', 'Shin-Aomori', 'Nagoya', 'Niigata', 'Kanazawa'];
   const CW = 1920, CH = 1080, KX = Math.cos(36.5 * Math.PI / 180), HT = 24, DIST = 2600;
-  const RATE = 700, MINDUR = 680, GAP = 320, START = 1500, RISE = 1600;
+  const RATE = 700, MINDUR = 680, GAP = 320, START = 3000, RISE = 2000;      // RISE: bản đồ zoom ra (từ gần về toàn quốc) trong lúc logo zoom vào; START: 3 s kể từ lúc zoom bắt đầu mới vẽ tuyến đầu tiên
   // đảo nhỏ không có trong dữ liệu tỉnh: [lon, lat, bán kính độ] (vị trí gần đúng [K]; vẽ phóng nhẹ cho thấy được)
   const EXTRA = [[131.8669, 37.2414, .03], [131.8697, 37.2393, .03]];      // Takeshima (Nishijima, Higashijima)
   const MAIN = { cx: 136.4, cy: 37.0, sc: 98, ox: CW / 2, oy: CH * .52, main: true }, VIEWS = [MAIN], CUT_LAT = 30.4;      // vòng viền có tâm nằm dưới vĩ độ này đã khuất hẳn khỏi khung nên bỏ
@@ -72,7 +73,13 @@
   #intro .ilg .lgf{stroke:none;opacity:0;animation:lgfill 1.6s ease-out 1.4s forwards}
   #intro .ilg .lgbar{position:absolute;left:14%;right:14%;bottom:8px;height:4px;transform:skewX(-30deg);background:linear-gradient(90deg,transparent,#1e6fd0 25%,#1e6fd0 75%,#fff);overflow:hidden;z-index:2}
   #intro .ilg .lgbar:after{content:"";position:absolute;top:0;bottom:0;width:22%;background:linear-gradient(90deg,transparent,#fff,transparent);animation:lgbl 1.8s linear infinite}
-  #intro .ilg .lgw2{position:absolute;z-index:1;border-radius:2px;opacity:0;animation:lgwind linear infinite}`;
+  #intro .ilg .lgw2{position:absolute;z-index:1;border-radius:2px;opacity:0;animation:lgwind linear infinite}
+  #intro .ibtn{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;height:auto;padding:12px 8px;border:0;background:none;box-shadow:none;color:#e6f1fc;font:600 17px system-ui,"Segoe UI","Yu Gothic",sans-serif;letter-spacing:2px;text-shadow:0 0 12px rgba(143,196,245,.55);cursor:var(--c-pointer),pointer;white-space:nowrap}
+  #intro .ibtn::before,#intro .ibtn::after{content:"";width:46px;height:2px;border-radius:1px;flex:none;transition:width .25s ease;animation:ibpulse 1.8s ease-in-out infinite}
+  #intro .ibtn::before{background:linear-gradient(90deg,transparent,#8fc4f5)} #intro .ibtn::after{background:linear-gradient(270deg,transparent,#8fc4f5)}
+  #intro .ibtn:hover,#intro .ibtn:focus-visible{color:#fff;outline:0;text-shadow:0 0 16px rgba(143,196,245,.9)} #intro .ibtn:hover::before,#intro .ibtn:hover::after,#intro .ibtn:focus-visible::before,#intro .ibtn:focus-visible::after{width:74px}
+  #intro .ibtn:active{transform:translateX(-50%) translateY(1px)}
+  @keyframes ibpulse{50%{opacity:.45}}`;
 
   // ---------- chạy ----------
   function shouldRun() {
@@ -85,11 +92,79 @@
     const st = document.createElement('style'); st.id = 'intro-css'; st.textContent = CSS; document.head.appendChild(st);
     const el = document.createElement('div'); el.id = 'intro'; el.innerHTML = '<div class="ibg"></div><canvas></canvas>'; document.body.appendChild(el); document.body.classList.add('introOn');
     S = { el, st, started: false, landed: false, raf: 0, timers: [] };
-    S.watchdog = setTimeout(() => { if (!S.started) abort(); }, 8000);      // an toàn: nếu go() không được gọi thì gỡ lớp phủ
+    lgLoad(); S.watchdog = setTimeout(() => { if (!S.started && !S.logo) abort(); }, 8000);      // an toàn: nếu go() không được gọi thì gỡ lớp phủ
   }
-  function abort() { if (!S) return; clearTimeout(S.watchdog); cancelAnimationFrame(S.raf); S.timers.forEach(clearTimeout); removeEventListener('keydown', S.onKey, true); document.body.classList.remove('introOn'); S.el.remove(); S.st.remove(); S = null; }
+  function abort() { if (!S) return; clearTimeout(S.watchdog); cancelAnimationFrame(S.raf); cancelAnimationFrame(S.lraf); removeEventListener('keydown', S.lkey, true); S.timers.forEach(clearTimeout); removeEventListener('keydown', S.onKey, true); document.body.classList.remove('introOn'); S.el.remove(); S.st.remove(); S = null; }
 
-  function go() {
+  function go() { if (!S || S.started || S.logo) return; S.logo = true; clearTimeout(S.watchdog); const L = lgLoad(), t0 = performance.now(); (function w() { if (!S) return; if (L.bad || performance.now() - t0 > 4000) return goMap(); if (L.ok < L.n) return void setTimeout(w, 50); logoScene(L); })(); }
+
+  // ---------- cảnh logo mở đầu: JNR (hiện dần) → glitch → JR Group (2 s) → glitch thành hàng ngang 7 logo JR (3 s) → glitch về JR Group (2 s) → zoom xuyên khe giữa chữ J và R vào intro bản đồ ----------
+  // Ảnh: assets/jrintro/ (logo JNR trắng Public domain; 7 logo JR + JR Group cắt từ ảnh người dùng cung cấp, xem assets/NGUON.md). Bản đồ intro bắt đầu chạy ngay khi zoom bắt đầu, lộ ra qua khe hở giữa J và R. Bấm phím / chạm: bỏ qua cảnh này.
+  const LG = { dir: 'assets/jrintro/', kids: ['hokkaido', 'east', 'central', 'west', 'shikoku', 'kyushu', 'freight'], dim: { hokkaido: [204, 156], east: [203, 157], central: [204, 158], west: [203, 158], shikoku: [204, 158], kyushu: [203, 156], freight: [203, 158] },
+    grp: { w: 203, h: 157, zx: 126, zy: 100, hr: 16 },      // zx, zy: điểm zoom (khe giữa J và R) theo toạ độ ảnh gốc; hr: hệ số phóng của ảnh độ phân giải cao
+    T: { fadeIn: [600, 1700], glitch: [3000, 3900], g2: [5900, 6800], row: [6800, 9800], g3: [9800, 10700], zoom: [12700, 14400] }, W: 960, H: 540, JW: 230, GW: 155 };
+  let LGI = null;
+  function lgLoad() {
+    if (LGI) return LGI; const names = { jnr: 'jnr_logo_w.svg', grp: 'jr_group_w_x16.png' }; LG.kids.forEach(k => { names[k] = 'jr_' + k + '.png'; });
+    const o = { ok: 0, bad: false, n: Object.keys(names).length, im: {} }; for (const k in names) { const i = new Image(); i.onload = () => { o.ok++; }; i.onerror = () => { o.bad = true; }; i.src = LG.dir + names[k]; o.im[k] = i; } return (LGI = o);
+  }
+  function logoScene(L) {
+    const el = S.el, im = L.im, T = LG.T, W = LG.W, H = LG.H, CX = W / 2, CY = H / 2, vw = innerWidth, vh = innerHeight, bs = Math.min(root.devicePixelRatio || 1, 1.5), U = Math.min(vw / W, vh / H), sc = bs * U;
+    const cv = document.createElement('canvas'); cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;cursor:inherit'; cv.width = Math.round(vw * bs); cv.height = Math.round(vh * bs); el.appendChild(cv);
+    const c = cv.getContext('2d'), ox = bs * (vw - W * U) / 2, oy = bs * (vh - H * U) / 2, tf = x => x.setTransform(sc, 0, 0, sc, ox, oy);
+    const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), seg = (t, r) => clamp((t - r[0]) / (r[1] - r[0])), eio = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2, eout = u => 1 - Math.pow(1 - u, 3), smooth = u => u * u * (3 - 2 * u);
+    const eback = u => { const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); }, rnd = (i, s) => { const x = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return x - Math.floor(x); };
+    const JW = LG.JW, JH = JW * 119 / 931, GW = LG.GW, GH = GW * LG.grp.h / LG.grp.w;
+    const copy = (src, dx, dy, dw, dh, tint) => { const l = document.createElement('canvas'); l.width = cv.width; l.height = cv.height; const x = l.getContext('2d'); tf(x); x.drawImage(src, dx, dy, dw, dh); if (tint) { x.globalCompositeOperation = 'source-in'; x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = tint; x.fillRect(0, 0, l.width, l.height); } return l; };
+    let tmp = null; const prep = () => { const A = [im.jnr, CX - JW / 2, CY - JH / 2, JW, JH], B = [im.grp, CX - GW / 2, CY - GH / 2, GW, GH]; tmp = { A: copy(...A), B: copy(...B), Ar: copy(...A, '#ff2a55'), Ac: copy(...A, '#26e8ff'), Br: copy(...B, '#ff2a55'), Bc: copy(...B, '#26e8ff') }; tmp.R = rowCopy(); tmp.Rr = rowCopy('#ff2a55'); tmp.Rc = rowCopy('#26e8ff'); };
+    const RW = 84, RGAP = 14, rowX = i => CX - (7 * RW + 6 * RGAP) / 2 + RW / 2 + i * (RW + RGAP);      // hàng 7 logo: mỗi logo rộng 84, cách nhau 14 (tổng ~670 trên khung 960)
+    const rowCopy = tint => { const l = document.createElement('canvas'); l.width = cv.width; l.height = cv.height; const x = l.getContext('2d'); tf(x); LG.kids.forEach((k, i) => { const h = RW * LG.dim[k][1] / LG.dim[k][0]; x.drawImage(im[k], rowX(i) - RW / 2, CY - h / 2, RW, h); }); if (tint) { x.globalCompositeOperation = 'source-in'; x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = tint; x.fillRect(0, 0, l.width, l.height); } return l; };
+    const STR = 24, GY0 = CY - 70, GHH = 140;
+    function glitch(g, t, X, Y, ampOv) {      // g: 0 = lớp X … 1 = lớp Y ('A' JNR, 'B' JR Group, 'R' hàng 7 logo); ampOv: biên độ cố định (nhiễu nhẹ khi đứng yên); cắt dải ngang, lệch ngang, tách màu đỏ/xanh lơ
+      const amp = ampOv != null ? ampOv : Math.pow(Math.sin(Math.PI * g), .7), f = Math.floor(t / 55), sh = GHH / STR; c.setTransform(1, 0, 0, 1, 0, 0);
+      for (let i = 0; i < STR; i++) {
+        const useB = ampOv != null ? false : g > .12 + rnd(i, 3.1) * .7, o = (rnd(i, f) - .5) * 2 * amp * (rnd(i, f + 9) < .35 ? 90 : 14), d = amp * 9 * (.4 + rnd(i, f + 5)), y = oy + (GY0 + i * sh) * sc, hh = sh * sc;
+        const nm = useB ? Y : X, A = tmp[nm], Ar = tmp[nm + 'r'], Ac = tmp[nm + 'c']; if (rnd(i, f + 3) < amp * .16) continue;
+        c.globalAlpha = .95; c.globalCompositeOperation = 'source-over'; c.drawImage(A, 0, y, A.width, hh, o * sc, y, A.width, hh);
+        c.globalCompositeOperation = 'lighter'; c.globalAlpha = .75 * amp; c.drawImage(Ar, 0, y, A.width, hh, (o - d) * sc, y, A.width, hh); c.drawImage(Ac, 0, y, A.width, hh, (o + d) * sc, y, A.width, hh);
+      }
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+      if (amp > .1) for (let k = 0; k < 3; k++) if (rnd(k, f + 21) < .55) { c.fillStyle = `rgba(255,255,255,${.18 * amp})`; c.fillRect(ox + (CX - 150 + rnd(k, f + 1) * 300) * sc, oy + (GY0 + rnd(k, f + 2) * GHH) * sc, (60 + rnd(k, f) * 150) * sc, 2 * sc); }
+      tf(c);
+    }
+    const lx0 = -ox / sc, ly0 = -oy / sc, lx1 = (cv.width - ox) / sc, ly1 = (cv.height - oy) / sc;      // phần khung logic nhìn thấy
+    function grp(scale, gx, gy) {      // JR Group trắng từ ảnh độ phân giải cao, chỉ vẽ phần nhìn thấy (zoom sâu vẫn sắc nét)
+      const g = im.grp, pp = GW / (LG.grp.w * LG.grp.hr) * scale, left = gx - GW * scale / 2, top = gy - GH * scale / 2;
+      const sx = Math.max(0, (lx0 - left) / pp), sy = Math.max(0, (ly0 - top) / pp), ex = Math.min(g.width, (lx1 - left) / pp), ey = Math.min(g.height, (ly1 - top) / pp); if (ex <= sx || ey <= sy) return;
+      c.drawImage(g, sx, sy, ex - sx, ey - sy, left + sx * pp, top + sy * pp, (ex - sx) * pp, (ey - sy) * pp);
+    }
+    const LT0 = performance.now(); let gone = false;
+    function end() { if (gone) return; gone = true; cancelAnimationFrame(S.lraf); removeEventListener('keydown', S.lkey, true); cv.remove(); }
+    function skip() { if (S.started || gone) return; gone = true; cancelAnimationFrame(S.lraf); removeEventListener('keydown', S.lkey, true); const a = cv.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }); a.onfinish = a.oncancel = () => cv.remove(); goMap(); }
+    S.lkey = e => { if (S.started) return; e.preventDefault(); e.stopPropagation(); skip(); }; addEventListener('keydown', S.lkey, true); cv.addEventListener('pointerdown', () => skip());
+    const grpClean = t => { c.shadowColor = 'rgba(170,205,255,.5)'; c.shadowBlur = (12 + 4 * (.5 + .5 * Math.sin(t / 700))) * sc; grp(1, CX, CY); c.shadowBlur = 0; };
+    function draw() {
+      if (!S || gone) return; const t = performance.now() - LT0; if (!tmp) prep();
+      c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); tf(c);
+      if (t < T.glitch[0]) { c.shadowColor = 'rgba(170,205,255,.55)'; c.shadowBlur = 16 * sc; c.globalAlpha = eout(seg(t, T.fadeIn)); c.drawImage(im.jnr, CX - JW / 2, CY - JH / 2, JW, JH); c.globalAlpha = 1; c.shadowBlur = 0; }
+      else if (t < T.glitch[1]) glitch(seg(t, T.glitch), t, 'A', 'B');
+      else if (t < T.g2[0]) grpClean(t);
+      else if (t < T.g2[1]) glitch(seg(t, T.g2), t, 'B', 'R');
+      else if (t < T.g3[0]) { if ((t - T.row[0]) % 1200 < 120 && t - T.row[0] > 300) glitch(0, t, 'R', 'R', .28); else { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(tmp.R, 0, 0); tf(c); } }      // hàng 7 logo đứng yên 3 s, thỉnh thoảng nhiễu nhẹ một nhịp ngắn
+      else if (t < T.g3[1]) glitch(seg(t, T.g3), t, 'R', 'B');
+      else if (t < T.zoom[0]) grpClean(t);
+      else {
+        if (!S.started) goMap();      // bản đồ intro bắt đầu chạy ngay khi zoom bắt đầu; nó nằm dưới lớp logo và lộ ra qua khe hở
+        const u = seg(t, T.zoom), K = 38, k = Math.exp(Math.log(K) * Math.pow(u, 2.3)), hxo = (LG.grp.zx - LG.grp.w / 2) / LG.grp.w * GW, hyo = (LG.grp.zy - LG.grp.h / 2) / LG.grp.w * GW;
+        const w = smooth(clamp(u * 1.35)), P = [CX + hxo + (-hxo) * w, CY + hyo + (-hyo) * w];
+        c.shadowColor = 'rgba(170,205,255,.5)'; c.shadowBlur = Math.max(0, 12 * (1 - u)) * sc; grp(k, P[0] - hxo * k, P[1] - hyo * k); c.shadowBlur = 0; if (u >= 1) return end();
+      }
+      S.lraf = requestAnimationFrame(draw);
+    }
+    S.lraf = requestAnimationFrame(draw);
+  }
+
+  function goMap() {
     if (!S || S.started) return; S.started = true; clearTimeout(S.watchdog);
     let D; try { D = buildData(); } catch (e) { D = null; } if (!D || !D.routes.length) { abort(); return; }
     const el = S.el, cv = $('canvas'), vw = innerWidth, vh = innerHeight, bs = Math.min(root.devicePixelRatio || 1, 1.25, 1600 / vw), U = Math.min(vw / CW, vh / CH);
@@ -114,7 +189,7 @@
     function drawMap(ht) { tf(m); m.save(); m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, mc.width, mc.height); m.restore(); tf(m); for (const v of VIEWS) drawView(v, ht); }      // vẽ ra canvas phụ, chỉ vẽ lại mỗi 4 khung (camera lắc rất chậm)
     // thời gian biểu: mỗi tuyến vẽ trọn rồi tới tuyến kế
     const tr = D.routes.map(r => { const L = r.pts[r.pts.length - 1].D - r.pts[0].D; return { r, dur: Math.max(MINDUR, L / RATE * 1000), nm: nm(r) }; });
-    let acc = START; for (const q of tr) { q.t0 = acc; acc += q.dur + GAP; } const tEnd = acc, tLogo = tEnd + 500, tLand = tLogo + 3600;
+    let acc = START; for (const q of tr) { q.t0 = acc; acc += q.dur + GAP; } const tEnd = acc, tLogo = tEnd + 500;
     const stat = (q, t) => { const pp = q.r.pts, D0 = pp[0].D, p = Math.min(1, (t - q.t0) / q.dur); return { p, Dw: D0 + ease(p) * (pp[pp.length - 1].D - D0) }; };
     // ---- bố trí nhãn ga: chọn MỘT LẦN ở góc nhìn chuẩn vị trí ít chạm nhất (đường tuyến, cột và chấm ga, nhãn khác, bảng năm, chú thích, mép khung); lúc chạy chỉ cộng vector đã chọn
     // nên nhãn không nhảy chỗ khi camera lắc. Đo chữ bằng đúng phông và đúng ngôn ngữ đang dùng (tên Nhật dài/ngắn khác tên Latin).
@@ -143,16 +218,20 @@
       c.restore();
     }
     placeLabels();
-    let dim = 0, dimFrom = null, nf = 0, lg = null; const T0 = performance.now(); S.T0 = T0;
+    let dim = 0, dimFrom = null, nf = 0, lg = null, btn = null, T0 = performance.now(), camS = null, frozen = false; const DSL = 1500;
     const real = document.querySelector('#m-home .logo b');
 
     function frame() {
       if (!S || S.landed) return; const t = performance.now() - T0, rise = ease(t / RISE);
-      setCam(Math.sin(t / 1000 * .55) * .085 * rise, .42 + .5 * rise, (.86 + .14 * rise) + Math.min(.06, t / 90000));
+      // camera: lắc nhẹ trong lúc vẽ, sau khi vẽ xong thì chậm dần rồi ĐỨNG YÊN (đồng hồ camera tc: tốc độ giảm đều về 0 trong DSL ms). Camera chỉ đổi cùng lúc với lúc vẽ lại khối bản đồ (mỗi 4 khung)
+      // và tuyến/ga dùng đúng camera đó, nên khối và đường tuyến không lệch nhau từng khung (trước đây khối vẽ lại thưa hơn tuyến nên rung); khi đã đứng yên thì không vẽ lại gì nữa (nhẹ khi chờ bấm nút)
+      const u = (t - tEnd) / DSL, tc = t < tEnd ? t : u >= 1 ? tEnd + DSL / 2 : tEnd + DSL * (u - u * u / 2), camTick = !frozen && (rise < 1 || nf % 4 === 0 || u >= 1);
+      if (camTick || !camS) camS = [Math.sin(tc / 1000 * .55) * .085 * rise, .42 + .5 * rise, 1 + .95 * (1 - rise) + Math.min(.06, tc / 90000)]; if (u >= 1 && camTick) frozen = true;
+      setCam(camS[0], camS[1], camS[2]);
       c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); tf(c);
       const g = c.createRadialGradient(CW / 2, CH * .66, 80, CW / 2, CH * .66, 900); g.addColorStop(0, 'rgba(24,52,88,.45)'); g.addColorStop(1, 'rgba(5,8,12,0)'); c.fillStyle = g; c.fillRect(-CW, -CH, CW * 3, CH * 3);
       const ht = HT * rise, mapA = 1 - dim * .55, lineA = 1 - dim * .6;
-      if (rise < 1 || nf % 4 === 0) drawMap(ht); nf++; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = mapA * rise; c.drawImage(mc, 0, 0); c.restore();
+      if (camTick) drawMap(ht); nf++; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = mapA * Math.min(1, rise * 4); c.drawImage(mc, 0, 0); c.restore();
       const zt = ht + 3; c.lineCap = 'round'; c.lineJoin = 'round';
       for (const q of tr) { if (t < q.t0) continue; const { p, Dw } = stat(q, t), pp = q.r.pts, pts = []; let tip = null;
         for (let i = 0; i < pp.length; i++) { const a = P(pp[i].lon, pp[i].lat, zt); if (pp[i].D > Dw) { if (i > 0) { const b = pts[pts.length - 1], f = (Dw - pp[i - 1].D) / (pp[i].D - pp[i - 1].D); tip = [b[0] + (a[0] - b[0]) * f, b[1] + (a[1] - b[1]) * f]; pts.push(tip); } break; } pts.push(a); }
@@ -172,10 +251,13 @@
       S.raf = requestAnimationFrame(frame);
     }
     // logo: bản sao nội dung logo thật của menu (cùng chữ theo ngôn ngữ, cùng vệt gió), hiện dần ở giữa màn hình
-    function showLogo() { if (lg || !real) return; lg = document.createElement('div'); lg.className = 'ilg'; const w = Math.min(CW * U * .5, vw * .9); lg.innerHTML = real.innerHTML; lg.style.width = w + 'px'; lg.style.height = (w / 4.13) + 'px'; lg.style.left = (vw / 2 - w / 2) + 'px'; lg.style.top = (vh / 2 - w / 8.26) + 'px'; lg._w = w; lg.style.opacity = 0; el.appendChild(lg); lg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 2200, easing: 'ease-in', fill: 'forwards' }); }
+    function showLogo(dur) { if (lg || !real) return; lg = document.createElement('div'); lg.className = 'ilg'; const w = Math.min(CW * U * .5, vw * .9); lg.innerHTML = real.innerHTML; lg.style.width = w + 'px'; lg.style.height = (w / 4.13) + 'px'; lg.style.left = (vw / 2 - w / 2) + 'px'; lg.style.top = (vh / 2 - w / 8.26) + 'px'; lg._w = w; lg.style.opacity = 0; el.appendChild(lg); lg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: dur || 2200, easing: 'ease-in', fill: 'forwards' }); }
+    // nút "Nhấn để bắt đầu" ngay dưới logo: bấm (hoặc Enter/Space) rồi mới chuyển về menu
+    function showBtn() { if (btn || !S || S.landed) return; if (!lg) showLogo(); btn = document.createElement('button'); btn.type = 'button'; btn.className = 'ibtn'; btn.textContent = typeof _t === 'function' ? _t('Nhấn để bắt đầu') : 'Press to start'; btn.style.top = (vh / 2 + lg._w / 8.26 + 34) + 'px'; btn.style.opacity = 0; el.appendChild(btn); btn.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: 'ease-out', fill: 'forwards' }); btn.addEventListener('click', () => land(false)); S.ready = true; try { btn.focus({ preventScroll: true }); } catch (e) { } }
+    function skipToEnd() { if (!S || S.ready || S.landed) return; S.timers.forEach(clearTimeout); S.timers = []; T0 = performance.now() - (tLogo - 100); showLogo(500); S.timers.push(setTimeout(showBtn, 650)); }      // bấm/phím khi bản đồ đang chạy: nhảy tới chỗ dừng (logo + nút)
     // hạ cánh: morph logo về chỗ logo thật, lớp phủ mờ đi để lộ nền menu; nút/ghi công/làn tàu trượt vào bằng Web Animations (không để lại kiểu nội tuyến)
     function land(fast) {
-      if (!S || S.landed) return; S.landed = true; cancelAnimationFrame(S.raf); S.timers.forEach(clearTimeout); removeEventListener('keydown', S.onKey, true); el.style.pointerEvents = 'none';
+      if (!S || S.landed) return; S.landed = true; cancelAnimationFrame(S.raf); S.timers.forEach(clearTimeout); removeEventListener('keydown', S.onKey, true); el.style.pointerEvents = 'none'; if (btn) btn.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' });
       const dur = fast ? 450 : 1100, base = fast ? 80 : 450; if (!lg) showLogo(); lg.getAnimations().forEach(a => a.finish());
       const tr0 = real ? real.getBoundingClientRect() : { left: vw / 2 - 150, top: vh / 2 - 40, width: 300 }, tw = tr0.width || 300, th = tr0.height || tw / 4.13;
       const dx = tr0.left + tw / 2 - (vw / 2), dy = tr0.top + th / 2 - (vh / 2), s = tw / lg._w, fin = () => { document.body.classList.remove('introOn'); S && S.el.remove(); if (S) S.st.remove(); S = null; };
@@ -187,9 +269,9 @@
       enter(document.querySelector('#m-home .logo .jr'), { transform: 'translateX(60vw)' }, { delay: base + (fast ? 40 : 120), duration: fast ? 420 : 1300 });      // làn tàu ngang
       morph.onfinish = fin; morph.oncancel = fin;
     }
-    S.onKey = e => { e.preventDefault(); e.stopPropagation(); land(true); };
-    addEventListener('keydown', S.onKey, true); el.addEventListener('pointerdown', () => land(true));
-    S.timers.push(setTimeout(showLogo, tLogo), setTimeout(() => land(false), tLand));
+    S.onKey = e => { e.preventDefault(); e.stopPropagation(); if (!S.ready) skipToEnd(); else if (e.key === 'Enter' || e.key === ' ') land(false); };
+    addEventListener('keydown', S.onKey, true); el.addEventListener('pointerdown', e => { if (!S.ready && !(e.target.closest && e.target.closest('.ibtn'))) skipToEnd(); });
+    S.timers.push(setTimeout(() => showLogo(), tLogo), setTimeout(showBtn, tLogo + 2300));      // không còn tự chuyển về menu: chờ người chơi bấm nút
     S.raf = requestAnimationFrame(frame); S.dbg = { nRings: D.nRings, labels: LBL._report };
   }
 

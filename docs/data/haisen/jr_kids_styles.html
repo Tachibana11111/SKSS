@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>15 kiểu tỏa ra / thu vào của 7 logo JR con</title>
+<style>
+html,body{margin:0;background:#0b0f14;color:#cfe0f2;font:14px/1.5 system-ui,"Yu Gothic",sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:14px}
+h1{font-size:16px;margin:0 0 6px;color:#e6f1fc}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:#0f151d;border:1px solid #223;border-radius:6px;overflow:hidden}
+.card canvas{display:block;width:100%;aspect-ratio:16/9;background:radial-gradient(ellipse at 50% 50%,#0a1018 0%,#05080c 75%)}
+.card .cap{padding:6px 10px 8px}.card b{color:#ffd24a;margin-right:6px}.card small{color:#8fa8c2;display:block}
+.bar{display:flex;gap:10px;align-items:center;margin:8px 0 12px;flex-wrap:wrap;position:sticky;top:0;background:#0b0f14;padding:6px 0;z-index:5}
+button,select{background:#14202e;color:#dbe9f7;border:1px solid #2c4560;border-radius:4px;padding:5px 12px;font:inherit;cursor:pointer}
+input[type=range]{flex:1;min-width:220px}
+</style></head><body><div class="wrap">
+<h1>15 kiểu cho 7 logo JR con: tỏa ra → bao quanh 3 giây → thu vào (vòng lặp 6 giây)</h1>
+<div class="bar"><button id="play">⏸ Tạm dừng</button>
+<label>Tốc độ <select id="spd"><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option></select></label>
+<input id="scrub" type="range" min="0" max="6000" value="0" step="10"><span id="tt">0,0 s</span></div>
+<div class="grid" id="grid"></div>
+<p><small style="color:#7f9ab5">Ba giây "bao quanh" nằm ở 1,3–4,3 s của mỗi vòng. Tất cả dùng cùng logo JR Group ở giữa; chỉ khác cách 7 logo con xuất hiện, di chuyển và biến mất. Bạn chọn số kiểu (có thể ghép: ví dụ "tỏa theo 3, thu theo 5").</small></p></div>
+<script>
+const BASE = 'jr_intro/', KIDS = ['hokkaido', 'east', 'central', 'west', 'shikoku', 'kyushu', 'freight'], W = 960, H = 540, CX = W / 2, CY = H / 2, CYC = 6000, RX = 210, RY = 118, GW = 155, KW = 60;
+const B0 = 300, B1 = 1300, H1 = 4300, R1 = 5300;      // bắt đầu tỏa, xong tỏa, bắt đầu thu, xong thu
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), seg = (t, a, b) => clamp((t - a) / (b - a));
+const eio = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2, eout = u => 1 - Math.pow(1 - u, 3), ein = u => u * u * u, eoutx = u => u >= 1 ? 1 : 1 - Math.pow(2, -10 * u);
+const eback = u => { const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); }, eela = u => u <= 0 ? 0 : u >= 1 ? 1 : Math.pow(2, -10 * u) * Math.sin((u * 10 - .75) * 2 * Math.PI / 3) + 1;
+const rnd = (i, s) => { const x = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return x - Math.floor(x); };
+const ang = i => -Math.PI / 2 + i * 2 * Math.PI / 7, pos = (a, rho) => [CX + Math.cos(a) * RX * rho, CY + Math.sin(a) * RY * rho];
+const img = {}, tint = { r: {}, c: {} }; let meta, ready = 0;
+const need = KIDS.length + 2;
+fetch(BASE + 'meta.json').then(r => r.json()).then(m => { meta = m; ok(); });
+function L(k, src) { const i = new Image(); i.onload = ok; i.src = BASE + src; img[k] = i; }
+KIDS.forEach(k => L(k, 'jr_' + k + '.png')); L('grp', 'jr_group_w.png');
+function ok() { if (++ready === need) init(); }
+const kh = k => KW * meta[k].h / meta[k].w;
+
+// ---- vẽ một logo con. o: x, y, s (tỉ lệ), al, rot (rad), sx (lật ngang), glow
+function kid(c, k, o) {
+  const s = o.s == null ? 1 : o.s, al = o.al == null ? 1 : o.al; if (al <= .003 || s <= .002) return; const w = KW * s, h = kh(k) * s;
+  c.save(); c.translate(o.x, o.y); if (o.rot) c.rotate(o.rot); c.scale(o.sx == null ? 1 : o.sx, 1); c.globalAlpha = clamp(al);
+  if (o.glow !== 0) { const g = c.createRadialGradient(0, 0, 3, 0, 0, w * .62); g.addColorStop(0, 'rgba(235,245,255,.2)'); g.addColorStop(1, 'rgba(235,245,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, w * .62, 0, 7); c.fill(); }
+  if (o.split) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = clamp(al) * .8; c.drawImage(tint.r[k], -w / 2 - o.split, -h / 2, w, h); c.drawImage(tint.c[k], -w / 2 + o.split, -h / 2, w, h); c.globalCompositeOperation = 'source-over'; c.globalAlpha = clamp(al); }
+  c.drawImage(img[k], -w / 2, -h / 2, w, h); c.restore();
+}
+// ---- 10 kiểu: mỗi hàm vẽ phần "xung quanh" (7 logo + hiệu ứng) tại thời điểm t (ms trong vòng)
+const STY = [
+  { n: 'Hiện tại (nảy ra, xoay chậm, thu về)', d: 'Từ tâm bật ra có nảy, cả vòng xoay 36°, thu về lần lượt ngược.',
+    f(c, t) { KIDS.forEach((k, i) => { const u = seg(t, B0 + i * 70, B0 + i * 70 + 800), v = seg(t, H1 + (6 - i) * 50, H1 + (6 - i) * 50 + 700), rho = (u <= 0 ? 0 : u >= 1 ? 1 : eback(u)) * (1 - eio(v)), phi = .63 * eio(seg(t, B0, H1)), p = pos(ang(i) + phi, rho); kid(c, k, { x: p[0], y: p[1], s: .35 + .65 * clamp(rho), al: clamp(rho * 1.6) * (1 - clamp((v - .55) / .45)) }); }); } },
+  { n: 'Pháo hoa xoay tròn', d: 'Bắn ra rất nhanh, vừa bay vừa xoay 1,5 vòng rồi dừng; thu vào xoay ngược.',
+    f(c, t) { KIDS.forEach((k, i) => { const u = seg(t, B0 + i * 40, B0 + i * 40 + 750), v = seg(t, H1 + i * 40, H1 + i * 40 + 750), rho = eoutx(u) * (1 - ein(v)), rot = (1 - eoutx(u)) * Math.PI * 3 - ein(v) * Math.PI * 3, p = pos(ang(i), rho); kid(c, k, { x: p[0], y: p[1], rot, s: .2 + .8 * clamp(rho), al: clamp(rho * 3) * (1 - clamp((v - .7) / .3)) }); }); } },
+  { n: 'Xoắn ốc', d: 'Các logo bay ra theo đường xoáy, vừa xa dần vừa xoay quanh logo giữa; thu vào theo xoáy ngược.',
+    f(c, t) { KIDS.forEach((k, i) => { const u = seg(t, B0 + i * 60, B0 + i * 60 + 900), v = seg(t, H1 + (6 - i) * 60, H1 + (6 - i) * 60 + 900), rho = eout(u) * (1 - eio(v)), sw = (1 - eout(u)) * 2.4 - eio(v) * 2.4, p = pos(ang(i) + sw, rho); kid(c, k, { x: p[0], y: p[1], s: .3 + .7 * clamp(rho), al: clamp(rho * 2) }); }); } },
+  { n: 'Xòe quạt', d: 'Cả 7 logo xếp chồng ở đỉnh rồi xòe ra như quạt giấy dọc theo vòng; gập lại khi thu.',
+    f(c, t) { KIDS.forEach((k, i) => { const u = seg(t, B0, B1 + 300), v = seg(t, H1, R1), q = eio(u) * (1 - eio(v)), a = -Math.PI / 2 + i * 2 * Math.PI / 7 * q, p = pos(a, 1), al = u <= 0 || v >= 1 ? 0 : clamp(u * 6) * (1 - clamp((v - .85) / .15)); kid(c, k, { x: p[0], y: p[1], s: .7 + .3 * q, al, rot: (1 - q) * .4 * (i - 3) / 3 * 0 }); }); } },
+  { n: 'Băng chuyền', d: 'Lần lượt chạy ra vòng rồi cả vòng quay trọn 1 vòng trong 3 giây; lần lượt chạy về tâm.',
+    f(c, t) { const sp = eio(seg(t, B1, H1)) * Math.PI * 2; KIDS.forEach((k, i) => { const u = seg(t, B0 + i * 130, B0 + i * 130 + 650), v = seg(t, H1 + (6 - i) * 130, H1 + (6 - i) * 130 + 650), rho = eout(u) * (1 - eio(v)), p = pos(ang(i) + sp, rho); kid(c, k, { x: p[0], y: p[1], s: .5 + .5 * clamp(rho), al: clamp(rho * 2) }); }); } },
+  { n: 'Sóng gợn', d: 'Các logo bật lên tại chỗ (đàn hồi) kèm vòng sóng lan từ logo giữa; thu vào là sóng co lại, logo xẹp theo.',
+    f(c, t) { const u0 = seg(t, B0, B1 + 200), v0 = seg(t, H1, R1 - 100);
+      for (const [q, dir] of [[u0, 1], [v0, -1]]) { if (q <= 0 || q >= 1) continue; const r = (dir > 0 ? q : 1 - q) * RX * 1.15, a = (1 - q) * .55; c.strokeStyle = `rgba(190,220,255,${a})`; c.lineWidth = 2.5; c.beginPath(); c.ellipse(CX, CY, r, r * RY / RX, 0, 0, 7); c.stroke(); }
+      KIDS.forEach((k, i) => { const u = seg(t, B0 + 120 + i * 60, B0 + 120 + i * 60 + 700), v = seg(t, H1 + 100 + i * 50, H1 + 100 + i * 50 + 400), p = pos(ang(i), 1), s = eela(u) * (1 - ein(v)) * (v > 0 ? 1 + .12 * Math.sin(v * Math.PI) : 1); kid(c, k, { x: p[0], y: p[1], s, al: clamp(u * 4) * (1 - clamp((v - .6) / .4)) }); }); } },
+  { n: 'Bay từ rìa vào', d: 'Không tỏa từ tâm: các logo lao vào từ ngoài màn hình theo đúng hướng của mình; khi thu thì bay ngược ra rìa.',
+    f(c, t) { KIDS.forEach((k, i) => { const u = seg(t, B0 + i * 80, B0 + i * 80 + 900), v = seg(t, H1 + i * 50, H1 + i * 50 + 800), rho = 1 + 2.2 * (1 - eout(u)) + 2.2 * ein(v), p = pos(ang(i), rho); kid(c, k, { x: p[0], y: p[1], s: 1, al: clamp(u * 3) * (1 - clamp((v - .6) / .4)) }); }); } },
+  { n: 'Lật thẻ', d: 'Mỗi logo nằm trên tấm thẻ mờ cố định tại chỗ; logo lật ngang xuất hiện lần lượt như quân bài, thu vào lật lại.',
+    f(c, t) { KIDS.forEach((k, i) => { const u = seg(t, B0 + i * 90, B0 + i * 90 + 700), v = seg(t, H1 + i * 70, H1 + i * 70 + 600), sx = eout(u) * (1 - eio(v)), p = pos(ang(i), 1), w = KW * 1.5, h = kh(k) * 1.5, al = clamp(u * 3) * (1 - clamp((v - .6) / .4));
+      c.save(); c.translate(p[0], p[1]); c.scale(Math.max(.001, sx), 1); c.globalAlpha = al * .5; c.fillStyle = 'rgba(160,200,245,.16)'; c.strokeStyle = 'rgba(190,220,255,.5)'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, 8); c.fill(); c.stroke(); c.restore();
+      kid(c, k, { x: p[0], y: p[1], sx: Math.max(.001, sx), al: al * (sx > .5 ? 1 : sx * 2), glow: 0 }); }); } },
+  { n: 'Glitch (đồng bộ cảnh JNR→JR)', d: 'Logo chớp tắt kèm tách màu đỏ/xanh lơ rồi ổn định tại chỗ; thu vào cũng nhiễu rồi biến mất. Cùng ngôn ngữ với đoạn chuyển JNR sang JR Group.',
+    f(c, t) { const fr = Math.floor(t / 55); KIDS.forEach((k, i) => { const u = seg(t, B0 + i * 110, B0 + i * 110 + 700), v = seg(t, H1 + i * 90, H1 + i * 90 + 600), amp = Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(u, 0))), .8) * (u < 1 ? 1 : 0) + Math.pow(Math.sin(Math.PI * v), .8) * (v > 0 && v < 1 ? 1 : 0), on = u > 0 && v < 1, p = pos(ang(i), 1);
+      if (!on) return; const flick = rnd(i, fr) < amp * .45 ? 0 : 1, jx = (rnd(i, fr + 4) - .5) * 26 * amp; kid(c, k, { x: p[0] + jx, y: p[1], al: flick * (u < .15 ? .5 : 1), split: amp * 6 }); }); } },
+  { n: 'Tia sáng', d: 'Từ logo giữa bắn các tia sáng mảnh tới từng vị trí, logo nở ra tại đầu tia; trong 3 giây vẫn còn sợi nối mờ; thu vào là tia hút ngược về tâm.',
+    f(c, t) { KIDS.forEach((k, i) => { const u = seg(t, B0 + i * 70, B0 + i * 70 + 450), w = seg(t, B0 + i * 70 + 350, B0 + i * 70 + 850), v = seg(t, H1 + (6 - i) * 60, H1 + (6 - i) * 60 + 450), z = seg(t, H1 + (6 - i) * 60 - 250, H1 + (6 - i) * 60 + 100), p = pos(ang(i), 1);
+      const head = eout(u) * (1 - eio(v)), tail = ein(Math.max(0, v)) , hx = CX + (p[0] - CX) * head, hy = CY + (p[1] - CY) * head, tx = CX + (p[0] - CX) * clamp(tail), ty = CY + (p[1] - CY) * clamp(tail);
+      if (u > 0 && v < 1) { const g = c.createLinearGradient(tx, ty, hx, hy); g.addColorStop(0, 'rgba(190,220,255,0)'); g.addColorStop(1, `rgba(220,238,255,${.35 + .6 * (u < 1 || v > 0 ? 1 : 0)})`); c.strokeStyle = g; c.lineWidth = u < 1 || v > 0 ? 2.5 : 1; c.beginPath(); c.moveTo(tx, ty); c.lineTo(hx, hy); c.stroke(); }
+      const s = eback(w) * (1 - eio(seg(t, H1 + (6 - i) * 60 + 150, H1 + (6 - i) * 60 + 600))); if (w > 0 && v < 1) kid(c, k, { x: p[0], y: p[1], s: w >= 1 ? 1 * (1 - eio(seg(t, H1 + (6 - i) * 60 + 150, H1 + (6 - i) * 60 + 600))) : s, al: clamp(w * 3) }); }); } },
+  { n: 'Đoàn tàu vào ga', d: 'Các logo là một đoàn tàu chạy vào từ mép trái màn hình theo đường ray, vòng quanh logo giữa rồi mỗi toa dừng ở "ga" của mình; khi thu thì chạy tiếp ra mép phải.',
+    f(c, t) { const R = 164, S0 = CX - RX + 60, order = KIDS.map((k, i) => { const tn = (ang(i) + 2 * Math.PI) % (2 * Math.PI); return { i, tn, din: (tn - Math.PI + 2 * Math.PI) % (2 * Math.PI), dout: (2 * Math.PI - tn) % (2 * Math.PI) }; });
+      const rk = order.slice().sort((a, b) => b.din - a.din).map(o => o.i), rkOut = order.slice().sort((a, b) => a.dout - b.dout).map(o => o.i);   // toa đầu tàu là toa đi xa nhất
+      railOval(c, seg(t, B0 - 100, B0 + 300) * (1 - seg(t, R1 - 400, R1)), true);
+      KIDS.forEach((k, i) => { const o = order[i], a = rk.indexOf(i), b = rkOut.indexOf(i), u = seg(t, B0 + a * 140, B0 + a * 140 + 1250), v = seg(t, H1 + b * 110, H1 + b * 110 + 1100); let x, y;
+        if (v <= 0) { const d = eout(u) * (S0 + o.din * R); if (d < S0) { x = -60 + d; y = CY; } else { const th = Math.PI + (d - S0) / R, q = pos(th, 1); x = q[0]; y = q[1]; } }
+        else { const d = ein(v) * (o.dout * R + 330), al = o.dout * R; if (d < al) { const q = pos(o.tn + d / R, 1); x = q[0]; y = q[1]; } else { x = CX + RX + (d - al); y = CY; } }
+        if (u > 0 && v < 1) kid(c, k, { x, y, glow: 0 }); }); } },
+  { n: 'Phanh gấp và vệt tốc độ', d: 'Các logo lao ra với vệt tốc độ như tàu Shinkansen rồi phanh dần tới vị trí; khi thu thì tăng tốc quay về tâm, vệt dài ra.',
+    f(c, t) { KIDS.forEach((k, i) => { const rhoAt = tt => { const u = seg(tt, B0 + i * 60, B0 + i * 60 + 800), v = seg(tt, H1 + i * 60, H1 + i * 60 + 800); return eoutx(u) * (1 - ein(v)); }, rho = rhoAt(t), r0 = rhoAt(t - 90), p = pos(ang(i), rho), q = pos(ang(i), r0), dist = Math.hypot(p[0] - q[0], p[1] - q[1]);
+      if (dist > 2) { const g = c.createLinearGradient(q[0], q[1], p[0], p[1]); g.addColorStop(0, 'rgba(200,225,255,0)'); g.addColorStop(1, 'rgba(225,240,255,.85)'); c.strokeStyle = g; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(p[0], p[1]); c.stroke(); c.strokeStyle = g; c.lineWidth = 2; for (const off of [-9, 9]) { const nx = -(p[1] - q[1]) / dist * off, ny = (p[0] - q[0]) / dist * off; c.beginPath(); c.moveTo(q[0] + nx, q[1] + ny); c.lineTo(p[0] + nx, p[1] + ny); c.stroke(); } }
+      kid(c, k, { x: p[0], y: p[1], s: .4 + .6 * clamp(rho * 1.5), al: clamp(rho * 4) * (1 - clamp((rho - 0) < 0 ? 1 : 0)) }); }); } },
+  { n: 'Đèn tín hiệu', d: 'Mỗi vị trí bật đèn đỏ nhấp nháy, chuyển xanh rồi logo hiện ra; khi thu thì đèn vàng rồi đỏ, logo tắt.',
+    f(c, t) { KIDS.forEach((k, i) => { const u = seg(t, B0 + i * 100, B0 + i * 100 + 1000), v = seg(t, H1 + i * 90, H1 + i * 90 + 900), p = pos(ang(i), 1), h = kh(k), ly = p[1] + h / 2 + 14;
+      let col = null, la = 0; if (u > 0 && v <= 0) { if (u < .4) { col = '255,70,60'; la = .5 + .5 * Math.sin(u * 40); } else if (u < .55) { col = '255,70,60'; la = 1; } else { col = '70,235,110'; la = 1 - clamp((u - .85) / .15) * .85; } } else if (v > 0 && v < 1) { if (v < .35) { col = '255,200,60'; la = 1; } else { col = '255,70,60'; la = 1 - clamp((v - .75) / .25); } }
+      if (col && la > 0) { c.save(); c.globalAlpha = la; const g = c.createRadialGradient(p[0], ly, 1, p[0], ly, 16); g.addColorStop(0, `rgba(${col},1)`); g.addColorStop(.35, `rgba(${col},.45)`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.beginPath(); c.arc(p[0], ly, 16, 0, 7); c.fill(); c.fillStyle = `rgb(${col})`; c.beginPath(); c.arc(p[0], ly, 4.5, 0, 7); c.fill(); c.restore(); }
+      const a = eout(seg(u, .5, 1)) * (1 - ein(seg(v, .3, 1))); kid(c, k, { x: p[0], y: p[1], s: .6 + .4 * a, al: a }); }); } },
+  { n: 'Vòng ray, toa nối đuôi', d: 'Hiện ra trên một vòng ray, các toa móc nối nhau chạy trọn một vòng quanh logo giữa trong 3 giây, rồi mờ dần.',
+    f(c, t) { const ra = seg(t, B0, B0 + 500) * (1 - seg(t, R1 - 500, R1)); railOval(c, ra, false); const sp = eio(seg(t, B0 + 300, H1 + 200)) * Math.PI * 2, pts = [];
+      KIDS.forEach((k, i) => { const u = seg(t, B0 + 200 + i * 90, B0 + 200 + i * 90 + 600), v = seg(t, H1 + i * 70, H1 + i * 70 + 600), p = pos(ang(i) + sp, 1); pts.push([p, clamp(u * 2) * (1 - clamp(v * 2))]); });
+      c.strokeStyle = 'rgba(200,225,255,.55)'; c.lineWidth = 2; for (let i = 0; i < 6; i++) { const a = pts[i], b = pts[i + 1], al = Math.min(a[1], b[1]); if (al <= 0) continue; c.globalAlpha = al; c.beginPath(); c.moveTo(a[0][0], a[0][1]); c.lineTo(b[0][0], b[0][1]); c.stroke(); } c.globalAlpha = 1;
+      KIDS.forEach((k, i) => { const [p, al] = pts[i]; kid(c, k, { x: p[0], y: p[1], s: .6 + .4 * al, al, glow: 0 }); }); } },
+  { n: 'Cửa tàu mở', d: 'Mỗi logo nằm sau một cặp cửa tàu; cửa trượt mở ra để lộ logo, khi thu thì cửa đóng lại rồi biến mất.',
+    f(c, t) { KIDS.forEach((k, i) => { const u = seg(t, B0 + i * 100, B0 + i * 100 + 1000), v = seg(t, H1 + i * 80, H1 + i * 80 + 800), p = pos(ang(i), 1), w = KW * 1.35, h = kh(k) * 1.45; if (u <= 0 || v >= 1) return;
+      const open = v > 0 ? 1 - eio(clamp(v / .7)) : eio(seg(u, .2, .85)), fade = clamp(u * 6) * (1 - clamp((v - .7) / .3));
+      c.save(); c.globalAlpha = fade; c.translate(p[0], p[1]); c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, 5); c.save(); c.clip();
+      c.fillStyle = 'rgba(8,14,22,.9)'; c.fillRect(-w / 2, -h / 2, w, h); c.restore();
+      c.save(); c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, 5); c.clip(); c.translate(-p[0], -p[1]); c.globalAlpha = fade * clamp(open * 3); c.drawImage(img[k], p[0] - KW / 2, p[1] - kh(k) / 2, KW, kh(k)); c.translate(p[0], p[1]);
+      c.globalAlpha = fade; for (const sgn of [-1, 1]) { const x0 = sgn < 0 ? -w / 2 - sgn * open * (w / 2) : -sgn * open * (w / 2) * 0 + 0; const px = sgn < 0 ? -w / 2 - open * w / 2 : open * w / 2, g = c.createLinearGradient(px, 0, px + w / 2, 0); g.addColorStop(0, 'rgba(120,150,190,.95)'); g.addColorStop(1, 'rgba(70,95,130,.95)'); c.fillStyle = g; c.fillRect(px, -h / 2, w / 2, h); c.strokeStyle = 'rgba(200,225,255,.7)'; c.lineWidth = 1; c.strokeRect(px, -h / 2, w / 2, h); c.fillStyle = 'rgba(20,30,45,.7)'; c.fillRect(px + (sgn < 0 ? w / 2 - 3 : 0), -h / 2 + 3, 3, h - 6); }
+      c.restore(); c.strokeStyle = 'rgba(190,220,255,.65)'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, 5); c.stroke(); c.restore(); }); } },
+];
+function railOval(c, a, ends) {      // vòng ray (hai thanh ray + tà vẹt); ends: kèm đường ray thẳng từ mép trái và ra mép phải
+  if (a <= .01) return; c.save(); c.globalAlpha = a * .7; c.strokeStyle = 'rgba(160,195,235,.5)'; c.lineWidth = 3; c.beginPath(); c.ellipse(CX, CY, RX, RY, 0, 0, 7); c.stroke();
+  c.strokeStyle = 'rgba(160,195,235,.28)'; c.lineWidth = 1.2; for (const d of [-5, 5]) { c.beginPath(); c.ellipse(CX, CY, RX + d, RY + d * RY / RX, 0, 0, 7); c.stroke(); }
+  c.lineWidth = 1; c.strokeStyle = 'rgba(160,195,235,.22)'; for (let k = 0; k < 72; k++) { const th = k / 72 * Math.PI * 2, x = CX + Math.cos(th) * RX, y = CY + Math.sin(th) * RY, nx = Math.cos(th) / RX, ny = Math.sin(th) / RY, nl = Math.hypot(nx, ny); c.beginPath(); c.moveTo(x - nx / nl * 6, y - ny / nl * 6); c.lineTo(x + nx / nl * 6, y + ny / nl * 6); c.stroke(); }
+  if (ends) { c.strokeStyle = 'rgba(160,195,235,.4)'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, CY); c.lineTo(CX - RX, CY); c.moveTo(CX + RX, CY); c.lineTo(W, CY); c.stroke(); } c.restore();
+}
+const cards = [];
+function init() {
+  KIDS.forEach(k => { for (const [m, col] of [['r', '#ff2a55'], ['c', '#26e8ff']]) { const l = document.createElement('canvas'); l.width = meta[k].w; l.height = meta[k].h; const x = l.getContext('2d'); x.drawImage(img[k], 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, l.width, l.height); tint[m][k] = l; } });
+  const grid = document.getElementById('grid');
+  STY.forEach((s, i) => { const d = document.createElement('div'); d.className = 'card'; d.innerHTML = '<canvas></canvas><div class="cap"><b>' + (i + 1) + '.</b>' + s.n + '<small>' + s.d + '</small></div>'; grid.appendChild(d); cards.push({ cv: d.querySelector('canvas'), s }); });
+  resize(); addEventListener('resize', resize); requestAnimationFrame(now => { t0 = now; requestAnimationFrame(tick); });
+}
+function resize() { const d = window.devicePixelRatio || 1; cards.forEach(o => { const r = o.cv.getBoundingClientRect(); o.cv.width = Math.round(r.width * d); o.cv.height = Math.round(r.height * d); o.c = o.cv.getContext('2d'); o.sc = o.cv.width / W; }); draw(cur); }
+function draw(t) {
+  cur = t; cards.forEach(o => { const c = o.c; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, o.cv.width, o.cv.height); c.setTransform(o.sc, 0, 0, o.sc, 0, 0);
+    c.save(); c.shadowColor = 'rgba(170,205,255,.5)'; c.shadowBlur = 12; c.drawImage(img.grp, CX - GW / 2, CY - GW * meta.group.h / meta.group.w / 2, GW, GW * meta.group.h / meta.group.w); c.restore(); o.s.f(c, t); });
+  document.getElementById('scrub').value = t; document.getElementById('tt').textContent = (t / 1000).toFixed(1).replace('.', ',') + ' s';
+}
+let cur = 0, playing = true, t0 = 0, base = 0, spd = 1;
+function tick(now) { if (playing) draw((base + (now - t0) * spd) % CYC); requestAnimationFrame(tick); }
+const $ = id => document.getElementById(id);
+$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? '⏸ Tạm dừng' : '▶ Chạy'; if (playing) { base = cur; t0 = performance.now(); } };
+$('spd').onchange = e => { base = cur; t0 = performance.now(); spd = +e.target.value; };
+$('scrub').oninput = e => { playing = false; $('play').textContent = '▶ Chạy'; draw(+e.target.value); };
+</script></body></html>

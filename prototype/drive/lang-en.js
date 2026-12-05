@@ -651,6 +651,7 @@ I18N.add("en", {
 "Cài đặt": "Settings",
 "Ghi công tài nguyên": "Asset credits",
 "Xem lại intro": "Replay intro",
+"Nhấn để bắt đầu": "Press to start",
 "‹ Quay lại": "‹ Back",
 "Thiết lập chuyến đi": "Trip setup",
 "CHUYẾN": "TRIP",

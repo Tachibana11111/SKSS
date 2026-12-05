@@ -651,6 +651,7 @@ I18N.add("ja", {
 "Cài đặt": "設定",
 "Ghi công tài nguyên": "素材のクレジット",
 "Xem lại intro": "イントロをもう一度見る",
+"Nhấn để bắt đầu": "押して開始",
 "‹ Quay lại": "‹ 戻る",
 "Thiết lập chuyến đi": "運行の設定",
 "CHUYẾN": "運行",

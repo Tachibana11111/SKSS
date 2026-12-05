@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   xmlns:dc="http://purl.org/dc/elements/1.1/"
+   xmlns:cc="http://creativecommons.org/ns#"
+   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+   xmlns:svg="http://www.w3.org/2000/svg"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   version="1.1"
+   width="931"
+   height="119"
+   id="svg2"
+   inkscape:version="0.47 r22583"
+   sodipodi:docname="Japanese_National_Railway_logo.svg">
+  <metadata
+     id="metadata11">
+    <rdf:RDF>
+      <cc:Work
+         rdf:about="">
+        <dc:format>image/svg+xml</dc:format>
+        <dc:type
+           rdf:resource="http://purl.org/dc/dcmitype/StillImage" />
+      </cc:Work>
+    </rdf:RDF>
+  </metadata>
+  <sodipodi:namedview
+     pagecolor="#ffffff"
+     bordercolor="#666666"
+     borderopacity="1"
+     objecttolerance="10"
+     gridtolerance="10"
+     guidetolerance="10"
+     inkscape:pageopacity="0"
+     inkscape:pageshadow="2"
+     inkscape:window-width="789"
+     inkscape:window-height="480"
+     id="namedview9"
+     showgrid="false"
+     inkscape:zoom="0.76369495"
+     inkscape:cx="431.45499"
+     inkscape:cy="-0.73347398"
+     inkscape:window-x="0"
+     inkscape:window-y="0"
+     inkscape:window-maximized="0"
+     inkscape:current-layer="svg2" />
+  <defs
+     id="defs4">
+    <inkscape:perspective
+       sodipodi:type="inkscape:persp3d"
+       inkscape:vp_x="0 : 59.5 : 1"
+       inkscape:vp_y="0 : 1000 : 0"
+       inkscape:vp_z="931 : 59.5 : 1"
+       inkscape:persp3d-origin="465.5 : 39.666667 : 1"
+       id="perspective13" />
+  </defs>
+  <g
+     transform="translate(70.42857,-353.36218)"
+     id="layer1"
+     style="fill:#ffffff">
+    <path
+       d="m -69.42857,354.36218 262,57 -56,0 0,12.47999 c 0,24.32645 20.61582,47.52001 37.86302,47.52001 l 55.55839,0 67.57859,-117 -367,0 z"
+       id="path2830"
+       style="fill:#ffffff;fill-opacity:1;stroke:none" />
+    <path
+       d="m 265.57143,471.36218 67,-117 62.5,59 -33.5,58 -96,0 z"
+       id="path3604"
+       style="fill:#ffffff;fill-opacity:1;stroke:none" />
+    <path
+       d="m 560.16518,354.36218 -67.59375,117 367,0 -265,-59 24,0 c 16.01626,0 29,-12.98374 29,-29 0,-16.01626 -12.98374,-29 -29,-29 l -58.40625,0 z"
+       id="path3654"
+       style="fill:#ffffff;fill-opacity:1;stroke:none" />
+    <path
+       d="m 524.57143,354.36218 -67,117 -62.5,-59 33.5,-58 96,0 z"
+       id="path3656"
+       style="fill:#ffffff;fill-opacity:1;stroke:none" />
+  </g>
+</svg>

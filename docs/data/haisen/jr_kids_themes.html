@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>7 logo JR con, mỗi logo kèm biểu tượng của vùng</title>
+<style>
+html,body{margin:0;background:#0b0f14;color:#cfe0f2;font:14px/1.5 system-ui,"Yu Gothic",sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:14px}
+h1{font-size:16px;margin:0 0 8px;color:#e6f1fc}
+#stage{position:relative;width:100%;aspect-ratio:16/9;background:radial-gradient(ellipse at 50% 50%,#0a1018 0%,#05080c 75%);border:1px solid #223;border-radius:6px;overflow:hidden}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.bar{display:flex;gap:10px;align-items:center;margin:10px 0;flex-wrap:wrap}
+button,select{background:#14202e;color:#dbe9f7;border:1px solid #2c4560;border-radius:4px;padding:5px 12px;font:inherit;cursor:pointer}
+button:hover{background:#1b2d41} input[type=range]{flex:1;min-width:240px}
+table{border-collapse:collapse;margin-top:8px;font-size:13px}td{border-top:1px solid #1d2a3a;padding:4px 10px;vertical-align:top}td:first-child{color:#ffd24a;white-space:nowrap}
+small{color:#7f9ab5}
+</style></head><body><div class="wrap">
+<h1>7 logo JR con, mỗi logo kèm một biểu tượng đặc trưng của vùng; JR Freight là hàng hóa (container)</h1>
+<div id="stage"><canvas id="cv"></canvas></div>
+<div class="bar"><button id="play">⏸ Tạm dừng</button><button id="replay">↻ Phát lại</button>
+<label>Cận cảnh <select id="foc"><option value="-1">Tất cả</option></select></label>
+<label>Tốc độ <select id="spd"><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option></select></label>
+<input id="scrub" type="range" min="0" max="6500" value="0" step="10"><span id="tt">0,0 s</span></div>
+<table id="tb"></table>
+<p><small>Chuyển động chung: bật ra từ logo giữa (như kiểu 1), tới vị trí thì biểu tượng "dựng" lên phía trên logo; trước khi thu vào thì biểu tượng tan đi trước. Biểu tượng vẽ bằng nét vector đơn giản, không dùng ảnh. Vòng bao quanh đã thu sát logo giữa (bán kính 190 × 168, huy hiệu thu 85%); đã tính để không huy hiệu nào chạm nhau hay chạm logo giữa, kể cả khi cả vòng xoay.</small></p></div>
+<script>
+const BASE = 'jr_intro/', KIDS = ['hokkaido', 'east', 'central', 'west', 'shikoku', 'kyushu', 'freight'], NAME = { hokkaido: 'JR Hokkaido', east: 'JR East', central: 'JR Central', west: 'JR West', shikoku: 'JR Shikoku', kyushu: 'JR Kyushu', freight: 'JR Freight' };
+const THEME = { hokkaido: 'Sapporo (Hokkaido): tháp đồng hồ Sapporo, núi Yotei mờ phía sau, tuyết rơi', east: 'Tokyo: tháp Tokyo (sơn cam-trắng), Tokyo Skytree, nhà cao tầng, cánh hoa anh đào', central: 'Nagoya (Aichi): lâu đài Nagoya, đế đá dốc, mái đồng xanh, cá vàng shachihoko', west: 'Osaka: tháp Tsutenkaku, hai đài quan sát, đèn neon đổi màu, nhà thấp xung quanh', shikoku: 'Takamatsu (Kagawa): cầu Seto Ohashi, tàu chạy trên cầu, bát mì udon Sanuki bốc hơi', kyushu: 'Fukuoka: tháp Fukuoka ốp kính gương phản chiếu hoàng hôn, vịnh Hakata, thuyền chạy', freight: 'Đầu máy + toa phẳng chở container; xe nâng container tới gắp, chở đi, đặt xuống đất, quay lại (vòng lặp 6 giây)' };
+const W = 960, H = 540, CX = W / 2, CY = H / 2, CYC = 6500, RX = 190, RY = 168, BS = .85, KW = 60, GW = 155, B0 = 300, H1 = 4300;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), seg = (t, a, b) => clamp((t - a) / (b - a));
+const eio = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2, eout = u => 1 - Math.pow(1 - u, 3), ein = u => u * u * u;
+const eback = u => { const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); }, ebounce = u => { const n = 7.5625, d = 2.75; if (u < 1 / d) return n * u * u; if (u < 2 / d) return n * (u -= 1.5 / d) * u + .75; if (u < 2.5 / d) return n * (u -= 2.25 / d) * u + .9375; return n * (u -= 2.625 / d) * u + .984375; };
+const ang = i => -Math.PI / 2 + i * 2 * Math.PI / 7;
+const img = {}; let meta, ready = 0; const need = KIDS.length + 2;
+fetch(BASE + 'meta.json').then(r => r.json()).then(m => { meta = m; ok(); }); function ok() { if (++ready === need) init(); }
+KIDS.forEach(k => { const i = new Image(); i.onload = ok; i.src = BASE + 'jr_' + k + '.png'; img[k] = i; }); { const i = new Image(); i.onload = ok; i.src = BASE + 'jr_group_w.png'; img.grp = i; }
+
+// ---------- biểu tượng từng vùng: vẽ trong hệ toạ độ cục bộ x∈[-55,55], y∈[-40,34] (đáy ở y=32). q: 0 = chưa có … 1 = đủ; t: thời gian (ms) cho chuyển động lặp
+const E = {
+  hokkaido(c, q, t) {      // Sapporo (Hokkaido): tháp đồng hồ Sapporo (tòa nhà gỗ trắng, tháp chuông có đồng hồ), núi Yotei mờ phía sau, tuyết
+    c.save(); c.globalAlpha = q * .35; const Y = new Path2D(); Y.moveTo(-58, 28); Y.bezierCurveTo(-42, 26, -26, -2, -12, -22); Y.quadraticCurveTo(0, -27, 12, -22); Y.bezierCurveTo(26, -2, 42, 26, 58, 28); Y.closePath(); c.fillStyle = '#8eaed2'; c.fill(Y); c.fillStyle = '#f2f7fc'; c.beginPath(); c.moveTo(-14, -20); c.quadraticCurveTo(0, -27, 14, -20); c.lineTo(8, -9); c.lineTo(0, -13); c.lineTo(-8, -9); c.closePath(); c.fill(); c.restore();
+    c.save(); c.translate(0, 32); c.scale(1, eout(q)); c.translate(0, -32);
+    c.fillStyle = '#f1ede2'; c.fillRect(-27, 13, 54, 19); c.strokeStyle = 'rgba(110,100,80,.28)'; c.lineWidth = .5; for (let y = 15; y < 32; y += 2.4) { c.beginPath(); c.moveTo(-27, y); c.lineTo(27, y); c.stroke(); }
+    const lit = '#ffd98a'; for (const x of [-21, -13.5, 13.5, 21]) for (const y of [15.5, 24]) { c.fillStyle = (Math.floor(t / 900) + Math.round(x) + y) % 3 ? lit : '#6f8aa6'; c.fillRect(x - 2, y, 4, 5.4); c.strokeStyle = '#f7f4ea'; c.lineWidth = .5; c.strokeRect(x - 2, y, 4, 5.4); }
+    c.fillStyle = '#41584c'; c.beginPath(); c.moveTo(-31, 13.4); c.lineTo(-23, 6); c.lineTo(23, 6); c.lineTo(31, 13.4); c.closePath(); c.fill(); c.fillStyle = '#fbfdff'; c.beginPath(); c.moveTo(-26, 8.4); c.lineTo(-23, 6); c.lineTo(23, 6); c.lineTo(26, 8.4); c.lineTo(20, 8.4); c.lineTo(-20, 8.4); c.closePath(); c.fill();
+    c.fillStyle = '#f4f0e6'; c.fillRect(-7.5, -10, 15, 17); c.strokeStyle = 'rgba(110,100,80,.28)'; for (let y = -8; y < 6; y += 2.4) { c.beginPath(); c.moveTo(-7.5, y); c.lineTo(7.5, y); c.stroke(); }
+    c.fillStyle = '#f9f9f4'; c.beginPath(); c.arc(0, -3, 4.8, 0, 7); c.fill(); c.strokeStyle = '#3a3a34'; c.lineWidth = .9; c.stroke(); const mi = t / 1000 * .9, hr = mi / 12; c.lineWidth = .9; c.beginPath(); c.moveTo(0, -3); c.lineTo(Math.sin(mi) * 3.9, -3 - Math.cos(mi) * 3.9); c.stroke(); c.lineWidth = 1.2; c.beginPath(); c.moveTo(0, -3); c.lineTo(Math.sin(hr) * 2.5, -3 - Math.cos(hr) * 2.5); c.stroke();
+    c.fillStyle = '#41584c'; c.beginPath(); c.moveTo(-9.5, -9.6); c.lineTo(0, -26); c.lineTo(9.5, -9.6); c.closePath(); c.fill(); c.fillStyle = '#f4f0e6'; c.fillRect(-4, -17, 8, 7); c.fillStyle = '#4a4a44'; c.fillRect(-1.6, -16, 3.2, 5.6); c.strokeStyle = '#41584c'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, -26); c.lineTo(0, -33); c.stroke(); c.fillStyle = '#e8d27a'; c.beginPath(); c.arc(0, -33.5, 1.2, 0, 7); c.fill();
+    c.fillStyle = '#f8fbff'; c.fillRect(-60, 31, 120, 4); c.restore();
+    c.fillStyle = '#fff'; for (let i = 0; i < 26; i++) { const x = ((i * 41) % 112) - 56 + Math.sin(t / 650 + i) * 4, y = (t * (.02 + (i % 4) * .006) + i * 9) % 82 - 48, r = .8 + (i % 3) * .5; c.globalAlpha = q * .9; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); } c.globalAlpha = 1;
+  },
+  east(c, q, t) {      // Tokyo: tháp Tokyo (khung giàn, sơn cam-trắng), Skytree, nhà cao tầng, hoa anh đào
+    const B = [[-54, 9, 14], [-5, 8, 22], [22, 10, 30], [32, 9, 20], [43, 10, 26], [52, 8, 17], [10, 9, 16]]; B.forEach(([x, w, h], j) => { const hh = h * eout(seg(q, j * .05, .5 + j * .05)); c.fillStyle = 'rgba(52,88,128,.85)'; c.fillRect(x - w / 2, 32 - hh, w, hh);
+      if (q > .75) { c.fillStyle = 'rgba(255,225,140,.85)'; for (let r = 0; r < 6; r++) for (let s2 = 0; s2 < 2; s2++) if (r * 5 + 4 < hh && ((j * 7 + r * 3 + s2 + Math.floor(t / 500)) % 4)) c.fillRect(x - w / 2 + 2 + s2 * (w - 4) / 2, 32 - hh + 3 + r * 5, 2, 2.2); } });
+    const tw = eout(seg(q, .05, .75));      // Tokyo Tower: chân tháp rộng, bệ chính, bệ phụ, ăng-ten; sơn cam quốc tế xen trắng
+    c.save(); c.translate(-30, 32); c.scale(1, tw); const L = (x1, y1, x2, y2) => { c.moveTo(x1, y1); c.lineTo(x2, y2); };
+    c.fillStyle = 'rgba(233,85,43,.9)'; c.beginPath(); c.moveTo(-8, 0); c.quadraticCurveTo(-5.5, -14, -4.6, -25); c.lineTo(-2.6, -46); c.lineTo(-1.6, -58); c.lineTo(1.6, -58); c.lineTo(2.6, -46); c.lineTo(4.6, -25); c.quadraticCurveTo(5.5, -14, 8, 0); c.lineTo(5.4, 0); c.quadraticCurveTo(3.6, -12, 2.6, -24); c.lineTo(-2.6, -24); c.quadraticCurveTo(-3.6, -12, -5.4, 0); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = .6; c.beginPath(); for (let k = 0; k < 4; k++) { const y1 = -k * 6, y2 = -(k + 1) * 6; L(-5.8 + k * .7, y1, 5.8 - k * .7 + 0, y2); L(5.8 - k * .7, y1, -5.8 + k * .7, y2); } c.stroke();
+    c.fillStyle = '#f0f3f6'; c.fillRect(-5.2, -27, 10.4, 3.2); c.fillStyle = '#e9552b'; c.fillRect(-5.2, -27, 10.4, 1.1); c.fillStyle = '#f0f3f6'; c.fillRect(-3.2, -49, 6.4, 2.4); c.fillStyle = '#e9552b'; c.fillRect(-3.2, -49, 6.4, 1); c.fillRect(-.45, -72, .9, 14); c.fillStyle = '#fff'; for (const yy of [-66, -61]) c.fillRect(-.5, yy, 1, 2.2); c.restore();
+    const sk = eout(seg(q, .2, .85)); c.save(); c.translate(-10, 32); c.scale(1, sk);      // Skytree: chân ba cạnh, thân tròn thon, hai đài quan sát, ăng-ten
+    const gl = c.createLinearGradient(-4, 0, 4, 0); gl.addColorStop(0, '#9fb9d6'); gl.addColorStop(.5, '#e6f1fc'); gl.addColorStop(1, '#8fa9c8'); c.fillStyle = gl; c.beginPath(); c.moveTo(-5.5, 0); c.quadraticCurveTo(-2.4, -14, -1.5, -28); c.lineTo(-1.1, -60); c.lineTo(1.1, -60); c.lineTo(1.5, -28); c.quadraticCurveTo(2.4, -14, 5.5, 0); c.closePath(); c.fill();
+    c.fillStyle = '#d6e6f5'; c.beginPath(); c.ellipse(0, -47, 5.4, 1.7, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(0, -56, 3.7, 1.3, 0, 0, 7); c.fill(); c.fillRect(-.4, -78, .8, 20); if (q > .8 && Math.floor(t / 500) % 2) { c.fillStyle = '#7fd0ff'; c.fillRect(-.9, -78, 1.8, 1.8); } c.restore();
+    for (let i = 0; i < 7; i++) { const age = (t / 2600 + i / 7) % 1, x = -50 + i * 16 + Math.sin(age * 7 + i) * 7 + age * 18, y = -42 + age * 74; c.save(); c.translate(x, y); c.rotate(age * 6 + i); c.globalAlpha = q * (1 - age * .4); c.fillStyle = '#ffb7cd'; c.beginPath(); c.moveTo(0, -1.8); c.quadraticCurveTo(2.2, -.4, 1, 1.8); c.lineTo(0, .9); c.lineTo(-1, 1.8); c.quadraticCurveTo(-2.2, -.4, 0, -1.8); c.fill(); c.restore(); }
+  },
+  central(c, q, t) {      // Nagoya (Aichi): lâu đài Nagoya, đế đá dốc, tháp chính 5 tầng tường trắng mái đồng xanh, cá vàng shachihoko ở hai đầu nóc, tháp nhỏ bên cạnh
+    c.save(); c.translate(0, 32); c.scale(1, eout(q)); c.translate(0, -32);
+    const sg = c.createLinearGradient(0, 14, 0, 32); sg.addColorStop(0, '#a8a8a2'); sg.addColorStop(1, '#6c6e6a'); c.fillStyle = sg; c.beginPath(); c.moveTo(-40, 32); c.quadraticCurveTo(-30, 28, -25, 14); c.lineTo(25, 14); c.quadraticCurveTo(30, 28, 40, 32); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(30,30,30,.25)'; c.lineWidth = .5; for (let y = 17; y < 32; y += 3.2) { c.beginPath(); c.moveTo(-40, y); c.lineTo(40, y); c.stroke(); for (let x = -36 + ((y * 7) % 6); x < 38; x += 6) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + 3.2); c.stroke(); } }
+    const roof = (cx2, hw, y, h, wallh) => { c.fillStyle = '#f3f0e7'; c.fillRect(cx2 - hw, y - wallh, hw * 2, wallh); c.fillStyle = 'rgba(40,50,60,.7)'; for (let x = cx2 - hw + 3; x < cx2 + hw - 2; x += 5) c.fillRect(x, y - wallh + 1.6, 2, 2); const g = c.createLinearGradient(0, y - wallh - h, 0, y - wallh); g.addColorStop(0, '#6cc4a6'); g.addColorStop(1, '#2f8570'); c.fillStyle = g; c.beginPath(); c.moveTo(cx2 - hw - 5, y - wallh + .6); c.lineTo(cx2 + hw + 5, y - wallh + .6); c.lineTo(cx2 + hw - 1.5, y - wallh - h); c.lineTo(cx2 - hw + 1.5, y - wallh - h); c.closePath(); c.fill(); c.fillStyle = '#e9edea'; c.fillRect(cx2 - hw - 5, y - wallh + .6, hw * 2 + 10, .8); };
+    roof(-28, 8, 15, 3.4, 8); c.fillStyle = '#e9edea'; c.fillRect(-40, 14.5, 80, .8);      // tháp nhỏ (kobuko) bên trái
+    let y = 14.5; const Wd = [19, 16, 13.5, 11, 8.5]; Wd.forEach((hw, i) => { roof(0, hw, y, 4, 5.8); y -= 5.8 + 4; });
+    const ty = y; c.fillStyle = '#f3f0e7'; c.fillRect(-7, ty - 5, 14, 5); const rg = c.createLinearGradient(0, ty - 12, 0, ty - 5); rg.addColorStop(0, '#6cc4a6'); rg.addColorStop(1, '#2f8570'); c.fillStyle = rg; c.beginPath(); c.moveTo(-10, ty - 4.4); c.lineTo(10, ty - 4.4); c.lineTo(5, ty - 12); c.lineTo(-5, ty - 12); c.closePath(); c.fill();
+    c.strokeStyle = '#e9c24a'; c.lineWidth = 1; c.beginPath(); c.moveTo(-5, ty - 12); c.lineTo(5, ty - 12); c.stroke();
+    const shachi = dir => { c.save(); c.translate(dir * 5.6, ty - 12.2); c.scale(dir, 1); c.fillStyle = '#f2c230'; c.beginPath(); c.moveTo(-1.8, 0); c.quadraticCurveTo(-2.8, -4, -1, -7.2); c.quadraticCurveTo(0, -6, 1.2, -7.8); c.quadraticCurveTo(2.4, -4, 1.8, 0); c.closePath(); c.fill(); c.fillStyle = '#b8870f'; c.fillRect(-.6, -4, .5, 3); c.restore(); }; shachi(-1); shachi(1);
+    c.restore();
+  },
+  west(c, q, t) {      // Osaka: tháp Tsutenkaku (khung giàn hình tháp, hai đài quan sát, mái vàng, ăng-ten, đèn đổi màu theo thời tiết), nhà thấp xung quanh
+    c.save(); c.translate(0, 32); c.scale(1, eout(q)); c.translate(0, -32);
+    c.fillStyle = 'rgba(40,66,100,.85)'; for (const [x, w, h] of [[-50, 12, 9], [-38, 9, 14], [-27, 10, 7], [26, 10, 8], [37, 9, 15], [49, 12, 10]]) { c.fillRect(x - w / 2, 32 - h, w, h); }
+    c.fillStyle = 'rgba(255,225,140,.8)'; for (const [x, h] of [[-38, 14], [37, 15], [-50, 9], [49, 10]]) for (let r = 0; r < h - 4; r += 4) c.fillRect(x - 2, 29 - r, 2, 2);
+    const hue = 200 - 160 * (.5 + .5 * Math.sin(t / 1600)), neon = `hsl(${hue},90%,62%)`, xl = y => -15.5 + 9.5 * ((32 - y) / 38);
+    c.strokeStyle = '#d8d4c6'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-15.5, 32); c.lineTo(-6, -6); c.moveTo(15.5, 32); c.lineTo(6, -6); c.stroke();
+    c.lineWidth = .8; c.beginPath(); const ys = [32, 24, 16, 8, 0]; ys.forEach((y, i) => { c.moveTo(xl(y), y); c.lineTo(-xl(y), y); if (i < ys.length - 1) { const y2 = ys[i + 1]; c.moveTo(xl(y), y); c.lineTo(-xl(y2), y2); c.moveTo(-xl(y), y); c.lineTo(xl(y2), y2); } }); c.stroke();
+    c.fillStyle = '#e8dfc6'; c.fillRect(-20, 26, 40, 6); c.fillStyle = '#8f7d4c'; c.fillRect(-20, 26, 40, 1);
+    c.fillStyle = '#efe3c4'; c.beginPath(); c.roundRect(-12, -14, 24, 9, 1.6); c.fill(); c.strokeStyle = '#c9a24a'; c.lineWidth = .9; c.stroke(); c.fillStyle = 'rgba(40,60,90,.8)'; for (let x = -10; x < 10; x += 4.2) c.fillRect(x, -12, 2.6, 4);
+    c.fillStyle = '#e6d9b8'; c.beginPath(); c.roundRect(-7, -22, 14, 8, 1.4); c.fill(); c.strokeStyle = '#c9a24a'; c.stroke(); c.fillStyle = 'rgba(40,60,90,.8)'; for (let x = -5.5; x < 5; x += 3.6) c.fillRect(x, -20, 2.2, 3.4);
+    c.fillStyle = '#d6b04a'; c.beginPath(); c.moveTo(-5, -22); c.lineTo(5, -22); c.lineTo(3, -27.5); c.lineTo(-3, -27.5); c.closePath(); c.fill(); c.strokeStyle = '#cfd4d8'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, -27.5); c.lineTo(0, -40); c.stroke();
+    c.shadowColor = neon; c.shadowBlur = 5; c.strokeStyle = neon; c.lineWidth = 1.4; c.beginPath(); c.roundRect(-12, -14, 24, 9, 1.6); c.stroke(); c.beginPath(); c.moveTo(-3, -27.5); c.lineTo(3, -27.5); c.stroke(); c.fillStyle = neon; c.beginPath(); c.arc(0, -40, 1.3, 0, 7); c.fill(); c.shadowBlur = 0;
+    c.restore();
+  },
+  shikoku(c, q, t) {      // cầu Seto Ohashi (Minami Bisan-Seto, treo hai tầng đường bộ + đường sắt): hai tháp có thanh giằng, cáp võng, giàn đỡ chữ X, tàu chạy trên cầu, núi và biển
+    c.globalAlpha = q * .55; c.fillStyle = '#35597f'; c.beginPath(); c.moveTo(-60, 16); c.quadraticCurveTo(-46, -2, -30, 8); c.quadraticCurveTo(-22, 12, -14, 16); c.closePath(); c.fill(); c.beginPath(); c.moveTo(14, 16); c.quadraticCurveTo(34, -6, 60, 14); c.lineTo(60, 16); c.closePath(); c.fill(); c.globalAlpha = 1;
+    const sea = c.createLinearGradient(0, 16, 0, 36); sea.addColorStop(0, 'rgba(80,150,215,.65)'); sea.addColorStop(1, 'rgba(20,60,110,.3)'); c.fillStyle = sea; c.globalAlpha = q; c.fillRect(-60, 16, 120, 20); c.globalAlpha = 1;
+    c.strokeStyle = 'rgba(180,220,250,.55)'; c.lineWidth = 1; for (let r = 0; r < 3; r++) { c.globalAlpha = q * (.8 - r * .2); c.beginPath(); for (let x = -58; x <= 58; x += 3) { const y = 22 + r * 5 + Math.sin(x / 6 + t / 450 + r * 2) * 1.5; x === -58 ? c.moveTo(x, y) : c.lineTo(x, y); } c.stroke(); } c.globalAlpha = 1;
+    const dk = eout(seg(q, 0, .45)), tw = eout(seg(q, .2, .65)), cb = eout(seg(q, .5, 1)), DY = 10;
+    const x0 = -58, x1 = -58 + 116 * dk; c.fillStyle = '#e9f3fb'; c.fillRect(x0, DY, x1 - x0, 2.2); c.fillStyle = '#9db8d2'; c.fillRect(x0, DY + 3.8, x1 - x0, 1.2); c.strokeStyle = '#d6e6f4'; c.lineWidth = .7; c.beginPath(); for (let x = x0; x < x1 - 3; x += 3.2) { c.moveTo(x, DY + 2.2); c.lineTo(x + 3.2, DY + 3.8); c.moveTo(x + 3.2, DY + 2.2); c.lineTo(x, DY + 3.8); } c.stroke();
+    c.fillStyle = '#e9f3fb'; for (const x of [-52, -26, 0, 26, 52]) c.fillRect(x - .8, DY + 5, 1.6, 14 * dk);
+    for (const x of [-24, 24]) { const h = 46 * tw; c.fillStyle = '#f2f8fd'; c.fillRect(x - 3, DY - h, 1.5, h); c.fillRect(x + 1.5, DY - h, 1.5, h); c.fillRect(x - 3, DY - h, 6, 1.4); c.fillStyle = '#c7dbed'; for (const f of [.25, .5, .75]) c.fillRect(x - 3, DY - h * f, 6, 1.1); }
+    if (cb > 0) { c.save(); c.strokeStyle = '#f2f8fd'; c.lineWidth = 1.3; c.setLineDash([400, 400]); c.lineDashOffset = 400 * (1 - cb); c.beginPath(); c.moveTo(-58, DY - 2); c.quadraticCurveTo(-42, DY - 32, -24, DY - 46); c.quadraticCurveTo(0, DY - 2, 24, DY - 46); c.quadraticCurveTo(42, DY - 32, 58, DY - 2); c.stroke(); c.restore();
+      c.strokeStyle = 'rgba(235,245,255,.8)'; c.lineWidth = .6; c.globalAlpha = seg(cb, .7, 1); const cy = x => { const ax = Math.abs(x); if (ax >= 24) { const s = (ax - 24) / 34, u = 1 - s; return (DY - 46) * u * u + 2 * u * s * (DY - 32) + s * s * (DY - 2); } const s = 1 - ax / 24; return (DY - 46) * (1 - s) * (1 - s) * 0 + (DY - 46) * s * s + 2 * s * (1 - s) * (DY - 2) + (DY - 46) * 0 - 0 + (DY - 46) * (1 - s) * (1 - s) * 0; };
+      for (let x = -54; x <= 54; x += 4.5) { if (Math.abs(Math.abs(x) - 24) < 2) continue; const yy = Math.min(DY, cy(x)); c.beginPath(); c.moveTo(x, DY); c.lineTo(x, yy); c.stroke(); } c.globalAlpha = 1; }
+    if (dk > .95) { const tx = ((t / 45) % 150) - 75; c.fillStyle = '#f7fbff'; c.fillRect(tx, DY - 3.4, 22, 3.4); c.fillStyle = '#2f8fd8'; c.fillRect(tx, DY - 1.8, 22, .9); }
+    const mq = seg(q, .7, 1); if (mq > 0) { const s2 = eback(mq); c.save(); c.translate(46, -26); c.scale(s2 * .95, s2 * .95); c.globalAlpha = mq;      // bát mì udon Sanuki (đặc sản Kagawa)
+      c.strokeStyle = '#f2dfae'; c.lineWidth = 1.1; c.beginPath(); for (let i = -5; i <= 5; i += 2.5) { c.moveTo(i, -1); c.quadraticCurveTo(i + 2, -4, i - 1, -7); } c.stroke(); c.fillStyle = '#f7efe0'; c.beginPath(); c.moveTo(-8, -1); c.lineTo(8, -1); c.quadraticCurveTo(7, 7, 0, 8); c.quadraticCurveTo(-7, 7, -8, -1); c.fill(); c.strokeStyle = '#2f6fc0'; c.lineWidth = .8; c.beginPath(); c.moveTo(-7.4, 1.8); c.lineTo(7.4, 1.8); c.stroke(); c.fillStyle = '#e6a23c'; c.beginPath(); c.arc(3, -3, 1.6, 0, 7); c.fill(); c.fillStyle = '#5ba04a'; c.fillRect(-3.5, -3.4, 2.4, .9);
+      c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = .8; for (let i = 0; i < 3; i++) { const age = (t / 1800 + i / 3) % 1; c.globalAlpha = mq * (1 - age) * .7; c.beginPath(); c.moveTo(-3 + i * 3, -8 - age * 8); c.quadraticCurveTo(-1 + i * 3 + Math.sin(age * 6 + i) * 2, -11 - age * 8, -3 + i * 3, -14 - age * 8); c.stroke(); } c.restore(); }
+  },
+  kyushu(c, q, t) {      // Fukuoka: tháp Fukuoka (lăng trụ tam giác ốp kính gương, 234 m), vịnh Hakata, bầu trời hoàng hôn phản chiếu trên kính
+    const sky = c.createRadialGradient(0, 8, 2, 0, 8, 56); sky.addColorStop(0, 'rgba(255,170,110,.32)'); sky.addColorStop(1, 'rgba(255,120,80,0)'); c.fillStyle = sky; c.globalAlpha = q; c.fillRect(-60, -44, 120, 80); c.globalAlpha = 1;
+    const sea = c.createLinearGradient(0, 26, 0, 36); sea.addColorStop(0, 'rgba(80,130,190,.65)'); sea.addColorStop(1, 'rgba(20,45,85,.4)'); c.fillStyle = sea; c.globalAlpha = q; c.fillRect(-60, 27, 120, 9); c.globalAlpha = 1;
+    c.strokeStyle = 'rgba(190,220,250,.5)'; c.lineWidth = .9; for (let r = 0; r < 2; r++) { c.globalAlpha = q * (.8 - r * .3); c.beginPath(); for (let x = -58; x <= 58; x += 3) { const y = 30 + r * 3 + Math.sin(x / 6 + t / 500 + r * 2) * 1.2; x === -58 ? c.moveTo(x, y) : c.lineTo(x, y); } c.stroke(); } c.globalAlpha = 1;
+    c.fillStyle = '#243a5a'; c.globalAlpha = q; for (const [x, w, h] of [[-44, 14, 8], [-30, 10, 12], [28, 12, 10], [42, 14, 7]]) c.fillRect(x - w / 2, 28 - h, w, h); c.globalAlpha = 1;
+    c.save(); c.translate(0, 28); c.scale(1, eout(q)); c.translate(0, -28);
+    const hb = 10, ht = 4.2, top = -36, edge = 1.5, lg = c.createLinearGradient(0, top, 0, 28); lg.addColorStop(0, '#ffd9b8'); lg.addColorStop(.35, '#a6cbec'); lg.addColorStop(1, '#3f6da3'); const rg = c.createLinearGradient(0, top, 0, 28); rg.addColorStop(0, '#d9a0a0'); rg.addColorStop(.4, '#6b8fc0'); rg.addColorStop(1, '#223f6b');
+    c.fillStyle = lg; c.beginPath(); c.moveTo(-hb, 28); c.lineTo(edge, 28); c.lineTo(edge * .5, top); c.lineTo(-ht, top); c.closePath(); c.fill(); c.fillStyle = rg; c.beginPath(); c.moveTo(edge, 28); c.lineTo(hb, 28); c.lineTo(ht, top); c.lineTo(edge * .5, top); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.28)'; c.lineWidth = .6; for (let k = 0; k < 6; k++) { const yy = top + 8 + k * 11; c.beginPath(); c.moveTo(-hb + (yy - top) * (hb - ht) / (28 - top) * -1 + 0, yy); c.lineTo(hb - (28 - yy) * 0, yy); c.stroke(); }
+    c.fillStyle = '#2a3547'; c.fillRect(-ht - 1.2, top - 4, 2 * ht + 2.4, 4.2); c.fillStyle = '#c9d6e4'; c.fillRect(-ht, top - 5.4, 2 * ht, 1.4);
+    c.strokeStyle = '#d6dde6'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, top - 5.4); c.lineTo(0, -44); c.stroke(); if (Math.floor(t / 600) % 2) { c.fillStyle = '#ff4a3a'; c.beginPath(); c.arc(0, -44.2, 1.3, 0, 7); c.fill(); }
+    c.fillStyle = '#e8edf2'; c.fillRect(-18, 24, 36, 4); c.fillStyle = '#9fb0c4'; c.fillRect(-18, 24, 36, 1); c.restore();
+    const bx = ((t / 80) % 150) - 75; c.globalAlpha = q; c.fillStyle = '#f2f5f8'; c.beginPath(); c.moveTo(bx - 5, 31); c.lineTo(bx + 5, 31); c.lineTo(bx + 3, 33.5); c.lineTo(bx - 3, 33.5); c.closePath(); c.fill(); c.fillRect(bx - 1.5, 28.8, 3, 2.2); c.globalAlpha = 1;
+  },
+  freight(c, q, t) {      // JR Freight: đầu máy + toa phẳng chở container 12ft; xe nâng container (reach stacker) chạy tới, gắp một container khỏi toa, chở đi đặt xuống đất rồi quay lại; vòng lặp 6 giây
+    c.strokeStyle = 'rgba(150,170,190,.55)'; c.lineWidth = 1; c.globalAlpha = q; c.beginPath(); c.moveTo(-58, 32.5); c.lineTo(58, 32.5); c.stroke(); c.strokeStyle = 'rgba(120,140,160,.45)'; for (let x = -58; x < 58; x += 6) { c.beginPath(); c.moveTo(x, 33); c.lineTo(x + 2, 33); c.stroke(); } c.globalAlpha = 1;
+    const wp = eout(seg(q, 0, .3)); c.globalAlpha = wp;
+    const lx = -57, lw = 33, ly = 17, lh = 12; c.fillStyle = '#0d5f8c'; c.beginPath(); c.moveTo(lx, ly + lh); c.lineTo(lx, ly + 3); c.lineTo(lx + 4, ly); c.lineTo(lx + lw - 4, ly); c.lineTo(lx + lw, ly + 3); c.lineTo(lx + lw, ly + lh); c.closePath(); c.fill(); c.fillStyle = '#5fb7e8'; c.fillRect(lx, ly + 6, lw, 1.6); c.fillStyle = '#eaf6ff'; c.fillRect(lx + 3, ly + 1.6, 4, 3); c.fillRect(lx + lw - 7, ly + 1.6, 4, 3); c.fillStyle = '#14202c'; c.fillRect(lx + 12, ly + 3, 9, 2.4);
+    c.strokeStyle = '#cfd8e0'; c.lineWidth = 1; c.beginPath(); c.moveTo(lx + 13, ly); c.lineTo(lx + 16.5, ly - 4); c.lineTo(lx + 20, ly); c.moveTo(lx + 14.5, ly - 4); c.lineTo(lx + 18.5, ly - 4); c.stroke(); c.fillStyle = '#10161e'; for (const x of [4, 9, 24, 29]) { c.beginPath(); c.arc(lx + x, ly + lh + 1.6, 2, 0, 7); c.fill(); }
+    c.fillStyle = '#2b3846'; c.fillRect(-23, 26, 38, 2.4); c.fillStyle = '#10161e'; for (const dx of [4, 9, 29, 34]) { c.beginPath(); c.arc(-23 + dx, 30.6, 2, 0, 7); c.fill(); } c.globalAlpha = 1;
+    const u = (t % 6000) / 6000, L = (a, b, k) => a + (b - a) * clamp(k), E2 = eio;
+    const wag = [[-21, '#0d9a8c'], [-10, '#e77e00'], [1, '#c0392b']], tgt = 1, tcx = tgt + 5.5;      // container bị gắp: toa cuối (đỏ)
+    // pha: 0-.12 xe vào; .12-.3 cần với tới; .3-.48 nhấc lên; .48-.7 chở ra và hạ xuống; .7-.8 nhả, rút cần; .8-1 xe lùi đi, container hạ trở lại toa
+    let off = 46, tipx, tipy, cx = tcx, cy = 18, held = false, onG = false, ghost = 1;
+    if (u < .12) { off = L(46, 0, E2(u / .12)); } else { off = 0; }
+    const px = () => 31 + off, py = 17;
+    const rest = () => [px() - 15, py - 7];
+    if (u < .12) { [tipx, tipy] = rest(); }
+    else if (u < .3) { const k = E2((u - .12) / .18), r = rest(); tipx = L(r[0], tcx, k); tipy = L(r[1], 14, k); }
+    else if (u < .48) { const k = E2((u - .3) / .18); tipx = tcx; tipy = L(14, 3, k); held = true; cx = tcx; cy = L(18, 7, k); off = L(0, 4, k); }
+    else if (u < .7) { const k = E2((u - .48) / .22); off = L(4, 22, k); const gx = 17; cx = L(tcx, gx, k); cy = L(7, 24.5, k); tipx = cx; tipy = cy - 4; held = true; }
+    else if (u < .8) { const k = E2((u - .7) / .1); off = 22; const r = rest(); tipx = L(17, r[0] + 22 - 22, k); tipy = L(20.5, r[1], k); tipx = L(17, px() - 15, k); held = false; onG = true; cx = 17; cy = 24.5; }
+    else { const k = E2((u - .8) / .2); off = L(22, 56, k); [tipx, tipy] = [px() - 15, py - 7]; onG = true; cx = 17; cy = 24.5; ghost = 1 - clamp(k * 2); }
+    // container trên toa (3 cái; cái bị gắp ẩn khi đã nhấc/đã đặt, hiện lại dần cuối vòng)
+    wag.forEach(([x, col], m) => { const isT = m === tgt || m === 2; if (m === 2 && (u >= .12 && u < .8)) return; let al = wp; if (m === 2 && u >= .8) al *= clamp((u - .85) / .1); const yy = 18; c.globalAlpha = al; c.fillStyle = col; c.fillRect(x, yy, 11, 8); c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = .6; for (let k2 = 1; k2 < 5; k2++) { c.beginPath(); c.moveTo(x + k2 * 2.2, yy + .5); c.lineTo(x + k2 * 2.2, yy + 7.5); c.stroke(); } });
+    c.globalAlpha = wp;
+    // container đang được nhấc / đã đặt xuống đất
+    if ((held || onG) && u < 1) { c.globalAlpha = wp * (onG ? ghost : 1); c.fillStyle = '#c0392b'; c.fillRect(cx - 5.5, cy - 8 + 8 * 0, 11, 8); c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = .6; for (let k2 = 1; k2 < 5; k2++) { c.beginPath(); c.moveTo(cx - 5.5 + k2 * 2.2, cy - 7.5); c.lineTo(cx - 5.5 + k2 * 2.2, cy - .5); c.stroke(); } }
+    // xe nâng
+    c.globalAlpha = wp; const X0 = 24 + off, bodyc = '#e0a31c';
+    c.fillStyle = bodyc; c.fillRect(X0, 20, 26, 8); c.fillStyle = '#c98f10'; c.fillRect(X0, 26, 26, 2);
+    c.fillStyle = '#f2b72c'; c.fillRect(X0 + 15, 11, 10, 9); c.fillStyle = '#2a3b4f'; c.fillRect(X0 + 16, 12, 5, 5);
+    c.fillStyle = '#1a1d22'; for (const wx of [X0 + 5, X0 + 21]) { c.beginPath(); c.arc(wx, 29.2, 3.8, 0, 7); c.fill(); c.fillStyle = '#9aa5b1'; c.beginPath(); c.arc(wx, 29.2, 1.5, 0, 7); c.fill(); c.fillStyle = '#1a1d22'; }
+    const pvx = X0 + 8, pvy = 18, bx2 = tipx == null ? pvx - 15 : tipx + 0, by2 = tipy == null ? pvy - 7 : tipy;
+    c.strokeStyle = '#d6a21f'; c.lineWidth = 3; c.lineCap = 'butt'; c.beginPath(); c.moveTo(pvx, pvy); c.lineTo(bx2 + 6, by2 + 1.5); c.stroke(); c.strokeStyle = '#8a6a10'; c.lineWidth = 1; c.beginPath(); c.moveTo(pvx, pvy); c.lineTo(bx2 + 6, by2 + 1.5); c.stroke();
+    c.fillStyle = '#3a4350'; c.fillRect(bx2 - 7, by2 + 1, 14, 2.4); c.fillStyle = '#cfd8e0'; c.fillRect(bx2 - 6.5, by2 + 3, 1.6, 2); c.fillRect(bx2 + 4.9, by2 + 3, 1.6, 2); c.globalAlpha = 1;
+  },
+};
+// ---------- khung hình
+const cv = document.getElementById('cv'), c = cv.getContext('2d'); let sc = 1, cur = 0, foc = -1;
+function kh(k) { return KW * meta[k].h / meta[k].w; }
+function anchor(i, t) {      // vị trí (x, y), tỉ lệ, alpha, mức hiện của biểu tượng q
+  const u = seg(t, B0 + i * 70, B0 + i * 70 + 800), v = seg(t, H1 + (6 - i) * 50, H1 + (6 - i) * 50 + 700), rho = (u <= 0 ? 0 : u >= 1 ? 1 : eback(u)) * (1 - eio(v)), phi = .5 * eio(seg(t, B0, H1)), a = ang(i) + phi;
+  const q = eout(seg(t, B0 + i * 70 + 600, B0 + i * 70 + 1700)) * (1 - eio(seg(t, H1 - 500 + (6 - i) * 50, H1 + (6 - i) * 50 + 150)));
+  return { x: CX + Math.cos(a) * RX * rho, y: CY + Math.sin(a) * RY * rho, s: .35 + .65 * clamp(rho), al: clamp(rho * 1.6) * (1 - clamp((v - .55) / .45)), q };
+}
+function draw(t) {
+  cur = t; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.setTransform(sc, 0, 0, sc, 0, 0);
+  if (foc >= 0) { const a = anchor(foc, Math.min(Math.max(t, B0 + 900), H1 + 200)); c.translate(CX, CY); c.scale(3.1, 3.1); c.translate(-a.x, -a.y - 16); }
+  const gh = GW * meta.group.h / meta.group.w; c.save(); c.shadowColor = 'rgba(170,205,255,.5)'; c.shadowBlur = 12; c.drawImage(img.grp, CX - GW / 2, CY - gh / 2, GW, gh); c.restore();
+  KIDS.forEach((k, i) => { const a = anchor(i, t); if (a.al <= .003) return; const h = kh(k) * 1.0;
+    c.save(); c.translate(a.x, a.y); c.scale(a.s * BS, a.s * BS); c.globalAlpha = a.al;
+    if (a.q > .001) { c.save(); c.translate(0, -34); c.scale(.85, .85); c.globalAlpha = a.al; E[k](c, a.q, t); c.restore(); }
+    const lw = KW, lh = h, ly = 24; const hg = c.createRadialGradient(0, ly, 4, 0, ly, lw * .72); hg.addColorStop(0, 'rgba(5,8,12,.55)'); hg.addColorStop(1, 'rgba(5,8,12,0)'); c.fillStyle = hg; c.beginPath(); c.arc(0, ly, lw * .72, 0, 7); c.fill();
+    c.drawImage(img[k], -lw / 2, ly - lh / 2, lw, lh); c.restore(); });
+  document.getElementById('scrub').value = t; document.getElementById('tt').textContent = (t / 1000).toFixed(1).replace('.', ',') + ' s';
+}
+function resize() { const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1; cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); sc = cv.width / W; draw(cur); }
+let playing = true, t0 = 0, base = 0, spd = 1; const $ = id => document.getElementById(id);
+function tick(now) { if (playing) draw((base + (now - t0) * spd) % CYC); requestAnimationFrame(tick); }
+function init() {
+  const sel = $('foc'); KIDS.forEach((k, i) => { const o = document.createElement('option'); o.value = i; o.textContent = NAME[k]; sel.appendChild(o); });
+  $('tb').innerHTML = KIDS.map(k => '<tr><td>' + NAME[k] + '</td><td>' + THEME[k] + '</td></tr>').join('');
+  sel.onchange = e => { foc = +e.target.value; draw(cur); }; $('play').onclick = () => { playing = !playing; $('play').textContent = playing ? '⏸ Tạm dừng' : '▶ Chạy'; if (playing) { base = cur; t0 = performance.now(); } };
+  $('replay').onclick = () => { base = 0; t0 = performance.now(); playing = true; $('play').textContent = '⏸ Tạm dừng'; }; $('spd').onchange = e => { base = cur; t0 = performance.now(); spd = +e.target.value; };
+  $('scrub').oninput = e => { playing = false; $('play').textContent = '▶ Chạy'; draw(+e.target.value); };
+  resize(); addEventListener('resize', resize); requestAnimationFrame(now => { t0 = now; requestAnimationFrame(tick); });
+}
+</script></body></html>

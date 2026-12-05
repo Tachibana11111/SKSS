@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>Mockup (phương án B): JNR → JR Group → glitch thành hàng 7 logo → glitch về JR Group → zoom</title>
+<style>
+html,body{margin:0;background:#0b0f14;color:#cfe0f2;font:14px/1.5 system-ui,"Yu Gothic",sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:14px}
+h1{font-size:16px;margin:0 0 8px;color:#e6f1fc}
+#stage{position:relative;width:100%;aspect-ratio:16/9;background:#05080c;overflow:hidden;border:1px solid #223;border-radius:6px}
+#stage canvas,#stage .layer{position:absolute;inset:0;width:100%;height:100%}
+#introPH{background:radial-gradient(ellipse at 50% 66%,#183458 0%,#05080c 70%)}
+#dark{background:radial-gradient(ellipse at 50% 50%,#0a1018 0%,#05080c 75%)}
+#cap{position:absolute;left:12px;bottom:10px;font-size:12px;color:#8fb4d8;letter-spacing:.5px;text-shadow:0 0 6px #000}
+.bar{display:flex;gap:10px;align-items:center;margin:10px 0;flex-wrap:wrap}
+button,select{background:#14202e;color:#dbe9f7;border:1px solid #2c4560;border-radius:4px;padding:5px 12px;font:inherit;cursor:pointer}
+button:hover{background:#1b2d41}
+input[type=range]{flex:1;min-width:240px}
+.ph{display:flex;font-size:11px;color:#7f9ab5;margin-top:2px}
+.ph span{border-left:1px solid #2c4560;padding-left:4px;overflow:hidden;white-space:nowrap}
+small{color:#7f9ab5}
+</style></head><body><div class="wrap">
+<h1>Phương án B: JNR → glitch → JR Group → glitch thành hàng 7 logo (3 giây) → glitch về JR Group → zoom xuyên khe giữa J và R → intro</h1>
+<div id="stage">
+  <div id="introPH" class="layer"><canvas id="ph"></canvas></div>
+  <div id="dark" class="layer"></div>
+  <canvas id="cv"></canvas>
+  <div id="cap"></div>
+</div>
+<div class="bar">
+  <button id="play">⏸ Tạm dừng</button><button id="replay">↻ Phát lại</button>
+  <label>Tốc độ <select id="spd"><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option></select></label>
+  <input id="scrub" type="range" min="0" max="15400" value="0" step="10"><span id="tt">0,0 s</span>
+</div>
+<div class="ph" id="phs"></div>
+<p><small>Logo JNR (Public domain, Wikimedia Commons) và 8 logo JR cắt từ ảnh tổng hợp <code>JR_logo.png</code> do bạn cung cấp; chỉ dùng cá nhân. Khung bên dưới lớp logo là bản <b>giữ chỗ</b> của intro hiện tại (bản đồ mờ + chữ), không phải intro thật. Điểm zoom: khe hở giữa chữ J và R của logo JR Group.</small></p>
+</div>
+<script>
+const BASE = 'jr_intro/', W = 960, H = 540, CX = W / 2, CY = H / 2;
+const KIDS = ['hokkaido', 'east', 'central', 'west', 'shikoku', 'kyushu', 'freight'];       // theo chiều kim đồng hồ từ đỉnh
+const T = { fadeIn: [600, 1700], glitch: [3000, 3900], g2: [5900, 6800], row: [6800, 9800], g3: [9800, 10700], zoom: [12700, 14400], end: 15400 };
+const PH = [['JNR hiện dần', 600, 3000], ['Glitch → JR Group', 3000, 3900], ['JR Group (2 s)', 3900, 5900], ['Glitch → 7 logo', 5900, 6800], ['Hàng 7 logo (3 s)', 6800, 9800], ['Glitch → JR Group', 9800, 10700], ['JR Group (2 s)', 10700, 12700], ['Zoom', 12700, 14400], ['Intro', 14400, 15400]];
+const img = {}; let ready = 0, meta = null;
+function load(k, src) { const i = new Image(); i.onload = () => { if (++ready === need) start(); }; i.src = src; img[k] = i; }
+const need = 2 + KIDS.length + 1;
+fetch(BASE + 'meta.json').then(r => r.json()).then(m => { meta = m; if (++ready === need) start(); });
+load('jnr', BASE + 'jnr_logo_w.svg'); load('grp', BASE + 'jr_group_w_x16.png'); KIDS.forEach(k => load(k, BASE + 'jr_' + k + '.png'));
+
+const cv = document.getElementById('cv'), c = cv.getContext('2d'), ph = document.getElementById('ph'), pc = ph.getContext('2d'), stage = document.getElementById('stage'), dark = document.getElementById('dark');
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), seg = (t, [a, b]) => clamp((t - a) / (b - a));
+const eio = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2, eout = u => 1 - Math.pow(1 - u, 3), ein = u => u * u * u, smooth = u => u * u * (3 - 2 * u);
+const eback = u => { const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); };
+const rnd = (i, s) => { const x = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return x - Math.floor(x); };
+let sc = 1, tmp = null;
+
+// kích thước logo trên khung logic 960×540
+const JW = 230, JH = JW * 119 / 931, GW = 155, GH = null;
+function gDims() { const g = meta.group; return { w: GW, h: GW * g.h / g.w }; }
+function resize() {
+  const r = stage.getBoundingClientRect(), d = window.devicePixelRatio || 1; sc = r.width * d / W;
+  for (const k of [cv, ph]) { k.width = Math.round(r.width * d); k.height = Math.round(r.height * d); }
+  tmp = null; drawPH(); render(cur);
+}
+// --- giữ chỗ cho intro hiện tại: bản đồ mờ + chữ
+function drawPH() {
+  pc.setTransform(sc, 0, 0, sc, 0, 0); pc.clearRect(0, 0, W, H);
+  if (!window.INTRO_ROUTES) return; const R = INTRO_ROUTES.rings, lon0 = 137, lat0 = 36.5, kx = Math.cos(lat0 * Math.PI / 180), s = 21;
+  const P = (lo, la) => { const x = (lo - lon0) * kx * s, y = -(la - lat0) * s; return [CX + x * .95 + y * .12, 262 + y * .62 + x * .02]; };
+  pc.fillStyle = 'rgba(70,110,160,.22)'; pc.strokeStyle = 'rgba(140,185,230,.45)'; pc.lineWidth = .8;
+  for (const r of R) { pc.beginPath(); r.forEach((p, i) => { const q = P(p[0], p[1]); i ? pc.lineTo(q[0], q[1]) : pc.moveTo(q[0], q[1]); }); pc.closePath(); pc.fill(); pc.stroke(); }
+  pc.textAlign = 'center'; pc.fillStyle = '#e6f1fc'; pc.font = 'italic 800 46px system-ui'; pc.shadowColor = 'rgba(120,180,255,.7)'; pc.shadowBlur = 16; pc.fillText('SHINKANSEN', CX, CY + 18); pc.shadowBlur = 0;
+  pc.font = '12px system-ui'; pc.fillStyle = 'rgba(160,190,220,.7)'; pc.fillText('(giữ chỗ: intro hiện tại bắt đầu ở đây)', CX, H - 18);
+}
+const s0 = document.createElement('script'); s0.src = 'intro_routes.js'; s0.onload = drawPH; document.head.appendChild(s0);
+
+// --- vẽ
+function layer() { const l = document.createElement('canvas'); l.width = cv.width; l.height = cv.height; return l; }
+function whiteCopy(src, dx, dy, dw, dh, tint) {      // một logo trắng (hoặc nhuộm màu) lên canvas phụ
+  const l = layer(), x = l.getContext('2d'); x.setTransform(sc, 0, 0, sc, 0, 0); x.drawImage(src, dx, dy, dw, dh);
+  if (tint) { x.globalCompositeOperation = 'source-in'; x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = tint; x.fillRect(0, 0, l.width, l.height); } return l;
+}
+function prepTmp() {
+  const g = gDims(); tmp = {
+    A: whiteCopy(img.jnr, CX - JW / 2, CY - JH / 2, JW, JH), B: whiteCopy(img.grp, CX - g.w / 2, CY - g.h / 2, g.w, g.h) };
+  tmp.Ar = whiteCopy(img.jnr, CX - JW / 2, CY - JH / 2, JW, JH, '#ff2a55'); tmp.Ac = whiteCopy(img.jnr, CX - JW / 2, CY - JH / 2, JW, JH, '#26e8ff');
+  tmp.Br = whiteCopy(img.grp, CX - g.w / 2, CY - g.h / 2, g.w, g.h, '#ff2a55'); tmp.Bc = whiteCopy(img.grp, CX - g.w / 2, CY - g.h / 2, g.w, g.h, '#26e8ff');
+  tmp.R = rowCopy(); tmp.Rr = rowCopy('#ff2a55'); tmp.Rc = rowCopy('#26e8ff');
+}
+const RW = 84, RGAP = 14;      // hàng 7 logo: mỗi logo rộng 84, cách nhau 14 (tổng 672 trên khung 960)
+const rowX = i => CX - (7 * RW + 6 * RGAP) / 2 + RW / 2 + i * (RW + RGAP);
+function rowCopy(tint) {
+  const l = layer(), x = l.getContext('2d'); x.setTransform(sc, 0, 0, sc, 0, 0); KIDS.forEach((k, i) => { const h = RW * meta[k].h / meta[k].w; x.drawImage(img[k], rowX(i) - RW / 2, CY - h / 2, RW, h); });
+  if (tint) { x.globalCompositeOperation = 'source-in'; x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = tint; x.fillRect(0, 0, l.width, l.height); } return l;
+}
+const STR = 24, GY0 = CY - 70, GH_ = 140;
+function glitch(g, t, X, Y, ampOv) {                 // g: 0 = lớp X … 1 = lớp Y ('A' JNR, 'B' JR Group, 'R' hàng 7 logo); ampOv: biên độ cố định (nhiễu nhẹ khi đứng yên)
+  const amp = ampOv != null ? ampOv : Math.pow(Math.sin(Math.PI * g), .7), f = Math.floor(t / 55), sh = GH_ / STR;
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  for (let i = 0; i < STR; i++) {
+    const th = .12 + rnd(i, 3.1) * .7, useB = ampOv != null ? false : g > th, o = (rnd(i, f) - .5) * 2 * amp * (rnd(i, f + 9) < .35 ? 90 : 14), d = amp * 9 * (.4 + rnd(i, f + 5)), y = (GY0 + i * sh) * sc, hh = sh * sc;
+    const nm = useB ? Y : X, A = tmp[nm], Ar = tmp[nm + 'r'], Ac = tmp[nm + 'c'];
+    if (rnd(i, f + 3) < amp * .16) continue;        // dải bị "mất" một khung
+    c.globalAlpha = .95; c.globalCompositeOperation = 'source-over'; c.drawImage(A, 0, y, A.width, hh, o * sc, y, A.width, hh);
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = .75 * amp; c.drawImage(Ar, 0, y, A.width, hh, (o - d) * sc, y, A.width, hh); c.drawImage(Ac, 0, y, A.width, hh, (o + d) * sc, y, A.width, hh);
+  }
+  c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+  if (amp > .1) for (let k = 0; k < 3; k++) { if (rnd(k, f + 21) < .55) { const y = (GY0 + rnd(k, f + 2) * GH_) * sc, w = (80 + rnd(k, f) * 200) * sc, x = (CX - 220 + rnd(k, f + 1) * 440) * sc; c.fillStyle = `rgba(255,255,255,${.18 * amp})`; c.fillRect(x, y, w, 2 * sc); } }
+  c.setTransform(sc, 0, 0, sc, 0, 0);
+}
+function glowGroup(a, scale, ox, oy) {            // JR Group trắng, vẽ từ bản độ phân giải cao
+  const g = gDims(), z = meta.group.zoom, hr = meta.group.hr, pp = g.w / (meta.group.w * hr) * scale;   // logic px / px nguồn
+  const left = ox - g.w * scale / 2, top = oy - g.h * scale / 2, im = img.grp;
+  let sx = Math.max(0, (0 - left) / pp), sy = Math.max(0, (0 - top) / pp), ex = Math.min(im.width, (W - left) / pp), ey = Math.min(im.height, (H - top) / pp);
+  if (ex <= sx || ey <= sy) return; c.globalAlpha = a; c.drawImage(im, sx, sy, ex - sx, ey - sy, left + sx * pp, top + sy * pp, (ex - sx) * pp, (ey - sy) * pp); c.globalAlpha = 1;
+}
+let cur = 0;
+function render(t) {
+  if (!meta || !img.grp.complete) return; if (!tmp) prepTmp(); cur = t;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.setTransform(sc, 0, 0, sc, 0, 0);
+  const g = gDims();
+  // nền tối rút dần khi zoom (lộ intro bên dưới)
+  dark.style.opacity = 1 - smooth(clamp((seg(t, T.zoom) - .45) / .5));
+  let cap = '';
+  const grpClean = () => { const br = .5 + .5 * Math.sin(t / 700); c.shadowColor = 'rgba(170,205,255,.5)'; c.shadowBlur = (12 + 4 * br) * sc; glowGroup(1, 1, CX, CY); c.shadowBlur = 0; };
+  if (t < T.glitch[0]) { const a = eout(seg(t, T.fadeIn)); c.shadowColor = 'rgba(170,205,255,.55)'; c.shadowBlur = 22 * sc; c.globalAlpha = a; c.drawImage(img.jnr, CX - JW / 2, CY - JH / 2, JW, JH); c.globalAlpha = 1; c.shadowBlur = 0; cap = 'JNR hiện dần'; }
+  else if (t < T.glitch[1]) { glitch(seg(t, T.glitch), t, 'A', 'B'); cap = 'Glitch: JNR → JR Group'; }
+  else if (t < T.g2[0]) { grpClean(); cap = 'JR Group'; }
+  else if (t < T.g2[1]) { glitch(seg(t, T.g2), t, 'B', 'R'); cap = 'Glitch: JR Group → 7 logo'; }
+  else if (t < T.g3[0]) {
+    const micro = (t - T.row[0]) % 1200 < 120 && t - T.row[0] > 300; if (micro) glitch(0, t, 'R', 'R', .28);
+    else { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(tmp.R, 0, 0); c.setTransform(sc, 0, 0, sc, 0, 0); } cap = 'Hàng 7 logo (3 s)';
+  }
+  else if (t < T.g3[1]) { glitch(seg(t, T.g3), t, 'R', 'B'); cap = 'Glitch: 7 logo → JR Group'; }
+  else if (t < T.zoom[0]) { grpClean(); cap = 'JR Group'; }
+  else if (t < T.end) {
+    const u = seg(t, T.zoom), z = meta.group.zoom, m = meta.group; const K = 38, k = Math.exp(Math.log(K) * Math.pow(u, 2.3));
+    const hxo = (z.cx - m.w / 2) / m.w * g.w, hyo = (z.cy - m.h / 2) / m.w * g.w;
+    const P0 = [CX + hxo, CY + hyo], w = smooth(clamp(u * 1.35)), P = [P0[0] + (CX - P0[0]) * w, P0[1] + (CY - P0[1]) * w];
+    c.shadowColor = 'rgba(170,205,255,.5)'; c.shadowBlur = Math.max(0, 16 * (1 - u)) * sc; glowGroup(1, k, P[0] - hxo * k, P[1] - hyo * k); c.shadowBlur = 0;
+    cap = u < 1 ? 'Zoom vào khe giữa J và R' : 'Intro hiện tại';
+  }
+  document.getElementById('cap').textContent = cap;
+}
+// --- điều khiển thời gian
+let playing = true, t0 = 0, spd = 1, base = 0, raf = 0;
+const $ = id => document.getElementById(id), scrub = $('scrub');
+function tick(now) { if (playing) { const t = base + (now - t0) * spd; if (t >= T.end + 800) { setT(0); t0 = now; base = 0; } else setT(t); } raf = requestAnimationFrame(tick); }
+function setT(t) { scrub.value = t; $('tt').textContent = (t / 1000).toFixed(1).replace('.', ',') + ' s'; render(t); }
+function start() {
+  const bar = $('phs'); PH.forEach(([n, a, b]) => { const s = document.createElement('span'); s.style.flex = (b - a); s.textContent = n; bar.appendChild(s); });
+  resize(); requestAnimationFrame(now => { t0 = now; raf = requestAnimationFrame(tick); });
+}
+$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? '⏸ Tạm dừng' : '▶ Chạy'; if (playing) { base = +scrub.value; t0 = performance.now(); } };
+$('replay').onclick = () => { base = 0; t0 = performance.now(); playing = true; $('play').textContent = '⏸ Tạm dừng'; };
+$('spd').onchange = e => { base = +scrub.value; t0 = performance.now(); spd = +e.target.value; };
+scrub.oninput = () => { playing = false; $('play').textContent = '▶ Chạy'; setT(+scrub.value); };
+addEventListener('resize', () => { if (meta) resize(); });
+</script></body></html>

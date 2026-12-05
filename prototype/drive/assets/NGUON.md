@@ -74,3 +74,9 @@ Dựng bằng `python -X utf8 tools/build_menu_trains.py` từ chính các bản
 
 ## Logo tuyến cạnh nhãn tàu trên HUD (lineicons/*.svg)
 7 tệp SVG (tokaido, kyushu, nishi_kyushu, tohoku, hokkaido, yamagata, akita; 1,4–2,8 KB) tải về nguyên bản từ `https://www.haisenryakuzu.net/documents/jr/shinkansen/icons/` (配線略図.net, CC BY 4.0), người dùng đồng ý tải 28/11/2026. Dùng theo mác tàu trong `Sim.logosOf` (sim.js): Tokaido cho Nozomi/Hikari/Kodama/Mizuho/Sakura (San-yo dùng chung hình như trang nguồn), Kyushu cho Tsubame, Nishi-Kyushu cho Kamome, Tohoku cho Hayabusa/Hayate/Yamabiko/Nasuno và cả Joetsu/Hokuriku (trang nguồn dùng chung một hình), Hokkaido khi tàu Tohoku quá Shin-Aomori, Yamagata cho Tsubasa, Akita cho Komachi. Tàu kiểm tra không có logo.
+
+## Logo JNR (jnr_logo.svg)
+Tải ngày 2026-12-05 theo yêu cầu của người dùng từ https://commons.wikimedia.org/wiki/File:Japanese_National_Railway_logo.svg (trang ja.wikipedia 日本国有鉄道 dùng tệp này). Kích thước 931×119, 1,1 KB, màu đen, Wikimedia Commons ghi **Public domain** (biểu trưng "JNRマーク", dùng 1956–1987). Chưa gắn vào game. Bản trắng `jnr_logo_w.svg` (2,6 KB, cùng 931×119, Public domain) tải cùng ngày từ https://commons.wikimedia.org/wiki/File:Japanese_National_Railway_logo_w.svg cho nền tối.
+
+## Cảnh logo mở đầu (jrintro/)
+`assets/jrintro/` (thêm 2026-12-05): `jnr_logo_w.svg` (logo JNR trắng, Public domain, xem mục Logo JNR), `jr_{hokkaido,east,central,west,shikoku,kyushu,freight}.png` và `jr_group_w_x16.png` (JR Group nhuộm trắng, phóng x16 cho cảnh zoom) cắt từ `JR_logo.png` do người dùng cung cấp bằng `python -X utf8 tools/haisen_jr_logos.py` (nhãn hiệu của các công ty JR, chỉ dùng cá nhân). Dùng bởi `intro.js` (hàm `logoScene`).
