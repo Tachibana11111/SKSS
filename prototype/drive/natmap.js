@@ -66,7 +66,7 @@
           s.lon = a2.lon; s.lat = a2.lat; s.idx = a2.idx; s.dx = a2.dx * sg2; s.dy = a2.dy * sg2; s.moving = Tf.v > 0.5; s.kmh = Tf.v * 3.6; s.km = km2; s0km = null; if (si >= 0) s.k = si; s.dwell = Tf.phase === 'dwell' ? 'stop' : undefined; if (!s.dwell && s.k === undefined) s.k = 0; isFgn = true; } }
       out.push({ c, s, s0km, d, held: held && !isFgn, fgn: isFgn, col: colAt(c.line, s.idx), label: root.Sim.labelAt(c.rec, s.km) }); }
     const L = LN[W.lineId]; if (L && T) { const km = root.Sim.kmOfS(root.Sim.mapX(T), W.dir, W.line.kmEnd), a = atKm(L, Math.max(L.stations[0].km, Math.min(L.stations[L.stations.length - 1].km, km))), sg = W.dir === 'down' ? 1 : -1;
-      out.push({ me: true, s: { lon: a.lon, lat: a.lat, idx: a.idx, dx: a.dx * sg, dy: a.dy * sg, moving: T.v > 0.5, kmh: T.v * 3.6, km }, col: colAt(W.lineId, a.idx), label: (T ? root.Sim.hudLabel(W, T) : W.trip.label) || _t('Tàu của bạn'), line: W.lineId }); }
+      out.push({ me: true, s: { lon: a.lon, lat: a.lat, idx: a.idx, dx: a.dx * sg, dy: a.dy * sg, moving: T.v > 0.5, kmh: T.v * 3.6, km }, col: colAt(W.lineId, a.idx), label: (T ? root.Sim.hudLabel(W, T) : W.trip.label) || _t('Tàu của bạn'), line: W.lineId, brand: W.trip && W.trip.rec ? W.trip.rec.t : null }); }
     return out;
   }
   function stationRows(en, W, T) {
@@ -196,7 +196,8 @@
       const btnRow = showBk ? wBk : showCk ? wCk + (showEn ? 8 + wEn : 0) : 0;
       let need = Math.max(mw(title, 'bold ' + fz(15) + 'px system-ui') + 24, mw(sub, fz(12) + 'px system-ui') + 24, ...rows.map(q => mw(q[0], fz(12) + 'px system-ui') + fz(26) + 14), (btnRow ? btnRow * U + 24 : 0));
       const cw = Math.round(Math.max(fz(280), Math.min(need, fz(640)))), rh = Math.round(18 * U), ch = Math.round(54 * U) + rows.length * rh + (rows.length ? 6 : 0) + (btnRow ? Math.round(34 * U) : 0), ax = V.sel.en ? P(V.sel.lon, V.sel.lat, r) : (() => { const hh = (V.trains || []).find(h => h.t === selT); return hh ? [hh.x, hh.y] : [x + 30, y + 60]; })(); let cx = ax[0] + 16, cy = ax[1] + 16; if (cx + cw > x + w - 8) cx = ax[0] - 16 - cw; if (cy + ch > y + h - 8) cy = y + h - 8 - ch; cx = Math.max(x + 8, cx); cy = Math.max(y + 8, cy); ctx.fillStyle = dk ? 'rgba(8,12,18,.9)' : 'rgba(255,255,255,.92)'; ctx.fillRect(cx, cy, cw, ch); ctx.strokeStyle = '#4aa3ff'; ctx.lineWidth = 1; ctx.strokeRect(cx, cy, cw, ch);
-      txt(title, cx + 12, cy + 22 * U, dk ? '#fff' : '#111', 'bold 15px system-ui'); txt(sub, cx + 12, cy + 42 * U, dk ? '#8aa0b5' : '#445', '12px system-ui'); rows.forEach((q, i) => { ctx.fillStyle = q[1]; ctx.fillRect(cx + 12, cy + 55 * U + i * rh, 8 * U, 8 * U); txt(q[0], cx + 26 * U, cy + 63 * U + i * rh, dk ? '#e8eef5' : '#1b2633', '12px system-ui'); });
+      const bc = selT && !V.sel.en && root.TRAIN_COL && root.TRAIN_COL[selT.me ? (W.trip.rec && W.trip.rec.t) : selT.c.rec.t], tcol = bc ? (dk ? bc : 'rgb(' + [1, 3, 5].map(k => Math.round(parseInt(bc.slice(k, k + 2), 16) * .55)).join(',') + ')') : (dk ? '#fff' : '#111');      // tên chuyến nhuộm màu mác tàu (nền sáng: sẫm đi cho đọc được); các dòng chữ nhỏ bên dưới giữ nguyên
+      txt(title, cx + 12, cy + 22 * U, tcol, 'bold 15px system-ui'); txt(sub, cx + 12, cy + 42 * U, dk ? '#8aa0b5' : '#445', '12px system-ui'); rows.forEach((q, i) => { ctx.fillStyle = q[1]; ctx.fillRect(cx + 12, cy + 55 * U + i * rh, 8 * U, 8 * U); txt(q[0], cx + 26 * U, cy + 63 * U + i * rh, dk ? '#e8eef5' : '#1b2633', '12px system-ui'); });
       if (showBk) btn(cx + 12, cy + ch - Math.round(32 * U), wBk, 26, lbBk, () => o.back(), true, '#2a8f5a', 12, 'back');
       else if (showCk) { btn(cx + 12, cy + ch - Math.round(32 * U), wCk, 26, lbCk, () => o.checkin(selT), true, '#2a8f5a', 12, 'pin');
         if (showEn) btn(cx + 12 + Math.round((wCk + 8) * U), cy + ch - Math.round(32 * U), wEn, 26, lbEn, () => o.enter(selT), true, '#2a6fd6', 12, 'train'); }      // chụp cảnh buồng lái phía trước của đoàn này ngay lúc bấm (xem tạm, không lưu)
@@ -238,7 +239,7 @@
   function searchItems(kind) {
     if (!ST && !build()) return [];
     if (kind === 'station') return Object.keys(ST).map(jp => { const s = ST[jp], kana = root.STATION_KANA && root.STATION_KANA[jp] || ''; return { key: jp, label: _sk(s), rom: I18N.romKey(s) }; }).sort((a, b) => a.label.localeCompare(b.label, I18N.locale || undefined));
-    return (V.all || []).map(t => ({ key: t.me ? 'me' : t.c.key, label: (t.label || '?') + (t.me ? ' ★' : ''), rom: (t.label || '') + '|' + I18N.romaji(t.label || '') + '|' + (t.c ? t.c.rec.t + ' ' + t.c.rec.n + '|' + (root.LINES[t.c.line].name || '') : '') })).sort((a, b) => a.label.localeCompare(b.label, I18N.locale || undefined, { numeric: true }));
+    return (V.all || []).map(t => ({ key: t.me ? 'me' : t.c.key, label: (t.label || '?') + (t.me ? ' ★' : ''), brand: t.c ? t.c.rec.t : t.brand, rom: (t.label || '') + '|' + I18N.romaji(t.label || '') + '|' + (t.c ? t.c.rec.t + ' ' + t.c.rec.n + '|' + (root.LINES[t.c.line].name || '') : '') })).sort((a, b) => a.label.localeCompare(b.label, I18N.locale || undefined, { numeric: true }));
   }
   function focus(kind, key) {
     if (kind === 'station') { const s = ST && ST[key]; if (!s) return; V.sel = s; V.cx = s.lon; V.cy = s.lat; }

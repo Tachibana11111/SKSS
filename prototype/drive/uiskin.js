@@ -57,6 +57,7 @@
   #menu button.dn:not(.lk):not(.lcard)::before, #modal .pbtn button.dn::before { background: #ffa63a; box-shadow: 0 0 8px #ffa63a; }
   #menu button:disabled { opacity: .45; cursor: not-allowed; } #menu button:disabled::before { background: #11161d; box-shadow: inset 0 0 0 1px #3a4656; }
   #menu #m-home .cen button, #menu #m-pause .box button { padding-left: 32px; }
+  #menu .row2 button { padding: 0 8px 0 28px; white-space: nowrap; } #menu .row2 button::before { left: 11px; }      /* hộp xác nhận: hai nút chia đôi hàng, "Main menu" không được xuống dòng */
   #menu .btns button, #menu .bar button { padding-left: 26px; } #menu .btns button::before { left: 9px; width: 7px; height: 7px; margin-top: -3.5px; }
   #menu .lcard { background: linear-gradient(180deg, #1e2630, #161c24); border: 1px solid #07090c; box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
   #menu .lcard:hover { border-color: #2fcf7a; background: linear-gradient(180deg, #232d39, #1a212b); }
@@ -81,6 +82,9 @@
   #picker .it::before { content: ""; position: absolute; left: 10px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: #0d1218; box-shadow: inset 0 0 0 1px #2d3846; }
   #picker .it:hover, #picker .it.hl { background: #222c38; }
   #picker .it.cur { color: #d9ffe9; } #picker .it.cur::before { background: #2fcf7a; box-shadow: 0 0 7px #2fcf7a; }
+  /* mục có màu (độ khó, tuyến, mác tàu): chữ nhuộm màu; mục đang chọn phát sáng và đèn cùng màu */
+  #picker .it[style*="--ic"] { color: var(--ic); } #picker .it[style*="--ic"]::before { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ic) 40%, #2d3846); }
+  #picker .it[style*="--ic"].cur { text-shadow: 0 0 9px var(--ic); font-weight: 600; } #picker .it[style*="--ic"].cur::before { background: var(--ic); box-shadow: 0 0 8px var(--ic); }
   #picker .it.dis { color: #55626f; } #picker .it.dis::before { background: #3a2a1e; box-shadow: inset 0 0 0 1px #5a3a22; }
   #menu #langBtn { padding-left: 12px; } #menu #langBtn::before { display: none; }      /* nút ngôn ngữ đã có cờ nên không cần đèn */
   /* phím trong bảng phím tắt và gợi ý */
