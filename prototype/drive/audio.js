@@ -144,6 +144,7 @@
   GameAudio.yomi = function (text) {
     const K = root.STATION_KANA; if (!K) return text;
     if (yomiFor !== K) { yomiFor = K; yomiMap = Object.assign({}, root.TERM_KANA, K, root.RAIL_KANA); yomiRe = new RegExp(Object.keys(yomiMap).sort((p, q) => q.length - p.length).join('|'), 'g'); }      // dài trước ngắn (名鉄名古屋本線 trước 名古屋); tên chỉ có chữ Nhật/Latin, không có ký tự đặc biệt của biểu thức chính quy
+    if (root.numKana) text = text.replace(/([０-９0-9]+)(号車|号|両)/g, (m, n, u) => root.numKana(parseInt(n.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)), 10)) + u);      // số toa, số hiệu chuyến: đọc thành hiragana (giờ phút giữ nguyên)
     return text.replace(yomiRe, n => yomiMap[n] || n);
   };
   // ---- bộ phát chuỗi thông báo: melody (file âm thanh), PA (giọng đọc), tiếng bíp 4 nốt (chỉ động đất lúc bắt đầu) nối tiếp nhau, giữa hai đoạn ngắt 2,5 giây (hoặc theo bước {gap}) ----
@@ -313,31 +314,42 @@
     const st = Ly.station(ls.lay, W.dir, Ly.pickOf(ls, m.i, W)); if (!st.plat) return null;
     return st.platSign > 0 ? { ja: '左側', vi: _t('trái') } : { ja: '右側', vi: _t('phải') };
   };
+  // ngữ cảnh cho pa.js (lời PA): chuyến của người chơi, đoàn ghép (chỉ khi game thật sự đang ghép: T.veh.parts), ga ghép/tách sắp tới
+  GameAudio.prototype.paCtx = function (W, T) {
+    const Sm = root.Sim, L = W.line, M = T.M, rec = W.trip.rec, svc = Sm.svcOf(L, rec), last = M.length - 1, VEH = Sm.VEH, LN = root.LINES || {};
+    const jpOf = (lid, i) => { const st = LN[lid] && LN[lid].stations[i]; return st ? { jp: st.jp, vi: st.en || st.jp } : { jp: '', vi: '' }; };
+    const ctx = { M, k: T.k, last, lineId: W.lineId, svc: { pa: svc.pa, name: Sm.svcName(L, rec) }, type: rec.t, typeJ: TYPEJ[rec.t] || '', typeName: rec.t, no: rec.n, cars: (T.veh && T.veh.cars) || (VEH[rec.v] && VEH[rec.v].cars),
+      transfers: root.TRANSFERS, railName, doorSide: j => this.doorSide(W, T, j), coupled: null, splitI: undefined, joinHere: null };
+    const ci = Sm.coupleOf(rec);
+    if (ci && T.veh && T.veh.parts) {      // đang ghép đoàn (không dựa vào cặp trong biểu đồ: chuyến Hayabusa chỉ đi Sendai thì game không dựng đoàn ghép)
+      const down = M[last].i >= M[0].i, tohRec = ci.role === 'toh' ? rec : ci.partner, miniRec = ci.role === 'mini' ? rec : ci.partner, miniId = ci.line;
+      const toLast = (r, lid) => { const e = r.s[r.s.length - 1]; return jpOf(lid, e[0]); };
+      const nextOf = (r, lid, idx) => { const es = r.s.filter(e => !e[3]), pos = es.findIndex(e => e[0] === idx); if (pos < 0 || pos + 1 >= es.length) return null; const n = jpOf(lid, es[pos + 1][0]); return { jp: n.jp, vi: n.vi, fin: pos + 1 === es.length - 1 }; };
+      const tSplit = (LN.toh ? LN.toh.stations.findIndex(st => Math.abs(st.km - ci.splitKm) < 1e-6) : -1), mSplit = miniRec.cp ? miniRec.cp[0] : -1;
+      const part = (r, lid, own, vk, idx) => { const d = own ? { jp: M[last].jp || M[last].name, vi: M[last].rom || M[last].name } : toLast(r, lid); return { type: r.t, typeJ: TYPEJ[r.t] || '', name: r.t, n: r.n, cars: VEH[vk] ? VEH[vk].cars : 0, destJ: d.jp, destVi: d.vi, next: down ? nextOf(r, lid, idx) : null }; };
+      ctx.coupled = { down, toh: part(tohRec, 'toh', ci.role === 'toh', tohRec.v, tSplit), mini: part(miniRec, miniId, ci.role === 'mini', ci.mini, mSplit) };
+      ctx.splitI = T.cc ? T.cc.i : (T.cp ? T.cp.i : undefined);
+    } else if (ci && ci.role === 'mini' && T.cp && !T.cp.done && T.cp.kind === 'join') {      // tàu mini đi lên: sắp tới ga ghép với tàu Tohoku
+      const pr = ci.partner; ctx.joinHere = j => (M[j].i === T.cp.i ? { typeJ: TYPEJ[pr.t] || '', n: pr.n, name: pr.t } : null);
+    }
+    return ctx;
+  };
   GameAudio.prototype.announce = function (W, T, p) {
     const M = T.M, A = this.ann; if (W.mission || W.ghost || (root.Sim && root.Sim.INSPECT && root.Sim.INSPECT[W.trip.rec.v])) return;      // tàu kiểm tra (làm nhiệm vụ hay xem từ bản đồ): không phát thanh
     const Mel = root.Melody, L = W.line, sg = W.dir === 'down' ? 1 : -1, Sm = root.Sim;
-    const nameJ = k => M[k].jp || M[k].name, typeJ = TYPEJ[W.trip.rec.t] || '', no = W.trip.rec.n;
-    const last = M.length - 1, destJ = nameJ(last), dest = M[last].rom || M[last].name;
-    const j = Sm.nextTarget(T), nxt = M[j], pa = (ja, vi) => ({ pa: { ja, vi } });
+    const j = Sm.nextTarget(T), pa = (ja, vi) => ({ pa: { ja, vi } });
     const mel = id => id && Mel ? [{ mel: id }] : [];
     // melody đặc thù của tuyến theo đoạn đang chạy (giữa hai ga kề nhau trên tuyến)
     const melHere = () => { if (!Mel) return null; const km = Sm.kmOfS(T.x, W.dir, L.kmEnd); let a = 0; while (a < L.stations.length - 2 && L.stations[a + 1].km <= km) a++; return Mel.seg(L, a, a + 1); };
     const melTo = i => Mel ? Mel.seg(L, Math.max(0, Math.min(L.stations.length - 1, i - sg)), i) : null;      // đoạn dẫn tới ga i (ga ranh giới vẫn dùng melody của đoạn đang đi tới)
-    const hm = sec => { const t = Math.round(W.trip.t0 + sec) % 86400; return [Math.floor(t / 3600), Math.floor(t % 3600 / 60)]; };
-    // thông báo ga dừng kế tiếp (+ xin lỗi nếu trễ): không melody, chỉ ngắt 2,5 giây sau đèn cửa xanh
+    // PA 3: sau khi rời ga giữa đường, phát lại PA 1 với danh sách ga dừng ngắn dần (không phát ở ga ngay trước ga cuối); câu xin lỗi nếu trễ giữ nguyên; không melody
     const nextStop = () => { if (A.nxt === T.k) return; if (M[j].sig || (M[T.k] && M[T.k].sig)) return; A.nxt = T.k;      // tín hiệu trường (tránh tàu): không PA/melody
-       const delay = W.t - Sm.plannedTime(T), st = [pa(`次は、${nameJ(j)}に止まります。`, _t('Ga dừng tiếp theo là {0}.', nxt.name))];
+      const delay = W.t - Sm.plannedTime(T), st = root.PAText.pa3(this.paCtx(W, T)) || [];
       if (delay > 120) st.push(pa(`お急ぎのところ、列車が約${Math.round(delay / 60)}分遅れております。お詫び申し上げます。`, _t('Tàu đang trễ khoảng {0} phút, xin lỗi quý khách.', Math.round(delay / 60))));
       this.chain(W, st); A.apr = -1; };
-    // lúc bắt đầu chuyến (đèn cửa đã xanh): melody tuyến -> cảm ơn -> các ga dừng kèm giờ đến -> ga dừng kế tiếp
-    if (T.started && !A.start) { A.start = true; const i0 = M[0].i, st = mel(melHere() || (Mel && Mel.seg(L, i0, Math.min(L.stations.length - 1, Math.max(0, i0 + sg)))));
-      st.push(pa(`本日も、${Sm.svcOf(L, W.trip.rec).pa}新幹線をご利用くださいまして、ありがとうございます。この列車は、${typeJ}${no}号、${destJ}行きです。`, _t('Cảm ơn quý khách đã đi {0}. Đây là {1} số {2} đi {3}.', Sm.svcName(L, W.trip.rec), W.trip.rec.t, no, dest)));
-      st.push({ gap: GAPMS }); st.push(pa('停車駅をご案内いたします。', _t('Các ga dừng của chuyến này:')));
-      for (let k = 1; k <= last; k++) { if (!M[k].stop) continue; const [h, m] = hm(M[k].arr != null ? M[k].arr : M[k].pt), tm = `${h}:${String(m).padStart(2, '0')}`;
-        st.push({ gap: 0 }); st.push(pa(k === last ? `終点、${nameJ(k)}、` : `${nameJ(k)}、`, k === last ? _t('Điểm dừng cuối là ga {0}', M[k].rom || M[k].name) : (M[k].rom || M[k].name)));
-        st.push({ gap: 0 }); st.push(pa(`${h}時${m}分${k === last ? '着です。' : '着、'}`, _t('lúc {0}', tm)));
-        if (k < last) st.push({ gap: 500 }); }
-      this.chain(W, st); A.nxt = 0; this.chain(W, [pa(`次は、${nameJ(j)}に止まります。`, _t('Ga dừng tiếp theo là {0}.', nxt.name))]); A.apr = -1; A.nxt = 0; }
+    // PA 1: lúc bắt đầu chuyến (đèn cửa đã xanh): melody tuyến -> chào -> tên tàu -> ga dừng -> toa tự do -> (số toa nếu đang ghép) -> hướng dẫn trong tàu
+    if (T.started && !A.start) { A.start = true; const i0 = M[0].i, st = mel(melHere() || (Mel && Mel.seg(L, i0, Math.min(L.stations.length - 1, Math.max(0, i0 + sg))))).concat(root.PAText.pa1(this.paCtx(W, T)));
+      this.chain(W, st); A.nxt = 0; A.apr = -1; A.nxt = 0; }
     // ấn đóng cửa: PA nhắc, rồi melody khởi hành của ga (nếu ga có); đèn cửa xanh sau đó
     if (T.door === 'closing' && p.door !== 'closing') { const st = [pa('ドアが閉まります。ご注意ください。', _t('Cửa sắp đóng, xin quý khách chú ý.'))]; if (T.depMel) st.push({ mel: T.depMel, dep: true }); this.chain(W, st); }
     // đèn cửa xanh ở ga giữa tuyến (hoặc rời ga): ga dừng kế tiếp
@@ -345,14 +357,7 @@
     if (T.phase === 'run' && p.phase === 'dwell' && T.k > 0) nextStop();
     // sắp tới ga (2,5 km; 3,5 km với Hakata/Kumamoto/Kagoshima-Chuo; không quá 60% khoảng cách tới ga dừng trước): melody -> tên ga -> đổi tàu -> bên cửa mở (ga cuối: thêm lời cảm ơn)
     if (T.phase === 'run') { const d = M[j].s - T.x, trig = Mel ? Mel.trigger(L, M[j].i, M[j].s - M[T.k].s) : 3500;
-      if (d < trig && A.apr !== j && T.v > 15 && !M[j].sig) { A.apr = j; const fin = j === last, st = mel((Mel && Mel.arr(L, M[j].i)) || melTo(M[j].i));
-        st.push(pa(fin ? `まもなく、終点、${nameJ(j)}、${nameJ(j)}です。` : `まもなく、${nameJ(j)}、${nameJ(j)}です。`, fin ? _t('Sắp tới ga cuối {0}.', nxt.name) : _t('Sắp tới ga {0}.', nxt.name)));
-        const tr = (root.TRANSFERS || {})[M[j].jp] || [], rail = tr.filter(x => x !== '路線バス');
-        if (rail.length) st.push(pa(`${nameJ(j)}では、${rail.join('、')}はお乗り換えです。`, _t('Quý khách có thể đổi tàu tại {0}: {1}.', nxt.name, rail.map(railName).join(', '))));
-        else if (tr.length) st.push(pa(`${nameJ(j)}では、路線バスはお乗り換えです。`, _t('Tại ga {0} có xe buýt kết nối.', nxt.name)));
-        const sd = this.doorSide(W, T, j);
-        if (sd) st.push(pa(`${nameJ(j)}では、${sd.ja}のドアが開きます。`, _t('Tại ga {0}, cửa mở ở bên {1}.', nxt.name, sd.vi)));
-        if (fin) st.push(pa(`本日も、${Sm.svcOf(L, W.trip.rec).pa}新幹線をご利用くださいまして、ありがとうございました。`, _t('Cảm ơn quý khách đã đi {0}.', Sm.svcName(L, W.trip.rec))));
+      if (d < trig && A.apr !== j && T.v > 15 && !M[j].sig) { A.apr = j; const st = mel((Mel && Mel.arr(L, M[j].i)) || melTo(M[j].i)).concat(root.PAText.approach(this.paCtx(W, T), j));
         this.chain(W, st, { ok: () => T.x < M[j].s + 30 && !T.finished }); } }
     // tới ga: chỉ còn thông báo dừng chờ điều chỉnh lịch (không melody)
     if (T.results.length > (A.res || 0)) { A.res = T.results.length; const r = T.results[T.results.length - 1];

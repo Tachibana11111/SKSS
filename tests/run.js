@@ -882,17 +882,67 @@ if (section('29b. Furigana tên ga (stations-kana.js): mọi ga đều có cách
   ok(badY === 0, 'phát thanh: tên ga được đổi sang hiragana trước khi đọc (kể cả tên chứa tên ga khác như 新大阪/大阪, 東広島/広島)', badY);
   { const KANJI = /[\u4E00-\u9FFF]/, KANA = /^[\u3041-\u3096\u30A1-\u30FAー・A-Za-z]+$/, names = new Set(); let badR = 0, badK = 0, badP = 0;
     for (const k in window.TRANSFERS) for (const n of window.TRANSFERS[k]) names.add(n);
-    for (const n of names) { const r = window.RAIL_KANA[n]; if (!r || !KANA.test(r)) { badK++; console.log('  thiếu/sai cách đọc tuyến:', n); } else if (global.GameAudio.yomi(n) !== r || global.GameAudio.yomi('ここでは、' + n + 'はお乗り換えです。') !== 'ここでは、' + r + 'はお乗り換えです。') { badR++; console.log('  đọc sai tuyến:', n, global.GameAudio.yomi(n)); } }
+    for (const n of names) { const r = window.RAIL_KANA[n]; if (!r || !KANA.test(r)) { badK++; console.log('  thiếu/sai cách đọc tuyến:', n); } else if (global.GameAudio.yomi(n) !== r || global.GameAudio.yomi('ここでは、' + n + 'はお乗り換えです。') !== 'ここでは、' + r + 'はおのりかえです。') { badR++; console.log('  đọc sai tuyến:', n, global.GameAudio.yomi(n)); } }
     for (const id in Sim.LINE_META) { const pa = Sim.LINE_META[id].pa; if (!pa) continue; const y = global.GameAudio.yomi('本日も、' + pa + '新幹線をご利用くださいまして'); if (KANJI.test(y.replace('新幹線', '').replace('本日', '').replace('利用', '').replace('御', ''))) { badP++; console.log('  còn kanji trong câu chào:', id, y); } }
     ok(names.size > 100 && badK === 0 && badR === 0, 'phát thanh: mọi tên tuyến đổi tàu (' + names.size + ' tên) có cách đọc kana và được thay đúng', badK + '/' + badR);
     ok(badP === 0, 'phát thanh: tên tuyến trong câu chào đầu được đọc bằng kana', badP); }
+  { const Y = global.GameAudio.yomi; ok(Y('１号車から１０号車') === 'いちごうしゃからじゅうごうしゃ' && Y('はやぶさ３６号') === 'はやぶささんじゅうろくごう' && Y('４号車、７号車、９号車') === 'よんごうしゃ、ななごうしゃ、きゅうごうしゃ' && Y('こだま７０９号') === 'こだまななひゃくきゅうごう' && Y('６両編成') === 'ろくりょうへんせい' && Y('７時４０分着') === '７時４０分着', 'phát thanh: số toa và số hiệu chuyến được đọc bằng kana (4=よん, 7=なな, 9=きゅう), giờ phút giữ nguyên'); }
+}
+if (section('29c. PA mới (pa.js): câu theo trạng thái chuyến, toa tự do, ghép/tách đoàn, Omagari, đọc kanji')) {
+  global.document = global.document || {}; require(path.join(DRIVE, 'transfers.js')); require(path.join(DRIVE, 'stations-kana.js')); require(path.join(DRIVE, 'data-lines.js')); require(path.join(DRIVE, 'pa.js')); require(path.join(DRIVE, 'audio.js'));
+  const G = global.GameAudio, PA = global.PAText, fk = { doorSide: G.prototype.doorSide }, ja = a => (a || []).filter(x => x.pa).map(x => x.pa.ja), has = (a, re) => ja(a).some(s => re.test(s));
+  const ctxOf = (W, T, k) => { T.k = k; return G.prototype.paCtx.call(fk, W, T); };
+  const world = (ln, rec, a, b) => Sim.createWorld(ln, Sim.makeTrip(ln, rec, a, b), { diff: 'easy', seed: 1, lead: false, events: false });
+  const ends = rec => { const s = rec.s.filter(e => !e[3]); return [s[0][0], s[s.length - 1][0]]; };
+  // 1) bảng toa tự do
+  ok(PA.freeCore(PA.freeCars('Hikari', 16)).ja === '自由席は、１号車、２号車です。' && PA.freeCore(PA.freeCars('Hikari', 8)).ja === '自由席は、１号車、２号車、３号車です。' && PA.freeCore(PA.freeCars('Kamome', 6)).ja === '自由席は、４号車、５号車、６号車です。' && PA.freeCore(PA.freeCars('Hakutaka', 12)).ja === '自由席は、１号車から４号車です。' && PA.freeCore(PA.freeCars('Tanigawa', 12)).ja === '自由席は、１号車から１０号車です。' && PA.freeCore(PA.freeCars('Hayabusa', 10)).ja === '全車指定席で、自由席はございません。' && PA.freeCore(PA.freeCars('Kodama', 16)).ja === '自由席は、１号車、２号車です。' && PA.freeCore(PA.freeCars('Nozomi', 16)).ja === '自由席は、１号車、２号車です。' && PA.freeCore(PA.freeCars('Mizuho', 8)).ja === '自由席は、１号車、２号車、３号車です。' && PA.freeCars('Doctor Yellow', 16) === null, 'PA: câu toa tự do theo mác tàu và số toa');
+  // 2) tàu thường (Nozomi chiều lên): PA 1, PA 3 (ngắn dần, không phát ở ga ngay trước ga cuối), PA 2, PA 4
+  { const rec = Sim.lineOf('tsk').trains.find(t => t.t === 'Nozomi' && t.d === 'up'), [a, b] = ends(rec), W = world('tsk', rec, a, b), T = W.player, last = T.M.length - 1;
+    const p1 = PA.pa1(ctxOf(W, T, 0)), s1 = ja(p1);
+    ok(/^本日も.*新幹線をご利用くださいまして、ありがとうございます。$/.test(s1[0]) && /^この電車は、のぞみ\d+号、東京ゆきです。$/.test(s1[1]) && /^途中の停車駅は、.*品川です。$/.test(s1[2]) && s1[3] === '自由席は、１号車、２号車です。' && s1[4] === '続いて、車内のご案内をいたします。' && s1[s1.length - 1] === '緊急事態にはSOSボタンを押して、乗務員にお知らせください。' && s1.length === 12, 'PA 1: chào → tên tàu → ga dừng → toa tự do → hướng dẫn trong tàu (12 câu)', s1.slice(0, 5).join(' | '));
+    const stops = [], none = []; for (let k = 1; k < last; k++) if (T.M[k].stop) { const r = PA.pa3(ctxOf(W, T, k)); if (!r) none.push(k); else stops.push(ja(r).find(s => /停車駅/.test(s)).split('、').length); }
+    ok(none.length === 1 && stops.length > 3 && stops.every((n, i) => i === 0 || n === stops[i - 1] - 1), 'PA 3: danh sách ga dừng ngắn dần mỗi ga; không phát ở ga ngay trước ga cuối', stops.join(',') + ' / bỏ ' + none.length);
+    const mid = T.M.findIndex((m, i) => i > 0 && i < last && m.stop), p2 = PA.approach(ctxOf(W, T, mid - 1), mid), s2 = ja(p2);
+    ok(/^まもなく.+です。$/.test(s2[0]) && s2.includes('お降りのお客様は、お忘れ物のないようお支度ください。') && /を出ますと、次は.+(に停まります|です)。$/.test(s2[s2.length - 1]) && !s2.some(s => /ありがとうございました/.test(s)), 'PA 2: sắp tới ga → đổi tàu/cửa → nhắc dọn đồ → ga kế (không có lời cảm ơn)', s2.join(' | '));
+    const s4 = ja(PA.approach(ctxOf(W, T, last - 1), last)); ok(/^まもなく終点、.+です。$/.test(s4[0]) && /ありがとうございました。$/.test(s4[s4.length - 1]) && !s4.some(s => /を出ますと/.test(s)), 'PA 4: ga cuối có lời cảm ơn, không có câu ga kế', s4.join(' | ')); }
+  // 3) Hayabusa chỉ đi Sendai: game không dựng đoàn ghép -> PA chạy một mình
+  const toh = Sim.lineOf('toh'), pairs = toh.trains.filter(r => { const c = Sim.coupleOf(r); return c && c.role === 'toh' && r.v === 'E5'; });
+  { const rec = pairs.find(r => r.d === 'down' && Sim.coupleOf(r).line === 'aki'), sendai = toh.stations.findIndex(x => x.jp === '仙台'), W = world('toh', rec, ends(rec)[0], sendai), T = W.player;
+    const all = [PA.pa1(ctxOf(W, T, 0))]; for (let k = 1; k < T.M.length; k++) if (T.M[k].stop) all.push(PA.approach(ctxOf(W, T, k - 1), k));
+    ok(!T.veh.parts && all.every(a => !has(a, /ゆきと|切り離し|連結|号車から.*号車が/)) && has(all[0], /^この電車は、はやぶさ\d+号、仙台ゆきです。$/), 'PA: chuyến Hayabusa chỉ đi Sendai không đọc câu tàu ghép / tách đoàn'); }
+  // 4) đoàn ghép Hayabusa + Komachi, chiều xuống (đặt veh như sau khi ghép xong ở Tokyo)
+  { const rec = pairs.find(r => r.d === 'down' && Sim.coupleOf(r).line === 'aki'), [a, b] = ends(rec), W = world('toh', rec, a, b), T = W.player; T.veh = Sim.VEH[T.cc.comp];
+    const s1 = ja(PA.pa1(ctxOf(W, T, 0)));
+    ok(/^この電車は、はやぶさ\d+号、.+ゆきと、こまち\d+号、秋田ゆきです。$/.test(s1[1]) && s1.includes('全車指定席で、自由席はございません。') && s1.filter(s => /^全車指定席/.test(s)).length === 1 && s1.indexOf(s1.find(s => /１号車から１０号車が/.test(s))) === 3 + (s1[2].startsWith('途中') ? 1 : 0) && /１１号車から１７号車までが、こまち\d+号、秋田ゆきです。$/.test(s1.find(s => /号車から１０号車が/.test(s))), 'PA 1 đoàn ghép: chào hai tàu, một câu toa tự do (cả hai đều đặt trước), rồi số toa & điểm đến', s1.slice(0, 6).join(' | '));
+    const iO = T.M.findIndex(m => m.jp === '大宮'), sO = ja(PA.approach(ctxOf(W, T, iO - 1), iO));
+    ok(sO.some(s => /^はやぶさ\d+号、.+ゆきは、１号車から１０号車です。$/.test(s)) && sO.some(s => /^こまち\d+号、秋田ゆきは、１１号車から１７号車です。$/.test(s)) && !sO.some(s => /切り離し/.test(s)) && sO.some(s => /大宮を出ますと、次は.+に停まります。$/.test(s)), 'PA 2 ở ga thường khi đang ghép: ga kế một ga, kèm số toa từng tàu, không có câu tách đoàn', sO.join(' | '));
+    const iM = T.M.findIndex(m => m.jp === '盛岡'), sM = ja(PA.approach(ctxOf(W, T, iM - 1), iM)), n0 = sM.findIndex(s => /盛岡を出ますと、はやぶさ\d+号は.+/.test(s));
+    ok(n0 >= 0 && /^こまち\d+号は.+に停まります。$/.test(sM[n0 + 1]) && !sM.some(s => /盛岡を出ますと、次は/.test(s)) && /^盛岡で切り離しとなりますので、お間違えのないようご乗車ください。$/.test(sM[sM.length - 1]), 'PA 2 ở ga tách (Morioka): câu ga kế riêng từng tàu thay câu ga kế thường; câu tách đoàn ở cuối', sM.join(' | '));
+    T.veh = Sim.VEH[T.cc.comp]; T.k = iM; ok(has(PA.pa3(ctxOf(W, T, iM)), /ゆきと/), 'PA 3 đang ghép vẫn dùng câu chào hai tàu'); T.veh = Sim.VEH['E5']; ok(!has(PA.pa3(ctxOf(W, T, iM)), /ゆきと|号車から.*号車が|切り離し/), 'sau khi tách (veh đơn): PA 3 chạy như tàu một mình'); }
+  // 5) Yamabiko + Tsubasa: hai tàu khác nhau -> đọc cả hai toa tự do (có tên tàu), câu chào, ga tách Fukushima
+  { const rec = pairs.find(r => r.d === 'down' && Sim.coupleOf(r).line === 'yam'), [a, b] = ends(rec), W = world('toh', rec, a, b), T = W.player; T.veh = Sim.VEH[T.cc.comp];
+    const s1 = ja(PA.pa1(ctxOf(W, T, 0)));
+    ok(s1.some(s => /^やまびこ\d+号は、自由席は、?１号車から５号車です。$/.test(s)) && s1.some(s => /^つばさ\d+号は、全車指定席で、自由席はございません。$/.test(s)), 'PA 1 Yamabiko + Tsubasa: đọc cả hai câu toa tự do, có tên tàu và số hiệu', s1.join(' | '));
+    const iF = T.M.findIndex(m => m.jp === '福島'), sF = ja(PA.approach(ctxOf(W, T, iF - 1), iF)); ok(sF.some(s => /^福島を出ますと、やまびこ\d+号は/.test(s)) && sF.some(s => /^つばさ\d+号は米沢に停まります。$/.test(s)) && sF.some(s => /^福島で切り離しとなりますので/.test(s)), 'PA 2 ở Fukushima: ga kế từng tàu (Tsubasa → Yonezawa) và câu tách đoàn', sF.join(' | ')); }
+  // 6) tàu mini đi lên: sắp ghép ở Morioka; Omagari báo đổi hướng cả hai chiều
+  { const aki = Sim.lineOf('aki'), up = aki.trains.find(t => t.d === 'up' && t.cp), dn = aki.trains.find(t => t.d === 'down' && t.cp), [a, b] = ends(up), W = world('aki', up, a, b), T = W.player, iM = T.M.findIndex(m => m.jp === '盛岡');
+    const sM = ja(PA.approach(ctxOf(W, T, iM - 1), iM)); ok(sM.some(s => /^盛岡ではやぶさ\d+号と連結をいたします。$/.test(s)), 'PA 2 tàu mini chiều lên: câu ghép đoàn kèm số hiệu tàu đối tác', sM.join(' | '));
+    const iO = T.M.findIndex(m => m.jp === '大曲'), sU = ja(PA.approach(ctxOf(W, T, iO - 1), iO));
+    const iM2 = aki.stations.findIndex(x => x.jp === '盛岡'), W2 = world('aki', dn, iM2, ends(dn)[1]), T2 = W2.player, iO2 = T2.M.findIndex(m => m.jp === '大曲'), sD = ja(PA.approach(ctxOf(W2, T2, iO2 - 1), iO2));
+    ok(sU.includes('大曲から、電車の進行方向が変わります。') && sD.includes('大曲から、電車の進行方向が変わります。') && !sM.includes('大曲から、電車の進行方向が変わります。'), 'PA 2 ở Omagari báo đổi hướng chạy (cả hai chiều), ga khác không có'); }
+  // 7) đọc kanji: mọi câu PA trên các tuyến/mác tàu (cả hai chiều) sau GameAudio.yomi không còn chữ Hán
+  { const KJ = /[一-鿿]/; let n = 0, bad = []; for (const id of Object.keys(global.LINES)) { const L = Sim.lineOf(id); for (const d of ['down', 'up']) for (const rec of L.trains.filter(t => t.d === d).filter((t, i, ar) => ar.findIndex(x => x.t === t.t) === i)) {
+      let W; try { const [a, b] = ends(rec); W = world(id, rec, a, b); } catch (e) { continue; } const T = W.player, all = PA.pa1(ctxOf(W, T, 0)).slice();
+      for (let k = 1; k < T.M.length; k++) { if (T.M[k].stop) all.push(...(PA.pa3(ctxOf(W, T, k)) || [])); all.push(...PA.approach(ctxOf(W, T, k - 1), k)); }
+      for (const x of all) if (x.pa) { n++; const y = G.yomi(x.pa.ja); if (KJ.test(y) && bad.length < 5) bad.push(y.slice(0, 40)); } } }
+    ok(n > 3000 && bad.length === 0, 'PA mới: ' + n + ' câu trên mọi tuyến đều đọc hết bằng kana (không còn chữ Hán)', bad.join(' | ')); }
 }
 if (section('29. Đa ngôn ngữ (i18n.js, lang-en.js, lang-ja.js): đủ bản dịch, đúng chỗ điền, không lọt tiếng Việt')) {
   const fs = require('fs'); require(path.join(DRIVE, 'lang-en.js')); require(path.join(DRIVE, 'lang-ja.js'));
   const VNX = /[ăâđêôơưĂÂĐÊÔƠƯàáảãạằắẳẵặầấẩẫậèẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]/;      // chữ đặc trưng tiếng Việt (không gồm é: có trong tên riêng)
   const VNK = /[À-ÃÈ-ÊÌÍÒ-ÕÙÚÝà-ãè-êìíò-õùúýĂăĐđĨĩŨũƠơƯưẠ-ỹ]/;
   // 1) thu khoá _t('...') trong mã nguồn
-  const files = ['sim.js', 'natcat.js', 'layout.js', 'tutorial.js', 'fullui.js', 'natmap.js', 'store.js', 'audio.js', 'winview.js', 'topview.js', 'music.js', 'intro.js', 'index.html'], keys = new Set(); let bad = 0;
+  const files = ['sim.js', 'natcat.js', 'layout.js', 'tutorial.js', 'fullui.js', 'natmap.js', 'store.js', 'audio.js', 'pa.js', 'winview.js', 'topview.js', 'music.js', 'intro.js', 'index.html'], keys = new Set(); let bad = 0;
   const reKey = /(?<![\w$.])_t\(\s*('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")/g;
   for (const f of files) { const src = fs.readFileSync(path.join(DRIVE, f), 'utf8'); let m; while ((m = reKey.exec(src))) { try { keys.add(new Function('return ' + m[1])()); } catch (e) { bad++; } } }
   { const src = require('fs').readFileSync(path.join(DRIVE, 'cabview.js'), 'latin1'); const m = src.match(/_t\('(V[^']{0,4}CH)'\)/); if (m) keys.add('VẠCH'); }
@@ -2380,7 +2430,7 @@ if (section('25f. Tên tuyến theo từng chuyến (Tokaido / Sanyo / Kyushu / 
   I18N.lang = L0;
   const fs = require('fs'), rd = n => fs.readFileSync(path.join(DRIVE, n), 'utf8');
   ok(/Sim\.svcName\(W\.line, W\.trip/.test(rd('fullui.js')), 'góc trên bên trái dùng tên tuyến theo chuyến');
-  ok(/Sm\.svcOf\(L, W\.trip\.rec\)\.pa/.test(rd('audio.js')) && !/\$\{L\.meta\.pa\}/.test(rd('audio.js')), 'PA đầu/cuối chuyến dùng tên tuyến theo chuyến');
+  ok(/Sm\.svcOf\(L, rec\)/.test(rd('audio.js')) && /ctx\.svc\.pa/.test(rd('pa.js')) && !/\$\{L\.meta\.pa\}/.test(rd('audio.js') + rd('pa.js')), 'PA đầu/cuối chuyến dùng tên tuyến theo chuyến (audio.js dựng ngữ cảnh, pa.js dùng ctx.svc.pa)');
   const ix = rd('index.html'); ok(/tsk~ky/.test(ix) && !/\$\('line'\)\.value/.test(ix.replace(/const lineId[^\n]*/, '')), 'ô chọn tuyến có mục Kyushu ảo; mọi chỗ khác dùng lineId()');
 }
 // (mục 33 chạy CUỐI CÙNG: các test PA dùng đồng hồ thật nên không được có mục chạy đồng bộ lâu phía sau, nếu không bộ hẹn giờ bị dồn và test chập chờn khi chạy tuần tự)

@@ -152,3 +152,18 @@ Soak test là công cụ kiểm tra bất biến, không phải nguồn dữ li�
 | Mây đen báo trước vùng mưa còn phía trước (≤ 40 km) | **[I]** | Lấy từ `W.zones` / `W.hazPlan`; vị trí lệch ngang ngẫu nhiên theo vị trí vùng mưa |
 | Sương thung lũng sáng sớm, dày hơn ở vùng núi | **[I]** | Hiện tượng thật, mức độ do game chọn |
 | Màu môi trường, nắng mặt trước/ngược sáng, bóng đổ, tia nắng, chói kính, ray ánh nắng | **[I]** | Hiệu ứng thị giác giả lập, không mô phỏng ánh sáng thật |
+
+## PA mới (`pa.js`, 12/2026)
+
+| Cơ chế | Nhãn | Ghi chú |
+|---|---|---|
+| Câu tiếng Nhật lấy từ bộ lọc denden-lab (chào, tên tàu, ga dừng, hút thuốc, điện thoại, vật nguy hiểm, SOS, đổi tàu, cửa mở, dọn đồ, ga kế, tách đoàn) | **[N]** | Trang denden-lab (chỉ dùng cá nhân); chưa đối chiếu thông báo JR thật |
+| Câu cửa mở bên phải ("お出口は右側です。") | **[I]** | Nguồn chỉ có bản bên trái; suy ra bằng cách đổi 左 thành 右 |
+| Câu toa tự do dạng "từ … đến …" (Yamabiko, Nasuno, Toki, Tanigawa, Hakutaka, Asama) | **[I]** | Nguồn chỉ có dạng liệt kê (≤ 3 toa) |
+| Bảng toa tự do theo mác tàu và số toa | **[K]** | Do người dùng cung cấp (16 toa: Nozomi, Kodama, Hikari toa tự do 1–2; 8 toa: Hikari, Mizuho, Sakura, Kodama, Tsubame toa 1–3) |
+| Số hiệu chuyến trong câu chào, câu ghép/tách đoàn, câu ga kế riêng từng tàu | **[I]** | Nguồn không có số hiệu; ga kế sau ga tách lấy từ dữ liệu biểu đồ |
+| Đọc số toa/số hiệu (4 = よん, 7 = なな, 9 = きゅう), `TERM_KANA` | **[K]** | Chưa nghe thử từng câu |
+| Câu số toa & điểm đến dùng ở mọi ga dừng khi còn ghép (chiều xuống) | **[I]** | Nguồn chỉ có ở ga tách |
+| Câu đổi hướng ở Omagari dùng cho cả hai chiều | **[I]** | Nguồn chỉ có bản báo trước khi tới Omagari (hướng Akita) và bản khi rời Akita |
+| PA 3 bỏ ở ga ngay trước ga cuối; bỏ câu ga kế ở cuối | **[I]** | Quyết định thiết kế |
+
