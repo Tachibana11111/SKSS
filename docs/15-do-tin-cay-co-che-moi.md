@@ -167,3 +167,18 @@ Soak test là công cụ kiểm tra bất biến, không phải nguồn dữ li�
 | Câu đổi hướng ở Omagari dùng cho cả hai chiều | **[I]** | Nguồn chỉ có bản báo trước khi tới Omagari (hướng Akita) và bản khi rời Akita |
 | PA 3 bỏ ở ga ngay trước ga cuối; bỏ câu ga kế ở cuối | **[I]** | Quyết định thiết kế |
 
+
+## Cảnh vật 3D (`scenery3d.js`, 5–6/12/2026)
+
+| Cơ chế | Nhãn | Ghi chú |
+|---|---|---|
+| Đất theo lớp phủ đất thật, vị trí và kích thước nhà thật, cây theo mật độ rừng/công viên/ruộng | **[D]** | Dữ liệu OSM trong `world/` (ODbL, chỉ dùng cá nhân); lớp phủ có ô 20 m, nhà là hộp ngang-dọc nên không có góc xoay |
+| Số tầng và chiều cao nhà | **[D]/[I]** | Số tầng từ OSM nếu có; không có thì suy theo kiểu nhà |
+| Cửa sổ, màu tường, mái dốc, 5 kiểu mặt tiền, đèn cửa sổ ban đêm | **[I]** | Hoạ tiết do game vẽ, ngẫu nhiên theo nhà; chưa đối chiếu ảnh thật |
+| Đồi: biên vùng núi theo biome, độ cao ngẫu nhiên | **[I]** | Không có độ cao địa hình OSM; biên vùng núi lấy từ `LINE_META` [D] nhưng độ cao là [I] |
+| Núi quanh hầm: số đỉnh, hình dáng, độ cao theo chiều dài hầm | **[I]** | Ngẫu nhiên theo vị trí hầm; vị trí và chiều dài hầm lấy từ dữ liệu kết cấu |
+| Vị trí biển Tokaido | **[I]** | Danh sách km viết tay (`SEA`), chưa đối chiếu bản đồ |
+| Mặt đất nằm dưới cầu cạn/cầu đúng cao độ nền | **[I]** | ELEV g 2, v 9, b 13 m của game |
+| Mặt tòa nhà ở cửa hầm đô thị | **[I]** | Dãy hộp ngẫu nhiên theo vị trí cửa hầm |
+| Cầu cạn Tokyo (km 0 → 2,2) và hầm Ueno (km 2,2 → 5,0) | **[I]** | Vị trí cửa hầm ước lượng (cách Ueno 1,4 km), chưa đo; Tokyo ngoài hầm theo yêu cầu người dùng |
+| Hiệu năng và khả năng chạy trên máy thật | **[?]** | Chỉ đo trên kết xuất phần mềm; trên máy bị tắt WebGL (đã gặp: GPU tích hợp Intel treo, Chrome tắt tăng tốc) game dùng 2D |
