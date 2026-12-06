@@ -824,5 +824,6 @@ I18N.add("en", {
 "Sau khi rời {0}, ga kế là ga cuối {1}.": "After {0}, the next stop is the terminal, {1}.",
 "Sau khi rời {0}, ga dừng kế tiếp là {1}.": "After {0}, the next stop is {1}.",
 "Tàu sẽ tách đoàn ở {0}, xin đừng lên nhầm toa.": "The train will be separated at {0}. Please make sure you are in the right car.",
-"Tàu sẽ ghép đoàn với {0} số {1} ở {2}.": "The train will be coupled with {0} No. {1} at {2}."
+"Tàu sẽ ghép đoàn với {0} số {1} ở {2}.": "The train will be coupled with {0} No. {1} at {2}.",
+"3D (thử nghiệm)": "3D (experimental)"
 });

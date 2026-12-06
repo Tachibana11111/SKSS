@@ -466,7 +466,10 @@ if (section('20. Cầu bộ hành trên cao theo cỡ ga')) {
   { const LAk = window.LINES.aki.stations.find(x => x.en === 'Akita'); ok(LAk.lay === '1-2-0t' && Array.isArray(LAk.xo) && LAk.xo.length === 0, 'Akita: mã 1-2-0t, xo rỗng (không chữ X)', [LAk.lay, LAk.xo]);
     ok(LAY.station('1-2-0t', 'down', -1).pb === 240 && LAY.station('1-2-0t', 'up', -1).pb === 240 && LAY.station('2-4-0', 'down', 0).pb === 420 && LAY.station('1-2-0', 'down', 0).pb === 420, 'độ dài sân ga phía sau vạch (pb): Akita 240 m, các mã khác 420 m');
     const sk = LAY.station('1-2-0t', 'down', -1); ok(sk.plats.length === 1 && sk.tracks.length === 2 && sk.stops.length === 1, 'Akita: một sân ga đảo giữa hai đường', [sk.plats.length, sk.tracks.length]); }
-  const T = Sim.lineOf('toh'); for (const s of T.stations.filter(x => /^(東京|上野)$/.test(x.jp))) ok(Sim.inTunnel({ line: T, dir: 'down' }, Sim.sOfKm(s.km, 'down', T.kmEnd)), `${s.en} (Tohoku) là ga ngầm nên không có cầu bộ hành`);
+  { const T = Sim.lineOf('toh'), tk = T.stations.find(x => x.jp === '東京'), up = T.stations.find(x => x.jp === '上野'), inT = s => Sim.inTunnel({ line: T, dir: 'down' }, Sim.sOfKm(s.km, 'down', T.kmEnd));
+    ok(inT(up), 'Ueno (Tohoku) là ga ngầm nên không có cầu bộ hành');      // 6/12/2026: Tokyo (Tohoku) ra khỏi hầm (cầu cạn km 0 → 2,2), hầm chỉ còn quanh Ueno (km 2,2 → 5,0)
+    ok(!inT(tk) && !inT({ km: tk.km + 0.4 }) && !inT({ km: 2.0 }) && inT({ km: 2.5 }), 'Tokyo (Tohoku) nằm ngoài hầm, hầm bắt đầu sau km 2,2 (trước Ueno)');
+    ok(LAY.bridgeCountOf(tk.lay) === 2, 'Tokyo (Tohoku) có 2 lối cầu bộ hành vì không còn là ga ngầm', [tk.lay, LAY.bridgeCountOf(tk.lay)]); }
 }
 
 if (section('19. Nhiệm vụ kiểm tra tự do (923 Doctor Yellow, E926 East i)')) {
@@ -930,6 +933,12 @@ if (section('29c. PA mới (pa.js): câu theo trạng thái chuyến, toa tự d
     const iO = T.M.findIndex(m => m.jp === '大曲'), sU = ja(PA.approach(ctxOf(W, T, iO - 1), iO));
     const iM2 = aki.stations.findIndex(x => x.jp === '盛岡'), W2 = world('aki', dn, iM2, ends(dn)[1]), T2 = W2.player, iO2 = T2.M.findIndex(m => m.jp === '大曲'), sD = ja(PA.approach(ctxOf(W2, T2, iO2 - 1), iO2));
     ok(sU.includes('大曲から、電車の進行方向が変わります。') && sD.includes('大曲から、電車の進行方向が変わります。') && !sM.includes('大曲から、電車の進行方向が変わります。'), 'PA 2 ở Omagari báo đổi hướng chạy (cả hai chiều), ga khác không có'); }
+  // 6b) cảnh vật Three.js (thử nghiệm, scenery3d.js): đã nối vào trang và cabview, mặc định tắt, không có Three.js thì rơi về cảnh 2D
+  { const fs = require('fs'), ix = fs.readFileSync(path.join(DRIVE, 'index.html'), 'utf8'), cv = fs.readFileSync(path.join(DRIVE, 'cabview.js'), 'latin1'), s3 = fs.readFileSync(path.join(DRIVE, 'scenery3d.js'), 'utf8');
+    ok(/<script src="scenery3d\.js"><\/script>/.test(ix) && /<option value="three">/.test(ix) && fs.existsSync(path.join(DRIVE, 'vendor', 'three.module.min.js')), 'cảnh Three.js: script, mục chọn "3D (thử nghiệm)" và thư viện cục bộ có mặt');
+    ok(/const S3on = !!root\.Scenery3D && root\.Scenery3D\.want\(\)/.test(cv) && /if \(S3on\) root\.Scenery3D\.draw\(/.test(cv) && /useStrips && !S3on/.test(cv) && /if \(!S3on\) \{/.test(cv), 'cabview.js: khi bật Three.js thì bỏ núi xa 2D, dải OSM và nhà/cây 2D; hạ tầng giữ nguyên');
+    global.window = global; delete global.SCENERY; delete global.Scenery3D; require(path.join(DRIVE, 'scenery3d.js')); ok(global.Scenery3D && global.Scenery3D.active() === false && global.Scenery3D.want() === false && !global.Scenery3D.failed, 'cảnh Three.js: mặc định tắt (không nạp thư viện khi SCENERY khác "three")');
+    ok(/catch \(err\) \{ S3\.failed = true/.test(s3), 'cảnh Three.js: lỗi khi vẽ thì tự tắt và quay về cảnh 2D'); }
   // 7) đọc kanji: mọi câu PA trên các tuyến/mác tàu (cả hai chiều) sau GameAudio.yomi không còn chữ Hán
   { const KJ = /[一-鿿]/; let n = 0, bad = []; for (const id of Object.keys(global.LINES)) { const L = Sim.lineOf(id); for (const d of ['down', 'up']) for (const rec of L.trains.filter(t => t.d === d).filter((t, i, ar) => ar.findIndex(x => x.t === t.t) === i)) {
       let W; try { const [a, b] = ends(rec); W = world(id, rec, a, b); } catch (e) { continue; } const T = W.player, all = PA.pa1(ctxOf(W, T, 0)).slice();

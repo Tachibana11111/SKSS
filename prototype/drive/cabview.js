@@ -156,6 +156,7 @@
     const gcol = gwS > 0 ? [0, 1, 2].map(k => gcol0[k] + ([inSnow ? 214 : 82, inSnow ? 222 : 84, inSnow ? 232 : 84][k] - gcol0[k]) * gwS) : gcol0;
     // ---- nền: bầu trời, núi, mặt đất, sương mù (dùng cho phong cảnh thường và cho phần nhìn ra ngoài qua cửa hầm)
     const skyO = root.Sky ? { x: px - 60, y: py - 60, w: pw + 120, top: py, y1: py + ph + 60, hy: c.hy, cx: c.cx, az: LAY.bearingAt(L, S, W.dir, T.x), ppd: c.f * Math.PI / 180, flip: false, hour, day, night, dusk, rain: !!rain, snow: !!inSnow, seed: W.trip.t0, now, storm: root.Sky.storm(W, T, s2 => LAY.bearingAt(L, S, W.dir, s2)) } : null, SHW = skyO ? root.Sky.shadow(skyO) : null;      // một bộ tham số bầu trời/ánh sáng cho cả khung hình (Sky.draw, grade, rays, glare, rim, shadow)
+    const S3on = !!root.Scenery3D && root.Scenery3D.want();      // cảnh vật xung quanh bằng Three.js (thử nghiệm): thay núi xa, mặt đất, dải OSM và nhà/cây; hạ tầng vẫn do đây vẽ
     const backdrop = () => {
     if (root.Sky) root.Sky.draw(ctx, skyO);
     else {
@@ -166,16 +167,19 @@
     }
     // núi xa (đường chân trời) theo cảnh quan phía trước
     const bFar = biomeAt(4000), hillH = bFar === 'mountain' ? 34 : bFar === 'urban' ? 8 : 14;
+    if (!S3on) {      // núi xa 2D (khi dùng cảnh Three.js thì để Three.js vẽ)
     ctx.fillStyle = mixc([24, 36, 54], [76, 104, 124], day * (1 - wx * 0.5)); const rp = []; ctx.beginPath(); ctx.moveTo(px - 60, c.hy + 4);
     for (let x = px - 60; x <= px + pw + 68; x += 6) { const sx = x + T.x * 0.002 * dirS; const hh = hillH * (0.5 + 0.5 * Math.sin(sx / 47) * Math.sin(sx / 113 + 1.3)) + hillH * 0.25 * Math.sin(sx / 19); const yy = c.hy + 4 - Math.max(2, hh); ctx.lineTo(x, yy); rp.push(x, yy); }
     ctx.lineTo(px + pw + 68, c.hy + 4); ctx.closePath(); ctx.fill(); if (root.Sky) root.Sky.rim(ctx, skyO, rp);
+    }
 
     // ---- mặt đất
     const gg = ctx.createLinearGradient(0, c.hy, 0, py + ph); gg.addColorStop(0, mixc([14, 20, 27], rgbOf(mixc([gcol[0] * 0.8, gcol[1] * 0.85, gcol[2] * 0.9], gcol, 0)), day * (1 - wx * 0.35)) ); gg.addColorStop(1, mixc([8, 12, 16], gcol, day * (1 - wx * 0.3)));
     ctx.fillStyle = gg; ctx.fillRect(px - 60, c.hy + 3, pw + 120, py + ph - c.hy + 60);
+    if (S3on) root.Scenery3D.draw(ctx, { px, py, pw, ph, c, el: elAt, Tx: T.x, L, S, dir: W.dir, lineId: W.lineId, day, night, dusk, wx, inSnow: !!inSnow, fogZ, hor: rgbOf(hor), zClip: zExit, WD, wdOn, dO: wdOurs });
     // sương mù/thời tiết kéo màu đường chân trời xuống mặt đất xa
-    const fg = ctx.createLinearGradient(0, c.hy, 0, c.hy + 60); fg.addColorStop(0, mixc(rgbOf(hor), [110, 118, 128], wx)); fg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.globalAlpha = 0.55; ctx.fillStyle = fg; ctx.fillRect(px - 60, c.hy + 2, pw + 120, 60); ctx.globalAlpha = 1;
-    if (root.Sky) root.Sky.fog(ctx, { x: px - 60, w: pw + 120, top: py, hy: c.hy, cx: c.cx, az: LAY.bearingAt(L, S, W.dir, T.x), ppd: c.f * Math.PI / 180, hour, day, rain: !!rain, k: bFar === 'mountain' ? 1 : bFar === 'urban' ? 0.3 : 0.7, now });
+    if (!S3on) { const fg = ctx.createLinearGradient(0, c.hy, 0, c.hy + 60); fg.addColorStop(0, mixc(rgbOf(hor), [110, 118, 128], wx)); fg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.globalAlpha = 0.55; ctx.fillStyle = fg; ctx.fillRect(px - 60, c.hy + 2, pw + 120, 60); ctx.globalAlpha = 1; }
+    if (root.Sky && !S3on) root.Sky.fog(ctx, { x: px - 60, w: pw + 120, top: py, hy: c.hy, cx: c.cx, az: LAY.bearingAt(L, S, W.dir, T.x), ppd: c.f * Math.PI / 180, hour, day, rain: !!rain, k: bFar === 'mountain' ? 1 : bFar === 'urban' ? 0.3 : 0.7, now });
 
     };
     // mặt cầu rộng thêm để chứa đường nhánh / đường chính của tuyến cha khi còn sát đường ta (< 28 m), thu lại êm khi chúng tách xa
@@ -186,7 +190,7 @@
     if (zExit === null) backdrop();
     // ---- dải tranh phong cảnh OSM hai bên (strips.js): thay các khối nhà 3D rời rạc; chỉ vẽ khi đã có dữ liệu và không ở trong hầm
     const useStrips = wdOn && !!root.Strips;
-    if (zExit === null && useStrips) root.Strips.draw(ctx, { WD, lid: W.lineId, dir: W.dir, kmEnd: L.kmEnd, dO: wdOurs, Tx: T.x, c, el: elAt, CAMH, MIR, f: c.f, px, pw, zStart: 4, zEnd: 3000, lite: root.SCENERY === 'lite' || !!R.tile, tile: !!R.tile, edge: (side, z) => side > 0 ? Math.max(xr(z), 0) : Math.max(-xl(z), 0),
+    if (zExit === null && useStrips && !S3on) root.Strips.draw(ctx, { WD, lid: W.lineId, dir: W.dir, kmEnd: L.kmEnd, dO: wdOurs, Tx: T.x, c, el: elAt, CAMH, MIR, f: c.f, px, pw, zStart: 4, zEnd: 3000, lite: root.SCENERY === 'lite' || !!R.tile, tile: !!R.tile, edge: (side, z) => side > 0 ? Math.max(xr(z), 0) : Math.max(-xl(z), 0),
       tunnel: z => S.structAt(L, km(z)) === 't', alpha: z => fadeA(z), t: day * (1 - wx * 0.4) });
 
     // ---- cầu (sông bên dưới) và cầu cạn: bản mặt cầu bê tông rộng ra theo sân ga, lan can và gờ bệ
@@ -591,7 +595,7 @@
             ctx.stroke(); } }); } } }
 
     // ---- phong cảnh hai bên (không vẽ trong hầm); giữ hành lang đường sắt và sân ga
-    {
+    if (!S3on) {
       const zMin = zExit === null ? 6 : zExit + 2, tgt = zExit === null ? items : outItems;
       const bands = [[10, 160, 16, 0], [160, 760, 38, 1], [760, 2400, 120, 2]];
       if (wdOn && !useStrips) {                // toà nhà thật 3D (chỉ khi không có dải tranh)
@@ -763,7 +767,8 @@
       for (const [x, y] of [[ex1, 0], [ex1, hOpen - rOpen]]) poly.push(P(x, y, ent)); for (let i = 1; i <= 6; i++) { const a = Math.PI / 2 * i / 6; poly.push(P(ex1 - rOpen + Math.cos(a) * rOpen, hOpen - rOpen + Math.sin(a) * rOpen, ent)); } for (let i = 0; i <= 6; i++) { const a = Math.PI / 2 + Math.PI / 2 * i / 6; poly.push(P(ex0 + rOpen + Math.cos(a) * rOpen, hOpen - rOpen + Math.sin(a) * rOpen, ent)); } poly.push(P(ex0, 0, ent));
       // mặt cửa
       if (urbanEnt || stIn.length) {          // toà nhà bê tông nhiều tầng có cửa sổ, ban công, mái, biển hiệu; cửa hầm là ô chữ nhật ở tầng trệt
-        for (let xa = -78, ci = 0; xa < 78; xa += 12, ci++) { const hh = (xa + 12 > ex0 - 6 && xa < ex1 + 6) ? 20 + hash(ci * 5 + 1) * 8 : 9 + hash(ci * 7 + Math.floor(ent / 50)) * 26, tone = hash(ci * 11 + 3), bc = mixc([22 + tone * 14, 26 + tone * 12, 34 + tone * 10], [130 + tone * 40, 134 + tone * 34, 142 + tone * 30], day * (1 - wx * 0.35));
+        const f3 = S3on && root.Scenery3D.hasFacade && root.Scenery3D.hasFacade(T.x + ent);      // mặt toà nhà đã dựng bằng 3D thì không vẽ bản 2D
+        for (let xa = -78, ci = 0; xa < 78 && !f3; xa += 12, ci++) { const hh = (xa + 12 > ex0 - 6 && xa < ex1 + 6) ? 20 + hash(ci * 5 + 1) * 8 : 9 + hash(ci * 7 + Math.floor((T.x + ent) / 50)) * 26, tone = hash(ci * 11 + 3), bc = mixc([22 + tone * 14, 26 + tone * 12, 34 + tone * 10], [130 + tone * 40, 134 + tone * 34, 142 + tone * 30], day * (1 - wx * 0.35));
           const A = P(xa, 0, ent), B = P(xa + 12, 0, ent), C = P(xa + 12, hh, ent), Dp = P(xa, hh, ent); quad(A, B, C, Dp, bc);
           const edgeC = mixc([14, 16, 22], [96, 100, 110], day * (1 - wx * 0.35)); quad(P(xa, hh, ent), P(xa + 12, hh, ent), P(xa + 12, hh + 0.7, ent), P(xa, hh + 0.7, ent), edgeC);               // mái / gờ trên
           if (hash(ci * 13 + 5) < 0.4) quad(P(xa + 3, hh + 0.7, ent), P(xa + 8, hh + 0.7, ent), P(xa + 8, hh + 2.6, ent), P(xa + 3, hh + 2.6, ent), edgeC);                                    // bồn nước / cầu thang mái
@@ -775,7 +780,7 @@
         quad(P(ex0 - 1.2, hOpen, ent), P(ex1 + 1.2, hOpen, ent), P(ex1 + 1.2, hOpen + 1.4, ent), P(ex0 - 1.2, hOpen + 1.4, ent), mixc([30, 40, 52], [150, 158, 170], day * (1 - wx * 0.3)));
       } else {                                // sườn đồi: gò xanh quanh cửa vòm
         const hc = mixc([14, 24, 18], [52, 84, 56], day * (1 - wx * 0.3)), hl = P(xc0 - hw, 0, ent), hr = P(xc0 + hw, 0, ent), ht = P(xc0, 8.0, ent), ww = Math.abs(hr[0] - hl[0]), hhh = hl[1] - ht[1];
-        ctx.fillStyle = hc; ctx.beginPath(); ctx.ellipse(ht[0], hl[1], ww * 2.4, hhh * 1.9, 0, Math.PI, 0); ctx.closePath(); ctx.fill();
+        if (!S3on) { ctx.fillStyle = hc; ctx.beginPath(); ctx.ellipse(ht[0], hl[1], ww * 2.4, hhh * 1.9, 0, Math.PI, 0); ctx.closePath(); ctx.fill(); }
         { const hw2 = hw + 1.0, h2 = hOpen + 1.0, r2 = rOpen + 0.8; ctx.fillStyle = '#707a86'; ctx.beginPath(); const q0 = P(xc0 + hw2, 0, ent); ctx.moveTo(q0[0], q0[1]); const q1 = P(xc0 + hw2, h2 - r2, ent); ctx.lineTo(q1[0], q1[1]); for (let i = 1; i <= 6; i++) { const a = Math.PI / 2 * i / 6, q = P(xc0 + hw2 - r2 + Math.cos(a) * r2, h2 - r2 + Math.sin(a) * r2, ent); ctx.lineTo(q[0], q[1]); } for (let i = 0; i <= 6; i++) { const a = Math.PI / 2 + Math.PI / 2 * i / 6, q = P(xc0 - hw2 + r2 + Math.cos(a) * r2, h2 - r2 + Math.sin(a) * r2, ent); ctx.lineTo(q[0], q[1]); } const q2 = P(xc0 - hw2, 0, ent); ctx.lineTo(q2[0], q2[1]); ctx.closePath(); ctx.fill(); }
       }
       // bên trong cửa

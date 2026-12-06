@@ -118,7 +118,7 @@ def gen_struct(lid, ln):
     for s in segs:
         if out and out[-1][2] == s[2] and abs(out[-1][1] - s[0]) < 1e-3: out[-1][1] = s[1]
         else: out.append(s)
-    return patch_takasaki(lid, out)
+    return patch_tokyo(lid, patch_takasaki(lid, out))
 
 
 # nút giao Takasaki (km 107,0): đường chính Joetsu đi trên cầu cạn vượt đường Hokuriku chui dưới (docs/16). Ghi đè sau khi sinh nên không đổi dãy số ngẫu nhiên của các đoạn khác.
@@ -137,6 +137,10 @@ def overlay(segs, a, b, kind):
         if m and m[-1][2] == q[2] and abs(m[-1][1] - q[0]) < 1e-3: m[-1][1] = q[1]
         else: m.append(q)
     return m
+TOKYO_OPEN = 2.2      # ga Tokyo (Tohoku/Joetsu/Hokuriku) nằm hoàn toàn ngoài hầm, trên cầu cạn; vào hầm khi ga Ueno (km 3,6) còn là đường đôi sắp phình: cửa hầm cách Ueno 1,4 km ở cả hai chiều (km 2,2 và 5,0) [theo yêu cầu 6/12/2026, vị trí cửa hầm là I]. Ghi đè sau khi sinh nên không đổi dãy số ngẫu nhiên.
+def patch_tokyo(lid, segs):
+    if lid in ('toh', 'jts', 'hok'): segs = overlay(segs, 0.0, TOKYO_OPEN, 'v'); segs = overlay(segs, TOKYO_OPEN, 5.0, 't')
+    return segs
 def patch_takasaki(lid, segs):
     if lid == 'hok':      # Hokuriku bỏ hầm ngay sau ngã rẽ Takasaki (Joetsu không có hầm ở đó): đổi thành nền đất
         for x, y, k in [list(q) for q in segs]:

@@ -244,7 +244,7 @@
   <div class="row">
     <div class="grp">Âm thanh và cảnh</div>
     <div id="sndHidden" style="display:none"><label class="inl"><input type="checkbox" id="snd" checked> âm thanh</label> <label class="inl" title="Phím J: tiếng ù trầm như trong cabin máy bay thương mại, thay cho tiếng chạy và gió thô"><input type="checkbox" id="cabin"> ù cabin (J)</label><input id="vol" type="range" min="0" max="100" value="60"></div>
-    <label>Cảnh vật <select id="scenery"><option value="full" selected>Đầy đủ (2 lớp)</option><option value="lite">Nhẹ (1 lớp)</option></select></label>
+    <label>Cảnh vật <select id="scenery"><option value="full" selected>Đầy đủ (2 lớp)</option><option value="lite">Nhẹ (1 lớp)</option><option value="three">3D (thử nghiệm)</option></select></label>
   </div>
 </aside>
 </div>
@@ -320,6 +320,7 @@
 <script src="winlit.js"></script>
 <script src="layout.js"></script>
 <script src="sky.js"></script>
+<script src="scenery3d.js"></script>
 <script src="cabview.js"></script>
 <script src="winview.js"></script>
 <script src="topview.js"></script>
@@ -708,7 +709,7 @@ function setMode(m) {
 $('tabDrive').onclick = () => { if (mode === 'drive') return; if (tutLessonActive || !W) { tutorialRun = false; tutLessonActive = false; setMode('drive'); startDrive(); } else setMode('drive'); };
 $('tabTut').onclick = () => { if (mode === 'tutorial') return; if (tutLessonActive && W) { setMode('tutorial'); return; } const done = Object.assign({}, (Store.get().tutorial || {}), Tutorial.S.done), i = Tutorial.LESSONS.findIndex(l => !done[l.id]); startLesson(i < 0 ? 0 : i); }; $('tabProf').onclick = () => setMode('profile');
 // ---- lưu cài đặt
-const S = Store.get().settings; $('vol').value = S.vol; $('snd').checked = S.snd; $('scenery').value = S.scenery === 'lite' ? 'lite' : 'full'; window.SCENERY = $('scenery').value; $('scenery').onchange = () => { window.SCENERY = $('scenery').value; Store.setting('scenery', window.SCENERY); if (window.Strips) Strips.clear(); }; $('diff').value = S.diff || 'normal';
+const S = Store.get().settings; $('vol').value = S.vol; $('snd').checked = S.snd; $('scenery').value = S.scenery === 'lite' ? 'lite' : S.scenery === 'three' ? 'three' : 'full'; window.SCENERY = $('scenery').value; $('scenery').onchange = () => { window.SCENERY = $('scenery').value; Store.setting('scenery', window.SCENERY); if (window.Strips) Strips.clear(); }; $('diff').value = S.diff || 'normal';
 function setVolFromX(px) { if (!volRect) return; const v = Math.max(0, Math.min(100, Math.round((px - volRect[0] - 10) / (volRect[2] - 20) * 100))); $('vol').value = v; $('vol').oninput && $('vol').oninput(); if (!$('snd').checked && v > 0) soundSet(true); }
 function soundSet(on) { $('snd').checked = on; $('snd').onchange && $('snd').onchange(); }
 function sndUpd() { AUD.setVolume(+$('vol').value / 100, $('snd').checked); Store.setting('vol', +$('vol').value); Store.setting('snd', $('snd').checked); }
