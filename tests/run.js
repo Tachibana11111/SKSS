@@ -2421,7 +2421,7 @@ if (section('25e. Đèn pha (Sky.lamp): chỉ hắt sáng lên giá đỡ dây �
   { const cv = require('fs').readFileSync(path.join(DRIVE, 'cabview.js'), 'utf8');
     ok(/lampGrad\(colB/.test(cv) && /lampGrad\(pcB/.test(cv) && /lampSky\.I\(Xrel/.test(cv), 'cabview.js: cột và xà giá đỡ dây điện sáng theo chùm (dải màu dọc cột)');
     ok(!/lampSky\.I\(\(ef\(zm\)/.test(cv) && /rg\(fcol, \(0\.2 \* al\)\.toFixed\(3\)\)/.test(cv), 'cabview.js: hàng rào thép ngoài ga không hắt sáng (đã gỡ theo yêu cầu 2/12/2026, giữ nguyên bản gốc)');
-    ok(/cc = wI > 0\.01 \? lampSky\.shade\(odd \? concrete : concrete2, wI, 4\)/.test(cv) && /\(side > 0 \? 1 : 0\.6\)/.test(cv), 'cabview.js: tường cổ ga / tường bao ga hắt sáng theo chùm');
+    ok(/cc = wI > 0\.01 \? lampSky\.shade\(odd \? cR : cR2, wI, gH\)/.test(cv) && /\(side > 0 \? 1 : 0\.6\)/.test(cv), 'cabview.js: tường cổ ga / tường bao ga hắt sáng theo chùm (trong ga có đèn ga thì bê tông sáng sẵn và chùm hắt yếu hơn: cR, cR2, gH)');
     ok(/strip\(z => lo\(z\) - 3\.4, z => lo\(z\) \+ 3\.4, 0, ZN, 900, lg\)/.test(cv) && /if \(lampOn\) \{ const lg = ctx\.createLinearGradient/.test(cv) && !/lampSky\.ground|lampSky\.haze|const strip0/.test(cv), 'cabview.js: mặt đường vẫn dùng hai dải gradient cũ (các thử nghiệm làm lại mặt đường đã gỡ)'); }
 }
 
