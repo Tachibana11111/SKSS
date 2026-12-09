@@ -250,7 +250,7 @@
       if (R.domElement.width !== w || R.domElement.height !== h) R.setSize(w, h, false);
       const c = o.c;
       for (let i = 0; i < TAB; i++) { const z = Math.min(i * STEP, ZF); U.uOff.value[i] = c.off ? c.off(z) : 0; U.uEl.value[i] = o.el(z); }
-      U.uShiftX.value = -c.lane + c.camX; U.uSnow.value = o.inSnow ? 0.75 : 0; U.uZMin.value = o.zClip == null ? -1e9 : o.zClip - 0.5; { const nt = Math.max(0, Math.min(1, (o.night - 0.15) / 0.6)) * (1 - o.wx * 0.4); for (const m of MATBS) m.emissive.setRGB(nt, 0.84 * nt, 0.55 * nt); }
+      U.uShiftX.value = -c.lane + c.camX; U.uSnow.value = o.inSnow ? 0.75 : 0; U.uZMin.value = o.zClip == null ? -1e9 : o.zClip + 10.5;      // nhìn ra cửa hầm: bỏ cả mặt vách đất ở đầu hầm (cao tới vài chục mét, ô lưới 5–10 m) kẻo nó che kín khung cửa { const nt = Math.max(0, Math.min(1, (o.night - 0.15) / 0.6)) * (1 - o.wx * 0.4); for (const m of MATBS) m.emissive.setRGB(nt, 0.84 * nt, 0.55 * nt); }
       const cxp = c.cx - o.px, cyp = c.hy + c.pitch - o.py, f = c.f, N = 1, F = 40000, e = cam.projectionMatrix.elements;
       cam.projectionMatrix.set(2 * f / o.pw, 0, -(2 * cxp / o.pw - 1), 0, 0, 2 * f / o.ph, -(1 - 2 * cyp / o.ph), 0, 0, 0, -(F + N) / (F - N), -2 * F * N / (F - N), 0, 0, -1, 0); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
       // ánh sáng và sương theo giờ / thời tiết của cabview
