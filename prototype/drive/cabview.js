@@ -99,7 +99,7 @@
     for (const q of sts) if (onDet(q)) c.lane += detWF(q.st, T.x, q.m.s);
     c.lane += S.runLane(W, T.x);      // ngã rẽ Akita chiều lên: tàu mini chạy làn ngược chiều (đường chính xuống) tới ghi chéo 's' của Morioka
     if (xbOn && W.lineId === 'hok' && xbReal === 'up') {
-      if (S.kmOfS(T.x, W.dir, L.kmEnd) >= XBK0) c.lane = xbL(0).B;
+      if (S.kmOfS(T.x, W.dir, L.kmEnd) >= XBK0) c.lane = xbL(0).B + S.runLane(W, T.x);      // + runLane: khung Omiya (fkStep) dich moi vat +a0 phia Hokuriku nen camera cung phai +a0
       else { const qT = sts.find(q => q.st.code === LAY.TKS && !(q.stopHere && !q.m.mainStop)), o = qT && qT.st.tracks.find(t => t.tks === 5); if (o) { const w = trackWF(o, T.x, qT.m.s); c.lane += LAY.laneOf(o, T.x, qT.m.s, w, spreadF(T.x, qT.m.s, qT.st.code, W.dir), XA, XB); } }
     }
     const hasSingle = !!(L.single && L.single.length);
@@ -260,7 +260,7 @@
     const drawTracks = (zFrom) => {
       const ours0 = () => 0, zf = zFrom || ZN, parts = [[ours0, zf, ZF, 1], [oppAt, zf, ZF, zExit === null ? 0.95 : 1]], low = [], lowTo = (xbOn && W.lineId === 'jts' && zExit === null) ? low : parts;
       if (fkFollow) { const a1 = zExit === null ? 0.95 : 1; parts.splice(0, 2, [ours0, zf, fkZJ, 1], [ours0, fkZJ, ZF, 1], [oppAt, zf, fkZJ, a1], [oppAt, fkZJ, ZF, a1]); }      // Yamagata: đổi khung tại ngã rẽ (ray của ta bên đường Yamagata bị đẩy +15 m so với bên đường chính): cắt tại ngã rẽ để không có đoạn ray nhảy ngang
-      if (xbOn && W.lineId === 'hok') { const p = parts[xbReal === 'up' ? 0 : 1]; if (W.dir === 'down') p[2] = Math.min(p[2], xbZJ); else p[1] = Math.max(p[1], xbZJ); }      // Hokuriku: sau ngã rẽ đường chính Joetsu (đường ngược chiều của đường chính xuống / đường chính của chiều lên) không còn là đường của ta; thay bằng đường Hokuriku lên (vẽ riêng)
+      if (xbOn && W.lineId === 'hok') { const role = xbReal === 'up' ? ours0 : oppAt; for (const p of parts) { if (p[0] !== role) continue; if (W.dir === 'down') p[2] = Math.min(p[2], xbZJ); else p[1] = Math.max(p[1], xbZJ); } }      // Hokuriku: sau ngã rẽ đường chính Joetsu (đường ngược chiều của đường chính xuống / đường chính của chiều lên) không còn là đường của ta; thay bằng đường Hokuriku lên (vẽ riêng)
       for (const jc of L.meta.junctions || []) { const sj = S.sOfKm(jc.km, W.dir, L.kmEnd) - T.x; let a = W.dir === 'down' ? sj : sj - 3200, b = W.dir === 'down' ? sj + 3200 : sj;
         if (jc.run) { if (W.dir === 'down') a += 0.5; else b -= 0.5; }      // cờ run: đầu đoạn nằm đúng ngã rẽ thì chưa được cộng độ lệch khung (runStep) nên giật ngang 4,3 m; lùi vào 0,5 m
         if (b > zf && a < ZF) { const cl = trunkClip(sj, a, b, zf); if (!cl) continue; [a, b] = cl; }      // trong hầm: đường của nhánh kia bị khối đá che cho tới chỗ hai vỏ hầm nhập
