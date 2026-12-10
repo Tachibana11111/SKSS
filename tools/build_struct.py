@@ -206,6 +206,7 @@ def apply(LINES):
         for st in ln['stations']:
             code = LAY.get(st['jp'] + ':' + lid) or LAY.get(st['jp']) or LAY[st['jp'] + ':toh']
             st['lay'] = code; st['loop'] = int(bool(re.match(r'^\d+-\d+-1', code)))     # có đường thông qua => ga tránh được (mã có thể có hậu tố chữ: 2-3-0a)
+            if st['jp'] == '高崎' and lid == 'jts': st['side'] = 3      # Takasaki của Joetsu: không dùng đường thứ ba (tks 5 = đường Hokuriku lên kéo dài từ xa); vào ga qua ghi chéo gần ga
             if st['jp'] in ('盛岡', '福島', '大宮'): st['side'] = 2 if st['jp'] == '大宮' and lid in ('toh', 'yam', 'aki') else 1      # side 1: đường rìa; Omiya của toh, yam, aki: side 2 = đường không phải đường rìa (tàu Tohoku/Hokkaido/Yamagata/Akita không bao giờ dùng hai đường rìa nối Joetsu/Hokuriku)                  # ga ghép/tách đoàn: tàu dừng ở đường TRÁNH (không phải đường thông qua)
             st['lat'], st['lon'] = COORD[st['jp']]
         ln['struct'] = gen_struct(lid, ln); ln['curves'] = gen_curves(lid, ln); DONE[lid] = ln

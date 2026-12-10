@@ -128,6 +128,7 @@ Soak test là công cụ kiểm tra bất biến, không phải nguồn dữ li�
 
 - **[D]** Hình học ga (6 đường, hai sân ga, vị trí các ghi tách/nhập, ba ghi nối, hai ghi đơn s/r) từ hai hình `hokuriku/030_01` và `joetsu/010_02` (cùng token `dPdduuPu`); đường nhánh dưới kéo dài về phía đông thành đường Hokuriku lên.
 - **[I]** Khoảng cách ngã rẽ: hình chỉ ~840 m kể từ sân ga, game giữ km 107 [K] (cách vạch dừng ~2 km); độ dài ghi trong ga (hình ngắn hơn, game kéo dài cho thuôn); đường cong S của ghi; đường Hokuriku lên cắt đồng mức hai đường chính Joetsu và hội tụ về đôi đường 4,3 m trên 360 m; Hokuriku chiều lên luôn qua đường nhánh dưới.
+- **(10/12/2026) Thứ tự và khoảng cách ghi quanh ga:** thứ tự D10 → ghi chéo D9 → D6 → S10 → D5 (chiều lên) là **[D]** từ sơ đồ; chiều từng ghi nối (D10 ngược D5/D6) là **[D]**; vị trí z cụ thể (D5/D6/D10 ở 90/240/485 m, xo s 285 m, xo r 300 m) và độ dài 95/65/100 m là **[I]** (khoảng hở 15–44 m do game chọn để các ghi không đè nhau). Đường dừng Joetsu chiều lên = đường nhánh dưới (tks 5) với camera vào qua D5 là **[I]**: sơ đồ không ghi tàu nào dùng đường nào.
 - **Đã thử và bỏ:** bản hai tầng (Hokuriku lên chui dưới cầu cạn Joetsu, mockup `tks_3d.html`, `tks_nut_giao.html`) theo yêu cầu người dùng; hai mockup giữ lại làm tài liệu nghiên cứu, không phản ánh bản trong game.
 - **Hạn chế:** Hokuriku lên đi đường nhánh dưới cả khi không dừng nhưng chưa có giới hạn tốc độ rẽ ghi; cửa sổ hành khách vẽ làn B ở cùng mặt phẳng.
 
