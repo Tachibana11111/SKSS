@@ -349,6 +349,16 @@
     sink = items;
     // ---- tường bao quanh ga: hai bên phạm vi sân ga là tường bê tông + tấm chắn trong suốt cao (không còn hở ra ngoài), đoạn cổ ga (đường toả ra) là hàng rào thấp hơn;
     //      tường bám theo mép hành lang xr/xl (đã gồm các đường của ga đang toả ra), nên ga đỗ ở đường rìa nhánh cũng được bọc kín
+    // lan can sau san ga (mini-Shinkansen khong co tuong rao): thanh tren cao 1,1 m + thanh giua 0,55 m + tru moi 6 m, bam mep ngoai cung cua ga + 1,4 m
+    const railing = (q, z0, z1) => {
+      const col = mixc([58, 66, 76], [160, 168, 178], day * (1 - wx * 0.3)), ta = Math.max(z0, ZN), tb = Math.min(z1, ZF);
+      for (const side of [1, -1]) {
+        const ex = q.st.extent[side > 0 ? 1 : 0] + side * 1.4, e = z => side > 0 ? Math.max(ex, xr(z) + 1.2) : Math.min(ex, xl(z) - 1.2);
+        for (let a = q.d + Math.floor((ta - q.d) / 6) * 6; a < tb; a += 6) { const b = a + 6, zm = (a + b) / 2; if (b <= ZN || zm < ZN) continue;      // tru neo theo ga (khong truot theo tau)
+          sink.push({ z: zm, fn: () => { const ea = e(a), eb = e(b), w = Math.max(1, 0.07 * c.f / Math.max(a, 2)); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w;
+            for (const h of [1.1, 0.55]) { const pa = P(ea, h, a), pb = P(eb, h, b); ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke(); }
+            const p0 = P(ea, 0, a), p1 = P(ea, 1.1, a); ctx.lineWidth = w * 1.4; ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke(); ctx.restore(); } }); } }
+    };
     const enclose = (q, z0, z1) => {
       const stLq = S.structAt(L, km(q.d)) === 't' ? 1 : Math.min(1, Math.max(0, (night - 0.1) * 1.4) + wx * 0.3), concrete = mixc([22, 26, 30], [170, 174, 174], day * (1 - wx * 0.3)), concrete2 = mixc([18, 22, 26], [150, 154, 156], day * (1 - wx * 0.3)), cap = mixc([30, 34, 40], [206, 210, 210], day * (1 - wx * 0.3)),
         concreteI = mixc([22 + 62 * stLq * 0.85, 26 + 64 * stLq * 0.85, 30 + 70 * stLq * 0.85], [170, 174, 174], day * (1 - wx * 0.3)), concrete2I = mixc([18 + 52 * stLq * 0.85, 22 + 54 * stLq * 0.85, 26 + 60 * stLq * 0.85], [150, 154, 156], day * (1 - wx * 0.3)), capI = mixc([30 + 92 * stLq * 0.85, 34 + 94 * stLq * 0.85, 40 + 98 * stLq * 0.85], [206, 210, 210], day * (1 - wx * 0.3)),      // trong phạm vi sân ga, ban đêm tường được đèn ga rọi sáng (bê tông ≈ 84–100, gờ nắp ≈ 122) thay vì tối đen
@@ -357,18 +367,18 @@
       for (const side of [1, -1]) {
         const ex = q.st.extent[side > 0 ? 1 : 0] + side * 1.4, zS = q.d - FA + 100, zE = q.d + FB - 150, wf = z => LAY.smooth(zS, zS + 150, z) * (1 - LAY.smooth(zE - 150, zE, z)),
           e = z => side > 0 ? Math.max(lerp(Math.max(0, oppAt(z)) + 2.9, ex, wf(z)), xr(z) + 1.2) : Math.min(lerp(Math.min(0, oppAt(z)) - 2.9, ex, wf(z)), xl(z) - 1.2), th = 0.3 * side;      // tường đứng yên theo toạ độ ga (không trượt theo đường toả ra), chỉ nhường chỗ cho đường thật
-        for (let a = Math.max(ta, ZN); a < tb; a += 12) { const b = Math.min(tb, a + 12), inSt = b > za && a < zb, h = inSt ? 4.4 : 1.9, zm = (a + b) / 2, odd = Math.floor((T.x + a) / 12) % 2;
+        const lo = Math.max(ta, ZN); for (let a0 = q.d + Math.floor((lo - q.d) / 12) * 12; a0 < tb; a0 += 12) { const a = Math.max(a0, lo), b = Math.min(tb, a0 + 12), inSt = b > za && a < zb, h = inSt ? 4.4 : 1.9, zm = (a + b) / 2, odd = Math.floor((T.x + a0) / 12) % 2;      // module 12 m neo theo ga (khong truot theo tau)
           sink.push({ z: zm, fn: () => { const ea = e(a), eb = e(b), wI = lampSky ? lampSky.I(((ea + eb) / 2 - lampAx(zm)) * 0.55, h * 0.5, zm, lampWk) * lampLvl * (side > 0 ? 1 : 0.6) : 0, cR = inSt ? concreteI : concrete, cR2 = inSt ? concrete2I : concrete2, capR = inSt ? capI : cap, gH = inSt ? 4 - 2.6 * stLq : 4, cc = wI > 0.01 ? lampSky.shade(odd ? cR : cR2, wI, gH) : (odd ? cR : cR2), cp = wI > 0.01 ? lampSky.shade(capR, wI, gH) : capR;      // tường cổ ga / ga hắt sáng theo chùm (bên gần tàu ta mạnh hơn)
             quad(P(ea, 0, a), P(eb, 0, b), P(eb, h, b), P(ea, h, a), cc);
             quad(P(ea, h, a), P(eb, h, b), P(eb + th, h, b), P(ea + th, h, a), cp);
-            if (inSt) { quad(P(ea, h, a), P(eb, h, b), P(eb, h + 2.2, b), P(ea, h + 2.2, a), glass); const pa = P(ea, 0, a), pb = P(ea, h + 2.2, a), w = Math.max(1, 0.18 * c.f / a); ctx.strokeStyle = 'rgba(70,80,92,.7)'; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke(); }
+            if (inSt) { quad(P(ea, h, a), P(eb, h, b), P(eb, h + 2.2, b), P(ea, h + 2.2, a), glass); if (a === a0) { const pa = P(ea, 0, a), pb = P(ea, h + 2.2, a), w = Math.max(1, 0.18 * c.f / a); ctx.strokeStyle = 'rgba(70,80,92,.7)'; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke(); } }
           } }); }
       }
     };
     // ---- cầu bộ hành trên cao bắc ngang qua mọi đường ray, nối các sân ga (chỉ ở khung buồng lái; vật cố định theo toạ độ ga, không kẹp theo camera)
     // số cầu theo cỡ ga: ≥ 3 sân ga: 3 lối (1/6, 1/2, 5/6 độ dài sân ga); 2 sân ga và ≥ 4 đường: 2 lối (1/4, 3/4); 2 sân ga ít đường: 1 lối giữa; ga 1 sân ga hoặc ga ngầm: không có
     const bridgeN = {}, bridgeCount = i => { const key = W.lineId + ':' + i; if (bridgeN[key] !== undefined) return bridgeN[key]; const stn = L.stations[i];
-      let n = LAY.bridgeCountOf(stn.lay || '2-2-0'); if (n && S.inTunnel({ line: L, dir: 'down' }, S.sOfKm(stn.km, 'down', L.kmEnd))) n = 0; return (bridgeN[key] = n); };
+      let n = S.footbridgeN(L, stn); if (n && S.inTunnel({ line: L, dir: 'down' }, S.sOfKm(stn.km, 'down', L.kmEnd))) n = 0; return (bridgeN[key] = n); };
     const BY = 9.4, BH = 2.4, BD = 3.2;       // mặt cầu cao hơn cổng đỡ dây (7,6 m); thân cầu cao 2,4 m; bề dày theo chiều tàu 3,2 m
     const drawBridge = (st, zc, xl, xr) => {
       const zn = zc - BD / 2, zf = zc + BD / 2, k = day * (1 - wx * 0.3), lA = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), sL = S.structAt(L, km(zc)) === 't' ? 1 : Math.min(1, Math.max(0, (night - 0.1) * 1.4) + wx * 0.3);      // sL: mức sáng đèn ga (cùng công thức với stL của sân ga)
@@ -405,7 +415,7 @@
     for (const q of sts) {
       const { m, i, d, st } = q;
       const sgR = 1;
-      if (zExit === null) enclose(q, d - st.pb, d + st.pf);
+      if (zExit === null) (S.stationWall(L, L.stations[m.i]) ? enclose : railing)(q, d - st.pb, d + st.pf);
       bridgesFor(q);
       if (zExit === null) for (const t of st.tracks) {        // ghi: thanh nối lưỡi ghi, hộp máy chuyển ghi và đèn báo ở chỗ đường ga rẽ khỏi đường chính
         if (t.main || t.in0 === undefined) continue; const zs = d - t.in0, sgn = t.x >= t.plain ? 1 : -1; if (zs < ZN + 1 || zs > 700) continue;
@@ -447,14 +457,14 @@
         // cột mái
         const xc = (p.xa + p.xb) / 2; for (let zz = Math.ceil((z0 - d) / 30) * 30 + d; zz < z1; zz += 30) if (zz >= ZN) sink.push({ z: zz, fn: () => { const a = P(xc, PH, zz), b = P(xc, 5.6, zz); ctx.strokeStyle = '#2c3d52'; ctx.lineWidth = Math.max(1, 0.35 * c.f / zz); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); } });
         // hành khách trên sân ga (vơi dần khi lên tàu)
-        const gone = dwellHere && isOurs ? clamp(T.dwellT / 22, 0, 1) : 0, count = Math.round((isOurs ? 30 : q.stopHere ? 14 : 5) * (p.xb - p.xa) / 9 * clamp(0.5 + st.tracks.length * 0.28, 0.6, 2.4)), sd = Math.round(p.xa);       // ga lớn (nhiều đường) đông người hơn ga nhỏ
+        const gone = dwellHere && isOurs ? clamp((T.openT || 0) / 22, 0, 1) : 0, count = Math.round((isOurs ? 30 : q.stopHere ? 14 : 5) * (p.xb - p.xa) / 9 * clamp(0.5 + st.tracks.length * 0.28, 0.6, 2.4)), sd = Math.round(p.xa);       // ga lớn (nhiều đường) đông người hơn ga nhỏ
         for (let k = 0; k < count; k++) { if (hash(i * 977 + k * 13 + 5 + sd) < gone) continue; const zz = (d - PB + 20) + hash(i * 131 + k * 7 + 1 + sd) * (PB - 10), X = lerp(p.xa + 1.0, p.xb - 1.0, hash(i * 53 + k * 11 + 3 + sd)); if (zz < ZN || zz > 700) continue;
           sink.push({ z: zz, fn: () => { const s = c.f / zz, a = P(X, PH, zz); ctx.fillStyle = personColor(k + i); ctx.fillRect(a[0] - 0.22 * s, a[1] - 1.45 * s, 0.44 * s, 0.75 * s); ctx.strokeStyle = '#1a2230'; ctx.lineWidth = Math.max(1, 0.1 * s); ctx.beginPath(); ctx.moveTo(a[0] - 0.1 * s, a[1] - 0.7 * s); ctx.lineTo(a[0] - 0.1 * s, a[1]); ctx.moveTo(a[0] + 0.1 * s, a[1] - 0.7 * s); ctx.lineTo(a[0] + 0.1 * s, a[1]); ctx.stroke(); ctx.fillStyle = '#d9b99b'; ctx.beginPath(); ctx.arc(a[0], a[1] - 1.58 * s, 0.12 * s, 0, 7); ctx.fill(); } }); }
         // ---- chi tiết sân ga: gạch nổi ở mép, đèn cột, ghế, máy bán hàng, cầu thang, số toa trên nền, đồng hồ (chỉ vẽ khi ở gần để nhẹ)
         { const adjs = [p.xa, p.xb].filter(e => st.tracks.some(t => Math.abs(Math.abs(t.x - e) - PEDGE) < 0.01)), xm = (p.xa + p.xb) / 2, wdt = p.xb - p.xa, zA = Math.max(z0, ZN), zB = Math.min(z1, 260), litA = night > 0.25 ? 1 : 0;
           const grey = mixc([40, 44, 50], [150, 152, 150], day * (1 - wx * 0.3)), dark = mixc([14, 16, 20], [60, 64, 70], day * (1 - wx * 0.3));
           for (const e of adjs) { const inward = e === p.xa ? 1 : -1;       // gạch cảnh báo nổi ở mép (hàng chấm) và số toa trên nền
-            for (let zz = Math.ceil(zA / 0.9) * 0.9; zz < Math.min(zB, 70); zz += 0.9) { const zq = zz; sink.push({ z: zq, fn: () => { const a = P(e + inward * 0.12, PH, zq), b = P(e + inward * 0.5, PH, zq + 0.35); ctx.fillStyle = 'rgba(150,118,20,.75)'; ctx.fillRect(Math.min(a[0], b[0]), b[1], Math.max(1, Math.abs(b[0] - a[0])), Math.max(1, a[1] - b[1])); } }); }
+            for (let zz = Math.ceil((zA - d) / 0.9) * 0.9 + d; zz < Math.min(zB, 70); zz += 0.9) { const zq = zz; sink.push({ z: zq, fn: () => { const a = P(e + inward * 0.12, PH, zq), b = P(e + inward * 0.5, PH, zq + 0.35); ctx.fillStyle = 'rgba(150,118,20,.75)'; ctx.fillRect(Math.min(a[0], b[0]), b[1], Math.max(1, Math.abs(b[0] - a[0])), Math.max(1, a[1] - b[1])); } }); }
             if (isOurs) for (let car = 1; car <= 16; car++) { const zz = q.d - sgR * ((car - 0.5) * 25) + 0; if (zz < ZN || zz > 150 || car * 25 > PB) continue; sink.push({ z: zz, fn: () => { const a = P(e + inward * 1.4, PH, zz), s = c.f / zz; if (s < 1.2) return; ctx.fillStyle = 'rgba(240,240,240,.85)'; ctx.font = 'bold ' + Math.min(26, 0.7 * s) + 'px system-ui'; ctx.textAlign = 'center'; ctx.fillText(String(car), a[0], a[1]); } }); } }
           for (let zz = Math.ceil((zA - d) / 38) * 38 + d + 9; zz < zB; zz += 38) { const zq = zz, bx = xm + (hash(Math.round(zq) + sd * 3) < 0.5 ? -1 : 1) * Math.min(wdt * 0.28, 1.9);       // ghế dài hoặc máy bán hàng
             const kind = hash(Math.round(zq / 38) + sd) < 0.55 ? 'bench' : 'vend', hue = hash(Math.round(zq / 38) * 7 + sd) < 0.5 ? [200, 50, 50] : [50, 100, 190];

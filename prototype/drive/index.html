@@ -661,14 +661,14 @@ async function realPrepare() {
 let snapMode = false;
 function sceneState() {
   const r = Object.assign({}, recipe || {}); delete r.rec, delete r.carryT0; const L = W.lead, st = {
-    v: 1, build: window.CAB_BUILD || '', at: new Date().toISOString(), recipe: r, carryT0: recipe && recipe.carryT0, t0: W.trip.t0, wt: +W.t.toFixed(2), x: +T.x.toFixed(2), vel: +T.v.toFixed(3), phase: T.phase, k: T.k, door: T.door, dwellT: +T.dwellT.toFixed(1),
+    v: 1, build: window.CAB_BUILD || '', at: new Date().toISOString(), recipe: r, carryT0: recipe && recipe.carryT0, t0: W.trip.t0, wt: +W.t.toFixed(2), x: +T.x.toFixed(2), vel: +T.v.toFixed(3), phase: T.phase, k: T.k, door: T.door, dwellT: +T.dwellT.toFixed(1), openT: +(T.openT || 0).toFixed(1), minOpen: T.minOpen,
     running: W.running, started: T.started, termPick: W.termPick || null, atcOn: T.atcOn, atcMode: T.atcMode, lamp: T.lamp, wiper: T.wiper, pw: T.pw, bk: T.bk, ebLatch: !!T.ebLatch, cs: T.cs, label: W.trip.label, dir: W.dir, station: (T.M[Math.min(T.k, T.M.length - 1)] || {}).name,
     lead: L ? { x: +L.x.toFixed(2), v: +L.v.toFixed(3), phase: L.phase } : null, view: { main: ui.main, focus: ui.focus, radio: ui.radio, scenery: window.SCENERY, mode }
   }; return st;
 }
 function restoreScene(st) {
   if (!st || !st.recipe) return false; const r = Object.assign({}, st.recipe); if (st.carryT0) r.carryT0 = st.carryT0; if (!startDrive(r)) return false;
-  W.trip.t0 = st.t0; W.t = st.wt; W.running = st.running; T.x = st.x; T.v = st.vel; T.phase = st.phase; T.k = st.k; T.door = st.door; T.dwellT = st.dwellT; T.started = st.started; T.atcOn = st.atcOn; T.atcMode = st.atcMode !== undefined ? st.atcMode : (st.atcOn === false ? 0 : 3); T.lamp = st.lamp; T.wiper = st.wiper; T.pw = st.pw; T.bk = st.bk; T.ebLatch = !!st.ebLatch; T.cs = st.cs;
+  W.trip.t0 = st.t0; W.t = st.wt; W.running = st.running; T.x = st.x; T.v = st.vel; T.phase = st.phase; T.k = st.k; T.door = st.door; T.dwellT = st.dwellT; T.openT = st.openT || 0; T.minOpen = st.minOpen || 20; T.started = st.started; T.atcOn = st.atcOn; T.atcMode = st.atcMode !== undefined ? st.atcMode : (st.atcOn === false ? 0 : 3); T.lamp = st.lamp; T.wiper = st.wiper; T.pw = st.pw; T.bk = st.bk; T.ebLatch = !!st.ebLatch; T.cs = st.cs;
   if (st.termPick) W.termPick = st.termPick; if (st.lead && W.lead) { W.lead.x = st.lead.x; W.lead.v = st.lead.v; W.lead.phase = st.lead.phase; }
   if (st.view) { ui.main = VIEWS.includes(st.view.main) ? st.view.main : 'cab'; ui.focus = st.view.focus; ui.radio = st.view.radio; }
   paused = true; return true;

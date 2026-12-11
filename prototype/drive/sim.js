@@ -175,8 +175,14 @@
   }
   // Đoạn đường trên nền đất (kết cấu 'g'; không phải cầu cạn, cầu, hầm, ga): tấm bê tông dưới ray và hàng rào thép hai bên, cách cột giá đỡ 1 m về phía ngoài, hở ở đường ngang (chỉ Yamagata, Akita). [I: quy ước thiết kế của game, không phải dữ liệu từng đoạn]
   const FENCE_H = 3.6, FENCE_OFF = 1.0, XING_GAP_KM = 0.0055, FENCE_XGAP = XING_GAP_KM * 1000;      // cao ngang tàu (N700 ≈ 3,65 m), cách cột 1 m, nửa chiều dài chỗ hở ở đường ngang (5,5 m)
-  function slabAt(L, km, nearStation) { return !nearStation && structAt(L, km) === 'g'; }
-  function fenceAt(L, km, nearStation) { if (!slabAt(L, km, nearStation)) return false; for (const k of L.xings || []) if (Math.abs(k - km) < XING_GAP_KM) return false; return true; }
+  // Cầu bộ hành (10/12/2026, người dùng chốt): chỉ còn ở các ga của hai tuyến mini-Shinkansen SAU Fukushima / Morioka; mọi ga khác không có. Số lối vẫn theo mã bố cục ga (Layout.bridgeCountOf).
+  const FOOTBRIDGE_FROM = { yam: 255.1, aki: 496.5 };
+  // Rào quanh ga (10/12/2026, người dùng chốt): hai tuyến mini sau Fukushima / Morioka bỏ tường rào quanh ga, thay bằng lan can sau sân ga; riêng năm ga Yamagata sau đây giữ tường rào (Toge, Osawa, Sakuranbo-Higashine, Sodesaki, Shinjo). Mọi ga khác giữ tường rào như cũ.
+  const WALL_KEEP = { yam: ['Toge', 'Osawa', 'Sakuranbo-Higashine', 'Sodesaki', 'Shinjo'] };      // Akita (ga cuối) và Omagari (ga đổi chiều) không có tường bao quanh ga nhưng vẫn còn tường chắn giảm chấn cuối đường (vẽ riêng ở hai đầu tuyến / Omagari, không thuộc tường bao ga); Shinjo giữ nguyên tường bao
+  function stationWall(L, stn) { const m = FOOTBRIDGE_FROM[L.id]; if (m === undefined || stn.km <= m + 0.05) return true; return !!(WALL_KEEP[L.id] && WALL_KEEP[L.id].includes(stn.en)); }
+  function footbridgeN(L, stn) { const m = FOOTBRIDGE_FROM[L.id]; return m !== undefined && stn.km > m + 0.05 ? root.Layout.bridgeCountOf(stn.lay || '2-2-0') : 0; }
+  function slabAt(L, km, nearStation) { if (nearStation || structAt(L, km) !== 'g') return false; const m = FOOTBRIDGE_FROM[L.id]; return !(m !== undefined && km > m); }      // tấm bê tông / lót nền dưới ray chỉ ở nền đất của Shinkansen thường; hai tuyến mini (sau Fukushima / Morioka) là đường sắt thường: đá dăm, không lót nền (10/12/2026)
+  function fenceAt(L, km, nearStation) { if (nearStation || structAt(L, km) !== 'g') return false; for (const k of L.xings || []) if (Math.abs(k - km) < XING_GAP_KM) return false; return true; }
   function curveAt(L, km) { for (const [a, b, R, sg] of L.curves || []) if (km >= a && km < b) return { R, sg, a, b }; return null; }
   function biomeAt(L, km) { const m = L.meta; let ix = m._bmIx; if (ix === undefined || m._bmSrc !== m.biomes) { ix = m._bmIx = ivIndex(m.biomes); m._bmSrc = m.biomes; } if (ix === null) { for (const [a, b, t] of m.biomes) if (km >= a && km < b) return t; return 'field'; } const e = ivFind(ix, km); return e ? e[2] : 'field'; }
   function gradeKm(L, km) {                                               // ‰ theo chiều tăng km: mô phỏng [I]
@@ -431,11 +437,21 @@
   function answerDecision(W, which) {
     const d = W.decision; if (!d) return false; const o = which === 'a' ? d.a : d.b; W.decision = null; o.fn(W); W.decisions = (W.decisions || 0) + 1; return true;
   }
+  // Thời gian mở cửa tối thiểu theo loại ga, phân loại theo SỐ CHUYẾN DỪNG ở ga (so với ga đông nhất cùng tuyến) [I, người dùng chốt 10/12/2026]: ga nhỏ 35 s, vừa 50 s, khá lớn 60 s, ga lớn 90 s;
+  // ga phải tránh tàu (có tàu thông qua trong lúc ta đỗ) ≥ 180 s; không vượt quá thời gian dừng trong lịch trừ ~15 s cho mở/đóng cửa (lịch chỉ có độ phân giải 1 phút) và không dưới 30 s. Tàu đến muộn vẫn phải đỗ đủ mức này.
+  const _stopCnt = {};
+  function stopCounts(L) { let c = _stopCnt[L.id]; if (!c) { c = L.stations.map(() => 0); for (const t of L.trains) for (const e of t.s) if (!e[3]) c[e[0]]++; _stopCnt[L.id] = c; } return c; }
+  function minOpenFor(T, j, mk) {
+    const W = T.W, c = stopCounts(W.line), f = c[mk.i] / Math.max(...c, 1); let base = f >= 0.9 ? 90 : f >= 0.6 ? 60 : f >= 0.35 ? 50 : 35;
+    const pl = W.passers && W.passers[j]; if (pl && pl.length) base = Math.max(base, 180);
+    const plan = mk.arr != null && mk.dep != null ? mk.dep - (mk.arr0 !== undefined && mk.arr0 !== null ? mk.arr0 : mk.arr) : null;
+    return Math.max(30, plan != null ? Math.min(base, plan - 15) : base);      // trừ ~15 s: 5 s trễ mở cửa + thời gian đóng cửa nằm trong thời gian dừng của lịch
+  }
   function requestClose(T) {
     const W = T.W;
     if (T.phase !== 'dwell' || T.v > 0.05 || T.door !== 'open') return false;
-    if (T.coup) { if (!T.isLead && T.dwellT - (T.lastCoupMsg === undefined ? -99 : T.lastCoupMsg) > 8) { T.lastCoupMsg = T.dwellT; W.say('warn', T.coup.to.parts ? _t('Chưa thể đóng cửa: đang ghép toa (còn {0} s)', Math.ceil(coupLeft(T))) : _t('Chưa thể đóng cửa: đang tách toa (còn {0} s)', Math.ceil(coupLeft(T)))); } return false; }
-    if (T.k > 0 && T.dwellT < 20) { if (!T.isLead) W.say('warn', _t('Chưa thể đóng cửa (cần mở cửa ≥ 20 s)')); return false; }
+    if (T.coup) return false;      // đang ghép / tách toa: trưởng tàu tự biết khi nào xong và tự đóng cửa (chuyến thật gọi lại requestClose mỗi nhịp), không thông báo "chưa thể đóng cửa" liên tục nữa (10/12/2026)
+    if (T.k > 0 && (T.openT || 0) < (T.minOpen || 20)) return false;      // chưa đủ thời gian mở cửa tối thiểu của loại ga: trưởng tàu tự đóng khi đủ, không báo; tàu đến muộn vẫn phải đỗ đủ mức này
     T.door = 'closing'; T.doorT = 0; T.doorDur = 9 + (T.k === 0 ? 0 : W.rnd() * 6);
     T.depMel = null; { const Mel = root.Melody, mk = T.M[T.k];      // ga có melody khởi hành: đèn cửa chỉ xanh sau PA nhắc + ngắt + melody (thời lượng cố định, không phụ thuộc giọng đọc)
       if (Mel && !T.isLead) { const id = Mel.dep(W.line, mk.i, W.dir); if (id) { T.depMel = id; T.doorDur = Math.max(T.doorDur, Mel.depChain(W.line, mk.i, W.dir)); } } }
@@ -444,10 +460,11 @@
     return true;
   }
   function doorStep(T, dt) {
+    if (T.door === 'opening') { T.doorT += dt; if (T.doorT >= T.doorDur) { T.door = 'open'; T.doorT = 0; T.openT = 0; } return; }
     if (T.door !== 'closing') return;
     const W = T.W; T.doorT += dt;
     if (T.doorT >= T.doorDur) {
-      if (T.willReopen) { T.door = 'open'; T.willReopen = false; T.dwellT = Math.max(T.dwellT, 20); T.excused += T.doorDur + 4;      // cửa kẹt do hành khách/cửa lỗi, trưởng tàu xử lý: thời gian mất thêm không tính lỗi của người lái
+      if (T.willReopen) { T.door = 'open'; T.willReopen = false; T.dwellT = Math.max(T.dwellT, 20); T.openT = 0; T.minOpen = 15; T.excused += T.doorDur + 4;      // cửa kẹt do hành khách/cửa lỗi, trưởng tàu xử lý: thời gian mất thêm không tính lỗi của người lái
         W.say('warn', _t('Trưởng tàu: cửa bị kẹt (hành khách/cửa lỗi), mở lại. Trưởng tàu sẽ đóng cửa lại.')); W.faults = (W.faults || []).filter(f => f.kind !== 'door'); }
       else { T.door = 'closed'; W.say('info', _t('Trưởng tàu: đã đóng cửa (các toa báo xanh). Được khởi hành: hạ cần phanh về N rồi kéo cần ga.')); if (T.k === 0 && !T.started) { T.started = true; W.running = true; } if (W.sw) swFlip(T); }
     }
@@ -748,7 +765,7 @@
       const j = nextTarget(T), mk = M[j];
       if (T.v < 0.05 && Math.abs(T.x - mk.s) <= G.stopTol + 5) {
         T.v = 0; T.f = 0; T.k = j; T.arrT = W.t; T.sbSince = null; T.atMark = true; if (!T.isLead) { T.pw = 0; T.pwCut = false; T.bk = 7; T.ebLatch = false; T.ebArm = undefined; }      // đỗ ga: cần phanh ở B7 (không dùng EB)
-        T.door = (T.isLead || mk.mainStop || T.noPax || mk.sig) ? 'closed' : 'open'; T.doorT = 0;      // tàu kiểm tra (không hành khách): đỗ ở ga nhưng không mở cửa T.cs = false;
+        T.door = (T.isLead || mk.mainStop || T.noPax || mk.sig) ? 'closed' : 'opening'; T.doorT = 0; T.doorDur = 5; T.openT = 0; T.minOpen = minOpenFor(T, j, mk);      // cửa mở sau ~5 s (nhả cửa rồi mở, có PA) và phải mở ít nhất minOpen s theo loại ga; tàu kiểm tra (không hành khách): đỗ ở ga nhưng không mở cửa T.cs = false;
         if (mk.mainStop && !T.isLead) W.say('bad', _t('Dừng ở ĐƯỜNG CHÍNH tại {0} (quá gần để rẽ ghi sang đường sân ga): không có sân ga bên cạnh, cửa KHÔNG mở. Chờ lệnh điều độ rồi chạy tiếp.', mk.name));
         const e = T.x - mk.s, planned = mk.arr != null ? mk.arr : mk.pt;
         if (!T.isLead && !T.ghost && mk.sig) W.say('info', mk.jwait ? _t('{0}: dừng chờ ghép toa (cửa không mở). Được chạy tiếp khi đoàn Tohoku đã vào ga ghép.', mk.name) : _t('{0} (tín hiệu trường): dừng tránh tàu, cửa không mở. Chờ tàu ngược chiều qua rồi chạy tiếp.', mk.name));      // tín hiệu trường: không chấm điểm dừng ga, không mở cửa
@@ -768,7 +785,7 @@
         if (!T.isLead) { T.finished = true; T.failed = true; T.log.push(['FAIL', W.t, _t('Chạy quá ga')]); W.say('bad', _t('Chạy quá ga ') + mk.name); T.results.push({ station: mk.name, err: T.x - mk.s, delay: NaN, overrun: true }); }
       }
     }
-    if (T.phase === 'dwell') T.dwellT += dt; else T.atMark = false;
+    if (T.phase === 'dwell') { T.dwellT += dt; if (T.door === 'open') T.openT = (T.openT || 0) + dt; } else T.atMark = false;
     if (T.isLead && W.net && T.phase === 'run' && T.allowed < T.free - 1 && T.why === 'lead') T.blockedT += dt;
   }
   function checkRoadEvents(T) {
@@ -796,7 +813,7 @@
     if (T.door === 'open') {
       if (T.k === 0 && !T.started) requestClose(T);
       else if (T.k === 0 && T.foreign && T.dwellT >= 15 && W.t >= dep - Math.max(10, depLead(T))) requestClose(T);      // tàu vào buồng lái từ bản đồ (spawnAt) đang đỗ ở ga đầu của chặng: chờ tới giờ rồi đóng cửa
-      else if (T.k > 0 && T.dwellT >= 20 && W.t >= Math.max(dep, T.holds[T.k] || 0) - Math.max(10, depLead(T))) requestClose(T);
+      else if (T.k > 0 && (T.openT || 0) >= (T.minOpen || 20) && W.t >= Math.max(dep, T.holds[T.k] || 0) - Math.max(10, depLead(T))) requestClose(T);
     }
   }
   // trưởng tàu lo việc đóng cửa cho tàu của người chơi: ga đầu thì ~10 s sau khi vào màn chơi, các ga sau theo giờ đi (như tự lái). Người lái chỉ chờ đèn các toa xanh rồi hạ phanh về N và kéo ga
@@ -844,7 +861,8 @@
     const arr = mk.arr != null ? mk.arr : (mk.pt != null && mk.stop ? mk.pt : null), remT = arr != null ? arr - W.t : 0;
     const ai = T.isLead && W.net, slack = ai ? 50 : 20, fac = ai ? 1.12 : 1.06;
     if (arr != null && remT > slack && T.forced < 0 && !(ai && W.net.catchUp) && !(W.trip && INSPECT[W.trip.rec.v])) {      // tàu kiểm tra: không giữ tốc độ theo giờ kế hoạch, chạy theo giới hạn ATC cao nhất của đoạn đường (ngang tàu khách) để đo ở tốc độ khai thác thật
- const vNeed = (d + 600) / Math.max(remT - slack, 1); const vN = Math.max(vNeed * fac, 15); if (vN < vT) soft = true; vT = Math.min(vT, vN); }
+ const vNeed = (d + 600) / Math.max(remT - slack, 1); const vN = Math.max(vNeed * fac, 15); if (vN < vT) soft = true; else if (!T.isLead) vT = Math.max(vT, Math.max(0, T.allowed - 2 / 3.6)); vT = Math.min(vT, vN); }      // không kịp giờ: tự lái chạy sát giới hạn ATC (chỉ cách 2 km/h) để bù trễ
+    if (arr != null && remT <= slack && !T.isLead && T.forced < 0 && !(W.trip && INSPECT[W.trip.rec.v])) vT = Math.max(vT, Math.max(0, T.allowed - 2 / 3.6));      // đã muộn: sát giới hạn ATC
     const lead = Math.max(d - v * 1.6, 0), thru = !!mk.thru;
     const vL = thru ? 1e9 : Math.sqrt(2 * 0.55 * lead) + 0.5, curveLim = vL < vT; if (curveLim) soft = true; vT = Math.min(vT, vL);
     if (!thru && d < 400 && v * v / (2 * Math.max(d - v * 1.2, 0.3)) > 0.35) { const need = (v * v) / (2 * Math.max(d - v * 1.2, 0.3)); let cb0 = Math.min(1, Math.max(0.03, need / T.veh.aB7)); if (v < 4 && T._stopB !== undefined && cb0 > T._stopB) cb0 = T._stopB; T._stopB = cb0; return -cb0; }
@@ -1377,7 +1395,7 @@
     { const pr = W.lineId === 'toh' && !rec.cp && T.veh.key === 'E5' ? miniPairOf(rec) : null;      // đoàn Tohoku đang ghép với mini (Hayabusa + Komachi, Yamabiko + Tsubasa): đoạn ghép thì vào buồng lái là cả đoàn ghép (nhãn hai tên, 2D và bản đồ nhỏ đúng), không dựng lại cảnh ghép ở ga xuất phát
       if (pr) { const down = rec.d === 'down', sSp = sOfKm(W.line.stations[pr.split].km, rec.d, W.line.kmEnd), m0 = M[0], xPos = st.dwellI !== undefined ? geoS(m0) : sOfKm(st.km, rec.d, W.line.kmEnd);
         if (down ? xPos < sSp - 5 : xPos > sSp + 5) { T.veh = VEH[down ? pr.mini + '+E5' : 'E5+' + pr.mini]; if (T.coup && T.coup.kind === 'pjoin0') { T.coup = null; T.gapX = 0; W.parked = W.parked.filter(p => !(p.kind === 'wait' && p.own)); if (m0.sOrig !== undefined) m0.s = m0.sOrig; } } } }
-    if (st.dwellI !== undefined) { T.phase = 'dwell'; T.k = 0; T.x = M[0].s; T.v = 0; T.door = T.noPax ? 'closed' : 'open'; T.dwellT = 20; T.arrT = W.t; }
+    if (st.dwellI !== undefined) { T.phase = 'dwell'; T.k = 0; T.x = M[0].s; T.v = 0; T.door = T.noPax ? 'closed' : 'open'; T.dwellT = 20; T.openT = 20; T.minOpen = 20; T.arrT = W.t; }
     else { const j = nextTarget(T), x0 = M[0].s, x1 = M[j].s; T.phase = 'run'; T.k = 0; T.x = clamp(sOfKm(st.km, rec.d, L.kmEnd), Math.min(x0, x1), Math.max(x0, x1)); T.door = 'closed'; T.bk = 0; T.v = Math.max(0, Math.min((st.kmh || 0) / 3.6, allowedSpeed(T) - 2 / 3.6)); }      // bắt đầu trong giới hạn ATC của vị trí đó (không xuất hiện đang vượt tốc độ rồi phanh gấp)
     if (opts.ghost) { W.ghost = true; T.ghost = true; T.foreign = false; T.bk = 0; T.noPax = true; T.load = 0; T.door = 'closed'; T.dwellT = 0; T.started = true; if (W.player.phase === 'run') T.v = 0; T.atcOn = false; T.atcMode = 0; T.atc = false; T.needConfirm = false;      // không bật ATC (không phanh tự động, không cảnh báo cắt ATC)
       for (let j = 1; j < M.length - 1; j++) M[j].stop = false; fillPlan(M); }      // tàu ma không dừng ga theo lịch (chạy thông qua mọi ga giữa đường, chỉ còn ga cuối chuyến mẫu); không giờ biểu đồ, không báo dừng ga, không PA/melody      // chế độ nhà phát triển: TÀU MA, đứng yên (tốc độ 0) tại điểm chọn; không có sự cố ngẫu nhiên; các tàu khác, ga và ATC của chúng không thấy tàu này (xem NatCat.step, updateObstacle, dwellersAt, departBlock); tàu này cũng không bị tàu khác chặn
@@ -1795,7 +1813,7 @@
   const svcIsJa = () => !!(root.I18N && root.I18N.lang === 'ja');
   const svcName = (L, rec) => { const s = svcOf(L, rec); return svcIsJa() ? s.ja : s.en; };      // tên hiển thị theo ngôn ngữ đang dùng (góc trên bên trái, PA, bảng giờ tàu)
   const svcTitle = k => svcIsJa() ? SVC[k][1] + '新幹線' : SVC[k][0];      // tên theo mã (ô chọn tuyến "Kyushu Shinkansen")
-  const api = { svcKey, svcOf, svcName, svcTitle, omiPicks, toggleReverse, swSync, swFlip, swIdx, swWait, fkOf, fkLanes, fkFollows, fkOwnOpp, trunkLanes, runJn, runCfg, runLane, runStep, leadDelta, runBefore, branchDeltas, branchLane0, ownPair, supportAt, supportColumns, supportPlan, wireAt, slabAt, fenceAt, FENCE_H, FENCE_OFF, FENCE_XGAP, mapX, joinState, joinBlock, joinGate, joinGeom, coupleOf, onShared, labelAt, vehAt, dupHidden, hudLabel, miniPairOf, injectQuake, logosOf, LOGO_OF, passersAt, passDur, oppThruDur, oppThruZ, refreshOpposing, ATCN, INSPECT, SENSORS, makeMission, toggleMeasure, markDefect, measureQ, oppKey, trunkOff, xbOf, xbLanes, xbBprof, XB_ZB1, tAtKm, shareInfo, pickForeign, COUPLE_GAP, singleW, singleEff, oppHidden: (W, T) => singleEff(W, T.x) > 0.25, G, VEH, DIFF, WEATHER, LINE_META, NOTCH_MIN, NOTCH_MAX, notchName, rng, sOfKm, kmOfS, lineOf, biomeAt, gradeAt, gradeKm, inTunnel, structAt, curveAt, lampOn, needsLight, cycleLamp, toggleATC, atcMove, atcGo, ATC_NAMES, turnoutZones, divertsAt, sharesPlatformLane, switchPoints, stationDiverts, trainSeq, timeAt, makeTrip, fillPlan, catalogOf, pickLead, passers,
+  const api = { stationWall, footbridgeN, svcKey, svcOf, svcName, svcTitle, omiPicks, toggleReverse, swSync, swFlip, swIdx, swWait, fkOf, fkLanes, fkFollows, fkOwnOpp, trunkLanes, runJn, runCfg, runLane, runStep, leadDelta, runBefore, branchDeltas, branchLane0, ownPair, supportAt, supportColumns, supportPlan, wireAt, slabAt, fenceAt, FENCE_H, FENCE_OFF, FENCE_XGAP, mapX, joinState, joinBlock, joinGate, joinGeom, coupleOf, onShared, labelAt, vehAt, dupHidden, hudLabel, miniPairOf, injectQuake, logosOf, LOGO_OF, passersAt, passDur, oppThruDur, oppThruZ, refreshOpposing, ATCN, INSPECT, SENSORS, makeMission, toggleMeasure, markDefect, measureQ, oppKey, trunkOff, xbOf, xbLanes, xbBprof, XB_ZB1, tAtKm, shareInfo, pickForeign, COUPLE_GAP, singleW, singleEff, oppHidden: (W, T) => singleEff(W, T.x) > 0.25, G, VEH, DIFF, WEATHER, LINE_META, NOTCH_MIN, NOTCH_MAX, notchName, rng, sOfKm, kmOfS, lineOf, biomeAt, gradeAt, gradeKm, inTunnel, structAt, curveAt, lampOn, needsLight, cycleLamp, toggleATC, atcMove, atcGo, ATC_NAMES, turnoutZones, divertsAt, sharesPlatformLane, switchPoints, stationDiverts, trainSeq, timeAt, makeTrip, fillPlan, catalogOf, pickLead, passers,
     createWorld, spawnAt, fgnEvent, createNetwork, inject, netTick, netScore, dispatch: D_, tick, step, allowedSpeed, plannedTime, autopilot, autoDepart, captainDoor, autoExtras, nextTarget, score, fmtT, allTrains, massOf, resistOf, tractiveOf,
     setPower, setBrake, dmTouch, dmAck, coast, toggleCS, adjustCS, toggleWiper, honk, confirmATC, requestClose, ackOldest, announcePA, answerDecision, departBlock, departNow, handleCmd };
   if (typeof module !== 'undefined') module.exports = api; else root.Sim = api;

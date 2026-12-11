@@ -183,3 +183,15 @@ Soak test là công cụ kiểm tra bất biến, không phải nguồn dữ li�
 | Mặt tòa nhà ở cửa hầm đô thị | **[I]** | Dãy hộp ngẫu nhiên theo vị trí cửa hầm |
 | Cầu cạn Tokyo (km 0 → 2,2) và hầm Ueno (km 2,2 → 5,0) | **[I]** | Vị trí cửa hầm ước lượng (cách Ueno 1,4 km), chưa đo; Tokyo ngoài hầm theo yêu cầu người dùng |
 | Hiệu năng và khả năng chạy trên máy thật | **[?]** | Chỉ đo trên kết xuất phần mềm; trên máy bị tắt WebGL (đã gặp: GPU tích hợp Intel treo, Chrome tắt tăng tốc) game dùng 2D |
+
+## Kết cấu mini, cầu bộ hành, tường rào ga, cửa tàu (10/12/2026)
+
+| Mục | Nhãn | Ghi chú |
+|---|---|---|
+| Shinkansen thường hoàn toàn cầu cạn; mini chủ yếu nền đất, nền đất từ 1 km sau ngã rẽ | **[I]** | người dùng chốt; tỉ lệ hầm/cầu vẫn theo `SHARES` cũ; vị trí từng đoạn sinh ngẫu nhiên có hạt giống |
+| Mini không lót nền (tấm bê tông), vẫn có hàng rào thép dọc đường | **[I]** | đường sắt thường, đá dăm |
+| Cầu bộ hành chỉ ở ga mini sau Fukushima / Morioka | **[I]** | số lối theo mã bố cục ga |
+| Mini bỏ tường rào ga, có lan can; giữ tường ở Toge, Osawa, Sakuranbo-Higashine, Sodesaki, Shinjo | **[I]** | danh sách ga giữ tường do người dùng chỉ; kích thước lan can là của game |
+| Thời gian mở cửa tối thiểu 35 / 50 / 60 / 90 s theo số chuyến dừng, 180 s ga tránh tàu | **[I]** | người dùng nêu khoảng (30–40, 45–60, 1–3 phút, 3–5 phút); mốc cụ thể và ngưỡng phân loại do game chọn; lịch chỉ có độ phân giải 1 phút |
+| Cửa mở trễ 5 s, PA ドアが開きます | **[I]** | không có dữ liệu thật về thời gian mở cửa |
+| Tàu muộn vẫn đỗ đủ thời gian tối thiểu; tự lái sát ATC khi muộn | **[I]** | hệ quả: chuyến lịch căng trễ tích lũy |

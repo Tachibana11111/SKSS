@@ -350,6 +350,8 @@
     // PA 1: lúc bắt đầu chuyến (đèn cửa đã xanh): melody tuyến -> chào -> tên tàu -> ga dừng -> toa tự do -> (số toa nếu đang ghép) -> hướng dẫn trong tàu
     if (T.started && !A.start) { A.start = true; const i0 = M[0].i, st = mel(melHere() || (Mel && Mel.seg(L, i0, Math.min(L.stations.length - 1, Math.max(0, i0 + sg))))).concat(root.PAText.pa1(this.paCtx(W, T)));
       this.chain(W, st); A.nxt = 0; A.apr = -1; A.nxt = 0; }
+    // vừa đỗ ga: PA mở cửa (không melody), cửa mở sau ~5 s
+    if (T.door === 'opening' && p.door !== 'opening') this.chain(W, [pa('ドアが開きます。', _t('Cửa sắp mở.'))]);
     // ấn đóng cửa: PA nhắc, rồi melody khởi hành của ga (nếu ga có); đèn cửa xanh sau đó
     if (T.door === 'closing' && p.door !== 'closing') { const st = [pa('ドアが閉まります。ご注意ください。', _t('Cửa sắp đóng, xin quý khách chú ý.'))]; if (T.depMel) st.push({ mel: T.depMel, dep: true }); this.chain(W, st); }
     // đèn cửa xanh ở ga giữa tuyến (hoặc rời ga): ga dừng kế tiếp

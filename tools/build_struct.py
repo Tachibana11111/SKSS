@@ -118,7 +118,33 @@ def gen_struct(lid, ln):
     for s in segs:
         if out and out[-1][2] == s[2] and abs(out[-1][1] - s[0]) < 1e-3: out[-1][1] = s[1]
         else: out.append(s)
-    return patch_tokyo(lid, patch_takasaki(lid, out))
+    return patch_tokyo(lid, patch_takasaki(lid, reshape(lid, ln, out)))
+
+
+# nền đất của hai tuyến mini chỉ bắt đầu ~1 km SAU ngã rẽ (chiều lên: 1 km cuối trước chỗ nhập vẫn là cầu cạn); từ Fukushima / Morioka tới đó vẫn là cầu cạn như tuyến Tohoku
+MINI_GROUND = {'yam': JUNC['yam'][0] + 1.0, 'aki': JUNC['aki'][0] + 1.0}
+
+
+def reshape(lid, ln, segs):
+    """Quy ước kết cấu (10/12/2026, người dùng chốt) [I]: (1) các tuyến Shinkansen thường chạy hoàn toàn trên cầu cạn thay cho nền đất xen kẽ ngẫu nhiên (nền đất -> cầu cạn; hầm và cầu vượt sông giữ nguyên);
+    (2) hai tuyến mini (sau Fukushima / Morioka) chạy chung nền với Ou Main Line / Tazawako Line: không còn cầu cạn, mọi ga ở nền đất; cầu chỉ còn vài đoạn nhỏ kiểu vượt sông (không trùng ga); hầm giữ nguyên."""
+    mini = MINI_GROUND.get(lid); stk = [st['km'] for st in ln['stations']]; cut = []
+    for a, b, k in segs:
+        if mini is not None and a < mini < b: cut += [[a, mini, k], [mini, b, k]]
+        else: cut.append([a, b, k])
+    out = []; nb = 0
+    def push(a, b, k):
+        if b - a < 1e-6: return
+        if out and out[-1][2] == k and abs(out[-1][1] - a) < 1e-3: out[-1][1] = b
+        else: out.append([a, b, k])
+    for a, b, k in cut:
+        if mini is None or b <= mini: push(a, b, 'v' if k == 'g' else k); continue
+        if k == 'v': push(a, b, 'g'); continue      # mini: chạy chung nền với Ou Main Line / Tazawako Line nên mọi ga đều ở nền đất, không còn cầu cạn
+        if k == 'b':
+            nb += 1
+            if b - a > 0.8 or nb % 4 != 1 or any(a - 0.3 < x < b + 0.3 for x in stk): k = 'g'
+        push(a, b, k)
+    return out
 
 
 # nút giao Takasaki (km 107,0): đường chính Joetsu đi trên cầu cạn vượt đường Hokuriku chui dưới (docs/16). Ghi đè sau khi sinh nên không đổi dãy số ngẫu nhiên của các đoạn khác.

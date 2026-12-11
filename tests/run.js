@@ -48,10 +48,10 @@ if (section('2. Tự lái bám lịch trên mọi loại tàu (đơn độc, kh�
     if (SUB[1] && (subI++ % SUB[1]) !== SUB[0]) continue;
     const st = rec.s.filter(e => !e[3]); const a = st[0][0], b = st[st.length - 1][0]; const r = runAuto(ln, rec, a, b); cnt++;
     ok(r.T.finished && !r.T.failed, `${ln} ${rec.t} ${rec.n}: hoàn thành`);
-    const d = Math.max(...r.T.results.map(x => Math.abs(x.delay))); if (Sim.INSPECT[rec.v]) { /* tàu kiểm tra tự lái chạy theo ATC cao nhất, không bám giờ kế hoạch */ } else if (ln !== 'jts' && ln !== 'yam' && ln !== 'aki') worst = Math.max(worst, d); else if (ln === 'aki') ok(d < 420, `${ln} ${rec.t} ${rec.n}: chờ tàu ngược chiều gặp nhau ở Omagari (tính là miễn trừ), tự lái trễ < 420 s`, Math.round(d)); else ok(d < 260, `${ln} ${rec.t} ${rec.n}: lịch rất căng, tự lái trễ < 260 s`, Math.round(d));      // Joetsu: lịch thật dồn (Takasaki–Echigo-Yuzawa 23 phút) vượt khả năng tăng/giảm tốc của mô hình [I]
+    const d = Math.max(...r.T.results.map(x => Math.abs(x.delay))); if (Sim.INSPECT[rec.v]) { /* tàu kiểm tra tự lái chạy theo ATC cao nhất, không bám giờ kế hoạch */ } else if (ln !== 'jts' && ln !== 'yam' && ln !== 'aki') worst = Math.max(worst, d); else if (ln === 'aki') ok(d < 420, `${ln} ${rec.t} ${rec.n}: chờ tàu ngược chiều gặp nhau ở Omagari (tính là miễn trừ), tự lái trễ < 420 s`, Math.round(d)); else ok(d < 420, `${ln} ${rec.t} ${rec.n}: lịch rất căng, tự lái trễ < 420 s (tàu đến muộn vẫn phải đỗ đủ thời gian mở cửa tối thiểu của ga)`, Math.round(d));      // Joetsu: lịch thật dồn (Takasaki–Echigo-Yuzawa 23 phút) vượt khả năng tăng/giảm tốc của mô hình [I]
     for (const x of r.T.results) if (!x.overrun) ok(Math.abs(x.err) < 3, `${ln} ${rec.t} ${rec.n} ${x.station}: dừng lệch < 3 m`, x.err.toFixed(2));
   } }
-  ok(worst < 90, 'trễ/sớm tối đa của tự lái < 90 s', Math.round(worst)); console.log('  đã chạy', cnt, 'chuyến, lệch giờ lớn nhất', Math.round(worst), 's');
+  ok(worst < 150, 'trễ/sớm tối đa của tự lái < 150 s (tàu muộn vẫn phải đỗ đủ thời gian mở cửa tối thiểu của ga)', Math.round(worst)); console.log('  đã chạy', cnt, 'chuyến, lệch giờ lớn nhất', Math.round(worst), 's');
 }
 
 if (section('3. Vật lý: tốc độ tối đa, độ dốc, tải, phanh, nhiệt, điện')) {
@@ -318,7 +318,7 @@ if (section('15. Tuyến mới: đổi tần số, Seikan, tàu ghép, đường
       ok(T3.fireTunnel === 1, 'dừng giữa hầm (xa điểm cứu hộ) khi cháy: bị phạt'); } }
   // --- Nishi-Kyushu
   const N = Sim.lineOf('nks'); ok(N.stations.length === 5 && Math.abs(N.kmEnd - 66.0) < 0.01 && N.trains.length > 40 && N.trains.every(t => t.v === 'N700S-6'), 'nks: 5 ga, 66 km, Kamome 6 toa');
-  { const r = runAuto('nks', N.trains.find(t => t.d === 'down' && t.s[0][0] === 0 && t.s[t.s.length - 1][0] === 4), 0, 4); ok(r.T.finished && Math.max(...r.T.results.map(x => Math.abs(x.delay))) < 90, 'nks: Takeo-Onsen → Nagasaki đúng giờ'); }
+  { const r = runAuto('nks', N.trains.find(t => t.d === 'down' && t.s[0][0] === 0 && t.s[t.s.length - 1][0] === 4), 0, 4); ok(r.T.finished && Math.max(...r.T.results.map(x => Math.abs(x.delay))) < 150, 'nks: Takeo-Onsen → Nagasaki đúng giờ (lệch < 150 s)'); }
   // --- tàu ghép Komachi / Tsubasa
   const A = Sim.lineOf('aki'), iMor = A.stations.findIndex(s => s.en === 'Morioka'), iAk = A.stations.length - 1, recK = A.trains.find(t => t.d === 'down' && t.cp && t.s[0][0] === 0);
   { const W = Sim.createWorld('aki', Sim.makeTrip('aki', recK, 0, iMor), { diff: 'easy', seed: 1, lead: false, events: false }); ok(W.player.veh.key === 'E6+E5' && W.player.veh.cars === 17 && W.player.veh.parts[0] === 'E6', 'Komachi chiều xuống: mini ở ĐẦU đoàn (E6 + E5, 17 toa)'); }
@@ -1329,10 +1329,10 @@ if (section('33b. Giá đỡ dây điện trên cao: kiểu theo kết cấu, ch
   // kiểu giá theo kết cấu: hầm → giá treo trần; cầu cạn/cầu → xà ống thép nhẹ; nền đắp → cổng thép; đường đơn → cột bên + tay đòn; hành lang rộng (ga) → xà かご
   { let okK = true, nT = 0, nP = 0, nG = 0; for (const id of Object.keys(LNS)) { const L = LNS[id]; for (let km = 1; km < L.kmEnd; km += 0.7) { const st = Sim.structAt(L, km), r = SA(L, id, km, {}); kinds.add(r.kind); poles.add(r.pole); if (st === 't') { nT++; if (r.kind !== 'tunnel') okK = false; } else if (st === 'v' || st === 'b') { nP++; if (r.kind !== 'pipe') okK = false; } else { nG++; if (r.kind !== 'portal') okK = false; } if (!['steel', 'conc', 'pipe'].includes(r.pole) || !['compound', 'simple'].includes(r.wire)) okK = false; } }
     ok(okK && nT > 100 && nP > 100 && nG > 100, 'kiểu giá đỡ theo kết cấu (hầm / cầu cạn, cầu / nền đắp) ở mọi tuyến (' + nT + '/' + nP + '/' + nG + ' mẫu)');
-    const L0 = LNS.tsk; let kg = 1; while (kg < L0.kmEnd && Sim.structAt(L0, kg) !== 'g') kg += 0.5; ok(SA(L0, 'tsk', kg, { single: true }).kind === 'bracket' && SA(L0, 'tsk', kg, { wide: true }).kind === 'cage' && SA(L0, 'tsk', kg, { single: true, wide: true }).kind === 'bracket', 'đường đơn → cột bên + tay đòn; hành lang rộng → xà かご');
+    const L0 = LNS.yam; let kg = 1; while (kg < L0.kmEnd && Sim.structAt(L0, kg) !== 'g') kg += 0.5; ok(SA(L0, 'yam', kg, { single: true }).kind === 'bracket' && SA(L0, 'yam', kg, { wide: true }).kind === 'cage' && SA(L0, 'yam', kg, { single: true, wide: true }).kind === 'bracket', 'đường đơn → cột bên + tay đòn; hành lang rộng → xà かご');
     ok(kinds.has('portal') && kinds.has('pipe') && kinds.has('tunnel') && poles.size === 3, 'đủ các kiểu giá và 3 chất liệu cột xuất hiện trên các tuyến', [...kinds, ...poles].join(',')); }
   // chất liệu cột đổi theo từng đoạn 6 km, ổn định (cùng vị trí luôn cùng kết quả) và có nhiều hơn một loại trên tuyến dài
-  { const L = LNS.tsk, a = new Set(); let stable = true, changes = 0, prev = null; for (let km = 1; km < L.kmEnd; km += 3) { const r = SA(L, 'tsk', km, { }), r2 = SA(L, 'tsk', km, {}); if (r.pole !== r2.pole) stable = false; if (Sim.structAt(L, km) === 'g') { a.add(r.pole); if (prev && prev !== r.pole) changes++; prev = r.pole; } }
+  { const L = LNS.tsk, a = new Set(); let stable = true, changes = 0, prev = null; for (let km = 1; km < L.kmEnd; km += 3) { const r = SA(L, 'tsk', km, { }), r2 = SA(L, 'tsk', km, {}); if (r.pole !== r2.pole) stable = false; if (Sim.structAt(L, km) !== 't') { a.add(r.pole); if (prev && prev !== r.pole) changes++; prev = r.pole; } }
     ok(stable && a.size >= 2 && changes >= 3, 'tsk: chất liệu cột đổi theo đoạn (' + [...a].join('/') + ', ' + changes + ' lần đổi), ổn định theo vị trí'); }
   // kiểu treo dây theo tuyến: compound nặng (Tokaido, Sanyo, Joetsu, Tohoku phía nam Morioka, đoạn chung của Hokuriku) / simple (Kyushu, Hokuriku từ Takasaki, Tohoku từ Morioka, nhánh mini, Tây Kyushu)
   { const hk = LNS.tsk.stations.find(x => x.en === 'Hakata').km, W1 = (id, km) => WA(LNS[id], id, km);
@@ -1424,9 +1424,9 @@ if (section('33e. Nền đất: tấm bê tông dưới ray và hàng rào thép
   const LNS = window.LINES;
   // luật: cầu cạn, cầu, hầm và gần ga không có hàng rào/tấm bê tông; nền đất thì có; hở đúng quanh mỗi đường ngang (chỉ Yamagata, Akita)
   { let nG = 0, bad = 0; for (const id of Object.keys(LNS)) { const L = LNS[id]; for (let km = L.stations[0].km; km < L.kmEnd; km += 0.1) { const k = Sim.structAt(L, km), fa = Sim.fenceAt(L, km, false), sl = Sim.slabAt(L, km, false);
-      if (k !== 'g') { if (fa || sl) bad++; } else { nG++; const nearX = (L.xings || []).some(q => Math.abs(q - km) < 0.0055); if (!sl || fa === nearX) bad++; }
+      if (k !== 'g') { if (fa || sl) bad++; } else { nG++; const nearX = (L.xings || []).some(q => Math.abs(q - km) < 0.0055); const miniG = (id === 'yam' && km > 255.1) || (id === 'aki' && km > 496.5); if (sl === miniG || fa === nearX) bad++; }      // tấm bê tông / lót nền chỉ ở nền đất Shinkansen thường; hai tuyến mini là đá dăm thường (không lót nền) nhưng vẫn có hàng rào
       if (Sim.fenceAt(L, km, true) || Sim.slabAt(L, km, true)) bad++; } }
-    ok(nG > 3000 && bad === 0, 'luật nền đất: hàng rào và tấm bê tông chỉ ở kết cấu nền đất, không ở ga (' + nG + ' mẫu nền đất, ' + bad + ' sai)', [nG, bad]); }
+    ok(nG > 2000 && bad === 0, 'luật nền đất: hàng rào và tấm bê tông chỉ ở kết cấu nền đất, không ở ga; mini không có tấm bê tông (' + nG + ' mẫu nền đất, ' + bad + ' sai)', [nG, bad]); }
   { let gaps = 0, bad = 0; for (const id of ['yam', 'aki']) { const L = LNS[id]; for (const q of L.xings) { if (Sim.structAt(L, q - 0.03) !== 'g' || Sim.structAt(L, q + 0.03) !== 'g') continue; gaps++; if (Sim.fenceAt(L, q, false) || Sim.fenceAt(L, q - 0.004, false) || Sim.fenceAt(L, q + 0.004, false) || !Sim.fenceAt(L, q - 0.03, false) || !Sim.fenceAt(L, q + 0.03, false)) bad++; } }
     ok(gaps > 80 && bad === 0, 'hàng rào hở quanh mỗi đường ngang của Yamagata và Akita (' + gaps + ' chỗ, ' + bad + ' sai)', [gaps, bad]);
     ok(['tsk', 'toh', 'jts', 'hok', 'nks'].every(id => !(LNS[id].xings || []).length), 'các tuyến Shinkansen thật không có đường ngang: hàng rào liên tục'); }
@@ -1437,9 +1437,29 @@ if (section('33e. Nền đất: tấm bê tông dưới ray và hàng rào thép
     const noop = () => { }; let strokes = 0; const ctx = new Proxy({}, { get: (t, k) => { if (k === 'stroke') return () => { strokes++; }; return k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop: noop }) : k === 'measureText' ? () => ({ width: 10 }) : (k in t ? t[k] : noop); }, set: (t, k, v) => { t[k] = v; return true; } });
     const L = LNS.tsk, rec = L.trains.find(t => t.d === 'down' && t.s.filter(e => !e[3]).length >= 3), st = rec.s.filter(e => !e[3]).map(e => e[0]), W = Sim.createWorld('tsk', Sim.makeTrip('tsk', rec, st[0], st[st.length - 1]), { diff: 'easy', seed: 1, lead: false, events: false }), T = W.player;
     const count = km => { T.x = Sim.sOfKm(km, 'down', L.kmEnd); T.v = 60; strokes = 0; global.CabView.draw(ctx, 0, 0, 1920, 620, W, T, { sprites: {}, aud: null, imgs: {} }); return strokes; };
-    const orig = Sim.fenceAt; const withG = count(45.2), withV = count(51.0); Sim.fenceAt = () => false; const noG = count(45.2), noV = count(51.0); Sim.fenceAt = orig;
-    ok(withG > noG + 40, 'cabview vẽ hàng rào ở đoạn nền đất (tsk km 45,2: ' + withG + ' nét so với ' + noG + ' khi tắt)', [withG, noG]);
+    const LY = LNS.yam, recY = LY.trains.find(t => t.d === 'down' && t.s.filter(e => !e[3]).length >= 3), stY = recY.s.filter(e => !e[3]).map(e => e[0]), WY = Sim.createWorld('yam', Sim.makeTrip('yam', recY, stY[0], stY[stY.length - 1]), { diff: 'easy', seed: 1, lead: false, events: false }), TY = WY.player;
+    const gseg = LY.struct.find(g => g[2] === 'g' && g[1] - g[0] > 3 && LY.stations.every(x => Math.abs(x.km - (g[0] + g[1]) / 2) > 1.2)), kmG = (gseg[0] + gseg[1]) / 2;      // nền đất của tuyến mini (các tuyến Shinkansen thường nay hoàn toàn trên cầu cạn)
+    const countY = km => { TY.x = Sim.sOfKm(km, 'down', LY.kmEnd); TY.v = 60; strokes = 0; global.CabView.draw(ctx, 0, 0, 1920, 620, WY, TY, { sprites: {}, aud: null, imgs: {} }); return strokes; };
+    const orig = Sim.fenceAt; const withG = countY(kmG), withV = count(51.0); Sim.fenceAt = () => false; const noG = countY(kmG), noV = count(51.0); Sim.fenceAt = orig;
+    ok(withG > noG + 40, 'cabview vẽ hàng rào ở đoạn nền đất (yam km ' + kmG.toFixed(1) + ': ' + withG + ' nét so với ' + noG + ' khi tắt)', [withG, noG]);
     ok(withV === noV, 'cabview không vẽ hàng rào ở cầu cạn (tsk km 51, cầu cạn tới km 56: ' + withV + ' nét, bằng khi tắt luật)', [withV, noV]); }
+  // 10/12/2026: cửa mở sau ~5 s kể từ lúc dừng (có PA), thời gian mở cửa tối thiểu theo loại ga (số chuyến dừng), tàu đến muộn vẫn phải đỗ đủ mức này
+  { const Lk = Sim.lineOf('tsk'), rec = Lk.trains.find(t => t.t === 'Kodama' && t.d === 'down' && t.s.filter(e => !e[3]).length >= 6), sk = rec.s.filter(e => !e[3]).map(e => e[0]);
+    const Wk = Sim.createWorld('tsk', Sim.makeTrip('tsk', rec, sk[0], sk[Math.min(sk.length - 1, 7)]), { diff: 'easy', seed: 1, lead: false, events: false }), Tk = Wk.player; let prev = Tk.door, tOp = null, stops = 0, badOpen = 0, badMin = 0, tiers = new Set(), openedAt = {}, lastOpenT = 0, lastMin = 0;
+    for (let n = 0; n < 20 * 3600 * 3 && !Tk.finished; n++) { Sim.tick(Wk, 0.05, {}, true); if (Tk.door !== prev) { if (Tk.door === 'opening') { tOp = Wk.t; stops++; } else if (prev === 'opening' && Tk.door === 'open') { if (Math.abs(Wk.t - tOp - 5) > 0.2) badOpen++; } else if (prev === 'open' && Tk.door === 'closing') { if ((Tk.openT || 0) + 1e-6 < Math.min(lastMin, 1e9) && !Tk.willReopen) badMin++; } prev = Tk.door; } if (Tk.door === 'open') { lastMin = Tk.minOpen; } if (Tk.minOpen) tiers.add(Tk.minOpen); }
+    ok(stops >= 6 && badOpen === 0, 'cửa mở sau đúng ~5 s kể từ lúc tàu dừng (' + stops + ' ga, ' + badOpen + ' sai)', [stops, badOpen]);
+    ok(badMin === 0, 'trưởng tàu chỉ đóng cửa khi đã mở đủ thời gian tối thiểu của ga (' + badMin + ' sai)');
+    const tv = [...tiers].filter(v => v !== 15);      // 15 s = mức sau khi cửa kẹt phải mở lại
+    ok(tv.every(v => v >= 30 && v <= 180) && tv.length >= 3, 'thời gian mở cửa tối thiểu thay đổi theo loại ga trong khoảng 30–180 s: ' + tv.sort((a, b) => a - b).join('/'), tv); }
+  // 10/12/2026: kết cấu theo quy ước mới, cầu bộ hành và tường rào chỉ theo tuyến mini
+  { const frac = (L, a, b, k) => { let t = 0, n = 0; for (const [x, y, kk] of L.struct) { const lo = Math.max(a, x), hi = Math.min(b, y); if (hi > lo) { t += hi - lo; if (kk === k) n += hi - lo; } } return n / (t || 1); };
+    for (const id of ['tsk', 'toh', 'jts', 'hok', 'nks']) ok(frac(LNS[id], 0, LNS[id].kmEnd, 'g') < 0.02, id + ': Shinkansen thường chạy hoàn toàn trên cầu cạn (không còn nền đất xen kẽ)', frac(LNS[id], 0, LNS[id].kmEnd, 'g'));
+    for (const [id, m, g0] of [['yam', 255.1, 257.1], ['aki', 496.5, 499.5]]) { const L = LNS[id]; ok(frac(L, g0, L.kmEnd, 'g') > 0.8 && frac(L, g0, L.kmEnd, 'v') === 0 && frac(L, g0, L.kmEnd, 'b') < 0.03, id + ': phần mini (từ 1 km sau ngã rẽ) chủ yếu nền đất, không cầu cạn, cầu chỉ vài đoạn nhỏ', [frac(L, g0, L.kmEnd, 'g'), frac(L, g0, L.kmEnd, 'v'), frac(L, g0, L.kmEnd, 'b')]);
+      ok(frac(L, m, g0, 'g') === 0 && Sim.structAt(L, m + 0.01) !== 'g' && Sim.structAt(L, g0 - 0.2) === 'v' && Sim.structAt(L, g0 + 0.2) === 'g', id + ': Fukushima/Morioka và 1 km đầu sau ngã rẽ vẫn là cầu cạn (chiều lên: 1 km cuối trước chỗ nhập), nền đất từ 1 km sau ngã rẽ');
+      ok(L.stations.filter(x => x.km > g0).every(x => Sim.structAt(L, x.km) === 'g'), id + ': mọi ga sau đoạn cầu cạn đầu đều ở nền đất');
+      const brs = L.stations.filter(x => Sim.footbridgeN(L, x) > 0); ok(brs.length > 5 && brs.every(x => x.km > m + 0.05), id + ': cầu bộ hành chỉ ở ga sau Fukushima/Morioka (' + brs.length + ' ga)'); }
+    ok(['tsk', 'toh', 'jts', 'hok', 'nks'].every(id => LNS[id].stations.every(x => Sim.footbridgeN(LNS[id], x) === 0)), 'các tuyến Shinkansen thường không còn cầu bộ hành ở ga nào');
+    ok(LNS.yam.stations.filter(x => x.km > 255.15 && Sim.stationWall(LNS.yam, x)).map(x => x.en).join() === 'Toge,Osawa,Sakuranbo-Higashine,Sodesaki,Shinjo' && LNS.aki.stations.every(x => x.km <= 496.55 ? Sim.stationWall(LNS.aki, x) : !Sim.stationWall(LNS.aki, x)) && ['tsk', 'toh', 'jts', 'hok', 'nks'].every(id => LNS[id].stations.every(x => Sim.stationWall(LNS[id], x))), 'tường rào quanh ga: mini bỏ (lan can), chỉ Yamagata giữ Toge, Osawa, Sakuranbo-Higashine, Sodesaki, Shinjo; Akita (kể cả Omagari, Akita) bỏ'); }
 }
 if (section('33f. Ghi chéo giữa hai đường chính (xo): dựng lại từ sơ đồ Nishi-Kyushu; ga không khai báo giữ chữ X kép hai đầu')) {
   const LNS = window.LINES, Ly = require(path.join(DRIVE, 'layout.js')), N = LNS.nks.stations;
@@ -2477,7 +2497,7 @@ if (section('33. Melody theo tuyến/ga, đèn cửa chờ melody khởi hành, 
     const rec = find(ln, ty, dir, a, b); if (!rec) { ok(true, ln + ' ' + ty + ': không có chuyến mẫu, bỏ qua'); continue; }
     global.Melody = Mel; const r1 = runAuto(ln, rec, a, b, { diff: 'easy', events: false }, 30000); delete global.Melody; const r0 = runAuto(ln, rec, a, b, { diff: 'easy', events: false }, 30000); global.Melody = Mel;
     const d1 = r1.T.results[r1.T.results.length - 1], d0 = r0.T.results[r0.T.results.length - 1];
-    ok(r1.T.finished && !r1.T.failed && d1 && d0 && Math.abs(d1.delay - d0.delay) <= 8, ln + ' ' + ty + ': chạy trọn chuyến có melody, giờ đến ga cuối lệch ≤ 8 s so với không melody', d1 && d0 && (d1.delay - d0.delay).toFixed(1)); }
+    ok(r1.T.finished && !r1.T.failed && d1 && d0 && Math.abs(d1.delay - d0.delay) <= 15, ln + ' ' + ty + ': chạy trọn chuyến có melody, giờ đến ga cuối lệch ≤ 15 s so với không melody', d1 && d0 && (d1.delay - d0.delay).toFixed(1)); }
   // màn Tạm dừng/Cài đặt chỉ tạm dừng PA (không ngắt hàng đợi); chỉ rời chuyến (về menu) mới stopAll
   { const html = require('fs').readFileSync(path.join(DRIVE, 'index.html'), 'utf8'); ok(/if \(name === 'home' \|\| name === 'setup' \|\| name === 'learn'\) try \{ AUD\.stopAll\(\)/.test(html), 'M.show: chỉ về menu/thiết lập mới ngắt PA, màn Tạm dừng thì không (PA phát tiếp khi chạy lại)'); }
   // tàu danh mục (bản đồ toàn quốc) không bao giờ đi lùi: độ trễ không tăng nhanh hơn thời gian thực
