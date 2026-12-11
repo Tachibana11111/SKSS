@@ -7,15 +7,17 @@
   const S3 = { ready: false, failed: false, loading: false, err: null };
   const CH = 300, LOOK = 3300, BACK = 400, FAR_BLK = 5000, FAR_AHEAD = 14000, TAB = 262, CAMH = 2.9, ZF = 2600, STEP = 10;
   const SEA = { tsk: [[76, 94], [140, 153], [248.5, 257.5]] };
-  let MATBS = [], T = null, R = null, scene = null, cam = null, hemi = null, sun = null, MAT = null, MATF = null, M3 = null, SUNV = null;
+  let MATBS = [], RIB = null, RIBM = null, occOn = false, lastO = null, BS = [], BL = null, BLg = null, bloomK = 0, T = null, R = null, scene = null, cam = null, hemi = null, sun = null, MAT = null, MATF = null, M3 = null, SUNV = null;
   const U = { uOff: { value: new Float32Array(TAB) }, uEl: { value: new Float32Array(TAB) }, uShiftX: { value: 0 }, uSnow: { value: 0 }, uZMin: { value: -1e9 } };
   const chunks = new Map(), fars = new Map(); let key = '', stationS = [];
   const vn = (a, b, k) => { const x = a / k, y = b / k, i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), w = fy * fy * (3 - 2 * fy); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - w) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * w; };      // nhiễu giá trị mượt
   const hash = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
   const rngOf = seed => { let s = (seed * 2654435761) >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; };
   const enabled = () => root.SCENERY === 'three' || /[?&]scenery=3d/.test(root.location ? root.location.search : '');
-  S3.active = () => enabled() && S3.ready && !S3.failed;
-  S3.want = () => { if (enabled() && !S3.ready && !S3.failed && !S3.loading) load(); return S3.active(); };
+  S3.errN = 0; S3.retryAt = 0;
+  S3.active = () => enabled() && S3.ready && !S3.failed && performance.now() >= S3.retryAt;      // lỗi lẻ: tạm về 2D rồi thử lại, không tắt hẳn cả phiên
+  S3.want = () => { if (S3.ready && !S3.failed && S3.retryAt && performance.now() >= S3.retryAt) S3.retryAt = 0;
+     if (enabled() && !S3.ready && !S3.failed && !S3.loading) load(); return S3.active(); };
 
   function load() {
     S3.loading = true;
@@ -25,7 +27,7 @@
     mat.onBeforeCompile = sh => {
       sh.uniforms.uOff = U.uOff; sh.uniforms.uEl = U.uEl; sh.uniforms.uShiftX = U.uShiftX; sh.uniforms.uSnow = U.uSnow; sh.uniforms.uZMin = U.uZMin;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uOff[' + TAB + '];\nuniform float uEl[' + TAB + '];\nuniform float uShiftX;\nvarying float vWz;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\n{ float zr = (modelMatrix * vec4(position, 1.0)).z; vWz = zr; float fi = clamp(zr / ' + STEP + '.0, 0.0, ' + (TAB - 3) + '.0); int i0 = int(floor(fi)); float ff = fi - float(i0); transformed.x += mix(uOff[i0], uOff[i0 + 1], ff) + uShiftX; transformed.y *= ' + (shade === 'b' ? '1.0' : '(1.0 - smoothstep(2200.0, 3300.0, zr))') + '; transformed.y -= mix(uEl[i0], uEl[i0 + 1], ff); }');      // đồi/nhà/cây hạ dần về mặt đất ở cuối tầm vẽ (3,3 km): sườn đồi luôn chạm đất, không có mép lơ lửng
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n{ float zr = (modelMatrix * vec4(position, 1.0)).z; vWz = zr; float fi = clamp(zr / ' + STEP + '.0, 0.0, ' + (TAB - 3) + '.0); int i0 = int(floor(fi)); float ff = fi - float(i0); transformed.x += mix(uOff[i0], uOff[i0 + 1], ff) + uShiftX; transformed.y *= ' + (shade === 'b' || shade === 'r' ? '1.0' : '(1.0 - smoothstep(2200.0, 3300.0, zr))') + '; ' + (shade === 'r' ? '' : 'transformed.y -= mix(uEl[i0], uEl[i0 + 1], ff);') + ' }');      // đồi/nhà/cây hạ dần về mặt đất ở cuối tầm vẽ (3,3 km): sườn đồi luôn chạm đất, không có mép lơ lửng
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSnow;\nuniform float uZMin;\nvarying float vWz;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vWz < uZMin) discard;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.93, 0.97), uSnow);');
     };
     mat.customProgramCacheKey = () => 's3d' + shade;
@@ -35,9 +37,9 @@
   function winTex(v, emis) {
     const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d'), rn = rngOf(900 + v * 37);
     g.fillStyle = emis ? '#000' : '#fff'; g.fillRect(0, 0, 256, 256);
-    const glass = t => 'rgb(' + Math.round(46 + 40 * t) + ',' + Math.round(60 + 40 * t) + ',' + Math.round(82 + 36 * t) + ')', warm = (a, b) => 'rgb(' + Math.round(200 + 55 * a) + ',' + Math.round(170 + 50 * a) + ',' + Math.round(100 + 60 * b) + ')';
+    const glass = t => 'rgb(' + Math.round(46 + 40 * t) + ',' + Math.round(60 + 40 * t) + ',' + Math.round(82 + 36 * t) + ')', warm = (a, b) => { const k = 0.45 + 0.55 * a * a, cool = b > 0.82; return 'rgb(' + Math.round((cool ? 205 : 255) * k) + ',' + Math.round((cool ? 225 : 205) * k) + ',' + Math.round((cool ? 255 : 120 + 40 * b) * k) + ')'; };      // ô sáng có độ sáng lệch nhau; ~1/6 là đèn trắng lạnh (văn phòng), còn lại vàng ấm
     for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-      const x = c * 32, y = r * 32, lit = rn() < (v === 4 ? 0.3 : 0.4), a = rn(), b = rn(), win = (X, Y, W, Hh) => { g.fillStyle = emis ? (lit ? warm(a, b) : '#000') : glass(a); if (!emis || lit) g.fillRect(X, Y, W, Hh); };
+      const x = c * 32, y = r * 32, lit = rn() < (v === 4 ? 0.2 : v === 3 ? 0.3 : 0.27), a = rn(), b = rn(), win = (X, Y, W, Hh) => { g.fillStyle = emis ? (lit ? warm(a, b) : '#000') : glass(a); if (!emis || lit) g.fillRect(X, Y, W, Hh); };
       if (v === 0) { win(x + 8, y + 9, 16, 17); if (!emis) { g.fillStyle = 'rgba(255,255,255,0.22)'; g.fillRect(x + 8, y + 9, 16, 4); g.fillStyle = 'rgba(0,0,0,0.14)'; g.fillRect(x, y + 27, 32, 2); } }
       else if (v === 1) { win(x, y + 6, 32, 14); if (!emis) { g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(x, y + 21, 32, 2); g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(x, y + 6, 32, 3); } }
       else if (v === 2) { if (rn() < 0.85) { win(x + 5, y + 10, 8, 13); win(x + 19, y + 10, 8, 13); } if (!emis) { g.fillStyle = 'rgba(70,90,70,0.55)'; g.fillRect(x + 3, y + 10, 2, 13); g.fillRect(x + 13, y + 10, 2, 13); g.fillStyle = 'rgba(0,0,0,0.16)'; g.fillRect(x + 4, y + 24, 10, 2); g.fillRect(x + 18, y + 24, 10, 2); } }
@@ -47,12 +49,18 @@
     const tx = new T.CanvasTexture(cv); tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4; return tx;
   }
   function init() {
-    R = new T.WebGLRenderer({ alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'high-performance' }); R.setClearColor(0x000000, 0); R.setPixelRatio(1);
+    R = new T.WebGLRenderer({ alpha: true, antialias: true, stencil: true, premultipliedAlpha: true, powerPreference: 'high-performance' }); R.setClearColor(0x000000, 0); R.setPixelRatio(1);
+    R.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); S3.retryAt = performance.now() + 1e9; }); R.domElement.addEventListener('webglcontextrestored', () => { key = ''; S3.retryAt = performance.now() + 500; });
     scene = new T.Scene(); scene.fog = new T.Fog(0xbcd6ee, 900, 7600); cam = new T.PerspectiveCamera(60, 1, 1, 40000); cam.rotation.y = Math.PI; cam.position.set(0, CAMH, 0); cam.rotation.order = 'YXZ'; cam.updateMatrixWorld(true);
     hemi = new T.HemisphereLight(0xdfeaf5, 0x8a936f, 1.15); sun = new T.DirectionalLight(0xfff2d8, 1.35); SUNV = new T.Vector3(-0.5, 1, 0.35).normalize(); sun.position.copy(SUNV); scene.add(hemi, sun);
     MAT = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: T.DoubleSide }); patch(MAT, 'a');
     MATF = new T.MeshBasicMaterial({ vertexColors: true, fog: false, side: T.DoubleSide }); patch(MATF, 'b');
     for (let v = 0; v < 5; v++) { const m = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: T.DoubleSide, map: winTex(v, false), emissive: 0xffffff, emissiveMap: winTex(v, true) }); m.emissive.setRGB(0, 0, 0); patch(m, 'c'); MATBS.push(m); }
+    { const NZ = Math.floor(ZF / STEP), P = [], IX = [];      // dải mặt đường vô hình (chỉ ghi độ sâu + stencil) uốn theo tuyến bằng cùng bảng uOff/uEl: dùng để biết chỗ nào của cảnh 3D nằm GẦN hơn ray (che ray ở đoạn cong)
+      for (let i = 0; i <= NZ; i++) { const z = Math.max(0.5, i * STEP); P.push(-6, -0.05, z, 6, -0.05, z); } for (let i = 0; i < NZ; i++) { const k = 2 * i; IX.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(IX);
+      RIBM = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: true, side: T.DoubleSide, stencilWrite: true, stencilRef: 1, stencilFunc: T.AlwaysStencilFunc, stencilZPass: T.ReplaceStencilOp }); patch(RIBM, 'r');      // 'r': không hạ theo độ cao tuyến, nên dải nằm đúng cao độ ray
+      RIB = new T.Mesh(g, RIBM); RIB.renderOrder = -10; RIB.frustumCulled = false; RIB.visible = false; scene.add(RIB); }
     class Mesh3 {
       constructor() { this.p = []; this.c = []; this.u = []; }
       triC(a, b, c, ka, kb, kc, ua, ub, uc) { this.p.push(...a, ...b, ...c); this.c.push(ka.r, ka.g, ka.b, kb.r, kb.g, kb.b, kc.r, kc.g, kc.b); if (ua) this.u.push(...ua, ...ub, ...uc); else this.u.push(0.003, 0.003, 0.003, 0.003, 0.003, 0.003); }
@@ -250,7 +258,8 @@
       if (R.domElement.width !== w || R.domElement.height !== h) R.setSize(w, h, false);
       const c = o.c;
       for (let i = 0; i < TAB; i++) { const z = Math.min(i * STEP, ZF); U.uOff.value[i] = c.off ? c.off(z) : 0; U.uEl.value[i] = o.el(z); }
-      U.uShiftX.value = -c.lane + c.camX; U.uSnow.value = o.inSnow ? 0.75 : 0; U.uZMin.value = o.zClip == null ? -1e9 : o.zClip + 10.5;      // nhìn ra cửa hầm: bỏ cả mặt vách đất ở đầu hầm (cao tới vài chục mét, ô lưới 5–10 m) kẻo nó che kín khung cửa { const nt = Math.max(0, Math.min(1, (o.night - 0.15) / 0.6)) * (1 - o.wx * 0.4); for (const m of MATBS) m.emissive.setRGB(nt, 0.84 * nt, 0.55 * nt); }
+      U.uShiftX.value = -c.lane + c.camX; U.uSnow.value = o.inSnow ? 0.75 : 0; U.uZMin.value = o.zClip == null ? -1e9 : o.zClip + 10.5;      // nhìn ra cửa hầm: bỏ cả mặt vách đất ở đầu hầm (cao tới vài chục mét, ô lưới 5–10 m) kẻo nó che kín khung cửa
+      { const nt = 0.62 * Math.max(0, Math.min(1, (o.night - 0.15) / 0.6)) * (1 - o.wx * 0.4); for (const m of MATBS) m.emissive.setRGB(nt, 0.84 * nt, 0.55 * nt); bloomK = nt / 0.62; }
       const cxp = c.cx - o.px, cyp = c.hy + c.pitch - o.py, f = c.f, N = 1, F = 40000, e = cam.projectionMatrix.elements;
       cam.projectionMatrix.set(2 * f / o.pw, 0, -(2 * cxp / o.pw - 1), 0, 0, 2 * f / o.ph, -(1 - 2 * cyp / o.ph), 0, 0, 0, -(F + N) / (F - N), -2 * F * N / (F - N), 0, 0, -1, 0); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
       // ánh sáng và sương theo giờ / thời tiết của cabview
@@ -267,9 +276,30 @@
       for (let bi = Math.max(0, f0); bi <= f1 && fb < fcap; bi++) if (!fars.has(bi)) { const m = buildFar(bi, o); fars.set(bi, m); scene.add(m); fb++; }
       for (const [bi, m] of fars) if (bi < f0 - 1 || bi > f1 + 1) { scene.remove(m); m.geometry.dispose(); fars.delete(bi); }
       for (const m of chunks.values()) m.position.z = m.userData.s0 - o.Tx; for (const [bi, m] of fars) m.position.z = bi * FAR_BLK - o.Tx;
-      R.render(scene, cam); ctx.drawImage(R.domElement, o.px, o.py, o.pw, o.ph); return true;
-    } catch (err) { S3.failed = true; S3.err = String(err && err.stack || err); try { console.warn('Scenery3D lỗi, quay về cảnh 2D:', err); } catch (x) { } return false; }
+      R.render(scene, cam); ctx.drawImage(R.domElement, o.px, o.py, o.pw, o.ph);
+      if (bloomK > 0.02 && ctx.filter !== undefined) {      // glow: lọc lấy phần rất sáng (cửa sổ phát sáng) ở độ phân giải 1/4, làm mờ 3 lớp (cũng ở canvas nhỏ) rồi phóng to cộng chồng lên cảnh
+        const bw = Math.max(2, Math.round(w / 4)), bh = Math.max(2, Math.round(h / 4)); if (!BL) { BL = document.createElement('canvas'); BLg = BL.getContext('2d'); } if (BL.width !== bw || BL.height !== bh) { BL.width = bw; BL.height = bh; }
+        // lượt riêng chỉ có ô cửa sổ phát sáng: tắt đèn trời, sương và màu đất (đất/núi chỉ còn che khuất), nên glow không phụ thuộc thời tiết, ánh trăng hay màu núi
+        { const hI = hemi.intensity, sI = sun.intensity, fg = scene.fog; hemi.intensity = 0; sun.intensity = 0; scene.fog = null; MAT.colorWrite = false; MATF.colorWrite = false; RIB.visible = false;
+          try { R.render(scene, cam); } finally { hemi.intensity = hI; sun.intensity = sI; scene.fog = fg; MAT.colorWrite = true; MATF.colorWrite = true; } }
+        BLg.globalCompositeOperation = 'copy'; BLg.filter = 'brightness(2.6)'; BLg.drawImage(R.domElement, 0, 0, bw, bh); BLg.filter = 'none';
+        const K = Math.min(1.3, bloomK); ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        [[o.pw / 1040, 1.0], [o.pw / 440, 0.95], [o.pw / 180, 0.8]].forEach(([bl, al], n) => { const B = BS[n] || (BS[n] = document.createElement('canvas')), Bg = B.getContext('2d'); if (B.width !== bw || B.height !== bh) { B.width = bw; B.height = bh; }
+          Bg.globalCompositeOperation = 'copy'; Bg.filter = 'blur(' + Math.max(0.6, bl).toFixed(1) + 'px)'; Bg.drawImage(BL, 0, 0); Bg.filter = 'none'; ctx.globalAlpha = Math.min(1, al * K); ctx.drawImage(B, o.px, o.py, o.pw, o.ph); });
+        ctx.restore(); }
+      { let mx = 0; for (let i = 1; i < 160; i++) mx = Math.max(mx, Math.abs(U.uOff.value[i] - U.uOff.value[0])); occOn = mx > 12 && !o.tile; lastO = o; }      // chỉ đường cong rõ mới có chuyện ray lọt ra sau vật gần hơn
+      return true;
+    } catch (err) {      // dựng hỏng một khung: bỏ hết đoạn đã dựng, về 2D 2 giây rồi thử lại (tối đa 6 lần mới bỏ hẳn)
+      S3.err = String(err && err.stack || err); S3.errN++; try { console.warn('Scenery3D lỗi, tạm về cảnh 2D:', err); } catch (x) { }
+      if (S3.errN >= 6) S3.failed = true; else { S3.retryAt = performance.now() + 2000; key = ''; }
+      return false; }
   };
+  S3.occlude = ctx => {      // gọi SAU khi cabview đã vẽ ray và hạ tầng: vẽ lại phần cảnh 3D nằm gần hơn mặt đường (trong vùng dải mặt đường) đè lên ray, để vật 3D che ray như thật
+    if (!occOn || !lastO || !S3.active()) return;
+    try { const mats = [MAT, MATF, ...MATBS]; for (const m of mats) { m.stencilWrite = true; m.stencilRef = 1; m.stencilFunc = T.EqualStencilFunc; m.stencilFail = m.stencilZFail = m.stencilZPass = T.KeepStencilOp; }
+      RIB.visible = true; R.render(scene, cam); RIB.visible = false; for (const m of mats) m.stencilWrite = false;
+      ctx.drawImage(R.domElement, lastO.px, lastO.py, lastO.pw, lastO.ph);
+    } catch (e) { occOn = false; RIB.visible = false; try { console.warn('Scenery3D occlude lỗi', e); } catch (x) { } } };
   S3.hasFacade = s => tuns.some(r => r.urban && Math.abs(r.a - s) < 15 && chunks.has(Math.floor(r.a / CH)));
   S3.canvas = () => R && R.domElement;      // chỉ để kiểm tra thủ công (xem riêng lớp 3D)
   S3.stats = () => R ? { calls: R.info.render.calls, tris: R.info.render.triangles, chunks: chunks.size, fars: fars.size } : null;

@@ -142,7 +142,7 @@ function drawTopBar(blink) {
 
   // nút nhỏ: điện đàm, HUD, toàn màn hình
   // các ô vuông biểu tượng cạnh nhau, dồn sát mép phải: âm thanh, tua, điện đàm (O), toàn màn hình (F11), tạm dừng (Esc)
-  const SZ = 44, GAP = 6, nIcons = 4 + (tutLessonActive ? 0 : 1), bx0 = FW - 16 - nIcons * SZ - (nIcons - 1) * GAP, by0 = 7;      // hướng dẫn: chỉ điện đàm, toàn màn hình, tạm dừng
+  const SZ = 44, GAP = 6, nIcons = 4 + (tutLessonActive || !tuaOK() ? 0 : 1), bx0 = FW - 16 - nIcons * SZ - (nIcons - 1) * GAP, by0 = 7;      // hướng dẫn: chỉ điện đàm, toàn màn hình, tạm dừng
   let ix = bx0; const nextX = () => { const x = ix; ix += SZ + GAP; return x; };
   // nút âm thanh: bấm 1 lần xổ thanh âm lượng (kèm nút bật/tắt ù cabin), bấm lần 2 tắt tiếng (loa gạch chéo, nút đỏ), bấm tiếp để bật lại
   const sx = nextX(); iconBtn(sx, by0, SZ, 'sound', !!ui.sndOpen, _t('Âm'), () => { if (!$('snd').checked) { soundSet(true); ui.sndOpen = false; } else if (ui.sndOpen) { soundSet(false); ui.sndOpen = false; } else ui.sndOpen = true; }); btns[btns.length - 1].keep = true;
@@ -153,7 +153,7 @@ function drawTopBar(blink) {
     ctx.fillStyle = '#243447'; ctx.beginPath(); ctx.roundRect(x0, ty - 4, x1 - x0, 8, 4); ctx.fill(); ctx.fillStyle = on ? '#4aa3ff' : '#6b7684'; ctx.beginPath(); ctx.roundRect(x0, ty - 4, (x1 - x0) * vol / 100, 8, 4); ctx.fill();
     ctx.fillStyle = on ? '#fff' : '#9aa6b2'; ctx.beginPath(); ctx.arc(x0 + (x1 - x0) * vol / 100, ty, 9, 0, 7); ctx.fill(); txt(_t('Âm lượng'), x0, py + 20, '#9fb4c9', '11px system-ui'); txt(vol + '%', x1 + 6, ty + 5, '#e8eef5', 'bold 12px system-ui');
     btns.unshift({ x: volRect[0], y: volRect[1], w: volRect[2], h: volRect[3], fn: () => setVolFromX(clk[0]), keep: true }); }
-  if (!tutLessonActive) iconBtn(nextX(), by0, SZ, 'speed', scale > 1, '', () => { scale = scale === 1 ? 4 : scale === 4 ? 16 : 1; });      // nút tua: bấm để đổi ×1 → ×4 → ×16 → ×1
+  if (!tutLessonActive && tuaOK()) iconBtn(nextX(), by0, SZ, 'speed', scale > 1, '', () => { scale = scale === 1 ? 4 : scale === 4 ? 16 : 1; });      // nút tua: bấm để đổi ×1 → ×4 → ×16 → ×1
   iconBtn(nextX(), by0, SZ, 'radio', ui.radio, 'O', () => { ui.radio = !ui.radio; });
   iconBtn(nextX(), by0, SZ, 'full', !!document.fullscreenElement, 'F11', toggleFullscreen);
   iconBtn(nextX(), by0, SZ, 'pause', paused, 'P', () => { paused = !paused; });
@@ -321,7 +321,9 @@ function drawFull() {
     txt(dd.text, 576, 234, '#ffe9b0', 'bold 14px system-ui'); txt(_t('Còn ') + Math.ceil(left) + ' s', 1340, 234, '#ffc247', 'bold 13px system-ui', 'right'); button(576, 248, 170, 24, dd.a.label, () => doAct('ack'), true, '#2a8f5a'); button(756, 248, 170, 24, dd.b.label, () => doAct('no'), true, '#8f3a3a'); }
   if (tutLessonActive) { const ty = (ui.radio && !ui.focus ? 72 + 340 : 72) + 12; Tutorial.draw(ctx, 16, ty, 496, W, T, Math.min(DASH_Y - 12 - ty, 300)); }      // ô hướng dẫn: ngay dưới khung điện đàm (cùng bề rộng), cách điện đàm và bảng điều khiển 12 px
   if (T.finished && tutLessonActive) { cutBtnsUnder(700, 250, 520, 190); drawTutEnd(); }
-  else if (T.finished) { cutBtnsUnder(410, 166, 1100, 788); ctx.save(); ctx.translate(400, 60); curOX = 400; curOY = 60; drawEnd(); ctx.restore(); curOX = 0; curOY = 0; }
+  else if (T.finished) { const es = endShow();      // đứng yên ở ga cuối 3 s rồi mờ dần sang bảng điểm
+    if (es.show) { if (endCockpitOK()) { cutBtnsUnder(0, 0, FW, FH); endPage === 0 ? drawEndCockpit() : drawEndSummary(); } else { cutBtnsUnder(410, 166, 1100, 788); ctx.save(); ctx.translate(400, 60); curOX = 400; curOY = 60; drawEnd(); ctx.restore(); curOX = 0; curOY = 0; } }
+    if (es.a > 0) { ctx.fillStyle = 'rgba(5,8,12,' + es.a.toFixed(3) + ')'; ctx.fillRect(0, 0, FW, FH); } }
   if (T.dm && T.dm.stage >= 1 && !T.ghost) { const urgent = T.dm.stage === 2; if (!urgent || blink) { ctx.strokeStyle = urgent ? 'rgba(255,60,60,.9)' : 'rgba(255,194,71,.85)'; ctx.lineWidth = 8; ctx.strokeRect(4, 4, FW - 8, FH - 8); } ctx.fillStyle = urgent ? 'rgba(150,20,20,.92)' : 'rgba(80,60,10,.92)'; ctx.beginPath(); ctx.roundRect(FW / 2 - 260, 96, 520, 34, 8); ctx.fill(); txt(urgent ? _t('BẤM Y ĐỂ XÁC NHẬN · tự vào EB sau {0} s', Math.max(0, Math.ceil(10 - T.dm.t))) : _t('Xác nhận lái tàu: bấm Y'), FW / 2, 118, '#fff', 'bold 16px system-ui', 'center'); }
   if (T.atcWarn && blink && !T.ghost) { ctx.strokeStyle = 'rgba(255,194,71,.85)'; ctx.lineWidth = 8; ctx.strokeRect(4, 4, FW - 8, FH - 8); } else if (T.atcOn === false && blink && !T.ghost) { ctx.strokeStyle = 'rgba(255,60,60,.85)'; ctx.lineWidth = 8; ctx.strokeRect(4, 4, FW - 8, FH - 8); } else if (T.cut) { ctx.strokeStyle = 'rgba(154,90,214,.8)'; ctx.lineWidth = 8; ctx.strokeRect(4, 4, FW - 8, FH - 8); }
   if (ui.nat) { btns = btns.filter(b => !(b.x + b.w / 2 > MAIN_R[0] && b.x + b.w / 2 < MAIN_R[0] + MAIN_R[2] && b.y + b.h / 2 > MAIN_R[1] && b.y + b.h / 2 < MAIN_R[1] + MAIN_R[3]));      // bản đồ toàn quốc phủ kín khung chính, che cả các lớp phủ và nút bên dưới

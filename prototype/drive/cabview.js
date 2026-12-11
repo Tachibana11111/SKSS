@@ -351,11 +351,11 @@
     //      tường bám theo mép hành lang xr/xl (đã gồm các đường của ga đang toả ra), nên ga đỗ ở đường rìa nhánh cũng được bọc kín
     // lan can sau san ga (mini-Shinkansen khong co tuong rao): thanh tren cao 1,1 m + thanh giua 0,55 m + tru moi 6 m, bam mep ngoai cung cua ga + 1,4 m
     const railing = (q, z0, z1) => {
-      const col = mixc([58, 66, 76], [160, 168, 178], day * (1 - wx * 0.3)), ta = Math.max(z0, ZN), tb = Math.min(z1, ZF);
+      const col = mixc([58, 66, 76], [160, 168, 178], day * (1 - wx * 0.3)), ta = Math.max(z0, 0.8), tb = Math.min(z1, ZF);
       for (const side of [1, -1]) {
-        const ex = q.st.extent[side > 0 ? 1 : 0] + side * 1.4, e = z => side > 0 ? Math.max(ex, xr(z) + 1.2) : Math.min(ex, xl(z) - 1.2);
-        for (let a = q.d + Math.floor((ta - q.d) / 6) * 6; a < tb; a += 6) { const b = a + 6, zm = (a + b) / 2; if (b <= ZN || zm < ZN) continue;      // tru neo theo ga (khong truot theo tau)
-          sink.push({ z: zm, fn: () => { const ea = e(a), eb = e(b), w = Math.max(1, 0.07 * c.f / Math.max(a, 2)); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w;
+        const fo = z => 0.5 + (1.0 + S.FENCE_OFF - 0.5) * (1 - LAY.smooth(q.d - FA, q.d - FA + 120, z) * (1 - LAY.smooth(q.d + FB - 120, q.d + FB, z))), e = z => side > 0 ? xr(z) + fo(z) : xl(z) - fo(z);      // bam mep nen ga (xr/xl), cung do lech voi hang rao thuong
+        for (let a = q.d + Math.floor((ta - q.d) / 6) * 6; a < tb; a += 6) { const b = a + 6, zm = (a + b) / 2; if (b <= 0.8) continue;      // tru neo theo ga (khong truot theo tau)
+          sink.push({ z: Math.max(zm, ZN + 0.01), fn: () => { const ea = e(a), eb = e(b), w = Math.max(1, 0.07 * c.f / Math.max(a, 2)); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w;
             for (const h of [1.1, 0.55]) { const pa = P(ea, h, a), pb = P(eb, h, b); ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke(); }
             const p0 = P(ea, 0, a), p1 = P(ea, 1.1, a); ctx.lineWidth = w * 1.4; ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke(); ctx.restore(); } }); } }
     };
@@ -363,12 +363,11 @@
       const stLq = S.structAt(L, km(q.d)) === 't' ? 1 : Math.min(1, Math.max(0, (night - 0.1) * 1.4) + wx * 0.3), concrete = mixc([22, 26, 30], [170, 174, 174], day * (1 - wx * 0.3)), concrete2 = mixc([18, 22, 26], [150, 154, 156], day * (1 - wx * 0.3)), cap = mixc([30, 34, 40], [206, 210, 210], day * (1 - wx * 0.3)),
         concreteI = mixc([22 + 62 * stLq * 0.85, 26 + 64 * stLq * 0.85, 30 + 70 * stLq * 0.85], [170, 174, 174], day * (1 - wx * 0.3)), concrete2I = mixc([18 + 52 * stLq * 0.85, 22 + 54 * stLq * 0.85, 26 + 60 * stLq * 0.85], [150, 154, 156], day * (1 - wx * 0.3)), capI = mixc([30 + 92 * stLq * 0.85, 34 + 94 * stLq * 0.85, 40 + 98 * stLq * 0.85], [206, 210, 210], day * (1 - wx * 0.3)),      // trong phạm vi sân ga, ban đêm tường được đèn ga rọi sáng (bê tông ≈ 84–100, gờ nắp ≈ 122) thay vì tối đen
         glass = day > 0.4 ? 'rgba(150,205,235,.16)' : 'rgba(60,90,120,.18)';
-      const za = z0 - 25, zb = z1 + 25, ta = Math.max(q.d - FA, ZN), tb = Math.min(q.d + FB, ZF);
+      const za = z0 - 25, zb = z1 + 25, ta = Math.max(q.d - FA, 0.8), tb = Math.min(q.d + FB, ZF);
       for (const side of [1, -1]) {
-        const ex = q.st.extent[side > 0 ? 1 : 0] + side * 1.4, zS = q.d - FA + 100, zE = q.d + FB - 150, wf = z => LAY.smooth(zS, zS + 150, z) * (1 - LAY.smooth(zE - 150, zE, z)),
-          e = z => side > 0 ? Math.max(lerp(Math.max(0, oppAt(z)) + 2.9, ex, wf(z)), xr(z) + 1.2) : Math.min(lerp(Math.min(0, oppAt(z)) - 2.9, ex, wf(z)), xl(z) - 1.2), th = 0.3 * side;      // tường đứng yên theo toạ độ ga (không trượt theo đường toả ra), chỉ nhường chỗ cho đường thật
-        const lo = Math.max(ta, ZN); for (let a0 = q.d + Math.floor((lo - q.d) / 12) * 12; a0 < tb; a0 += 12) { const a = Math.max(a0, lo), b = Math.min(tb, a0 + 12), inSt = b > za && a < zb, h = inSt ? 4.4 : 1.9, zm = (a + b) / 2, odd = Math.floor((T.x + a0) / 12) % 2;      // module 12 m neo theo ga (khong truot theo tau)
-          sink.push({ z: zm, fn: () => { const ea = e(a), eb = e(b), wI = lampSky ? lampSky.I(((ea + eb) / 2 - lampAx(zm)) * 0.55, h * 0.5, zm, lampWk) * lampLvl * (side > 0 ? 1 : 0.6) : 0, cR = inSt ? concreteI : concrete, cR2 = inSt ? concrete2I : concrete2, capR = inSt ? capI : cap, gH = inSt ? 4 - 2.6 * stLq : 4, cc = wI > 0.01 ? lampSky.shade(odd ? cR : cR2, wI, gH) : (odd ? cR : cR2), cp = wI > 0.01 ? lampSky.shade(capR, wI, gH) : capR;      // tường cổ ga / ga hắt sáng theo chùm (bên gần tàu ta mạnh hơn)
+        const fo = z => 0.5 + (1.0 + S.FENCE_OFF - 0.5) * (1 - LAY.smooth(q.d - FA, q.d - FA + 120, z) * (1 - LAY.smooth(q.d + FB - 120, q.d + FB, z))), e = z => side > 0 ? xr(z) + fo(z) : xl(z) - fo(z), th = 0.3 * side;      // tường đứng yên theo toạ độ ga (không trượt theo đường toả ra), chỉ nhường chỗ cho đường thật
+        const lo = Math.max(ta, 0.8); for (let a0 = q.d + Math.floor((lo - q.d) / 12) * 12; a0 < tb; a0 += 12) { const a = Math.max(a0, lo), b = Math.min(tb, a0 + 12), inSt = b > za && a < zb, h = inSt ? 4.4 : 1.9, zm = (a + b) / 2, odd = Math.floor((T.x + a0) / 12) % 2;      // module 12 m neo theo ga (khong truot theo tau)
+          sink.push({ z: Math.max(zm, ZN + 0.01), fn: () => { const ea = e(a), eb = e(b), wI = lampSky ? lampSky.I(((ea + eb) / 2 - lampAx(zm)) * 0.55, h * 0.5, zm, lampWk) * lampLvl * (side > 0 ? 1 : 0.6) : 0, cR = inSt ? concreteI : concrete, cR2 = inSt ? concrete2I : concrete2, capR = inSt ? capI : cap, gH = inSt ? 4 - 2.6 * stLq : 4, cc = wI > 0.01 ? lampSky.shade(odd ? cR : cR2, wI, gH) : (odd ? cR : cR2), cp = wI > 0.01 ? lampSky.shade(capR, wI, gH) : capR;      // tường cổ ga / ga hắt sáng theo chùm (bên gần tàu ta mạnh hơn)
             quad(P(ea, 0, a), P(eb, 0, b), P(eb, h, b), P(ea, h, a), cc);
             quad(P(ea, h, a), P(eb, h, b), P(eb + th, h, b), P(ea + th, h, a), cp);
             if (inSt) { quad(P(ea, h, a), P(eb, h, b), P(eb, h + 2.2, b), P(ea, h + 2.2, a), glass); if (a === a0) { const pa = P(ea, 0, a), pb = P(ea, h + 2.2, a), w = Math.max(1, 0.18 * c.f / a); ctx.strokeStyle = 'rgba(70,80,92,.7)'; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke(); } }
@@ -780,7 +779,16 @@
     // ---- vẽ các vật theo thứ tự xa → gần
     items.sort((a, b) => b.z - a.z);
     for (const it of items) { if (it.z < ZN || it.z > zLim) continue; it.fn(); }
+    if (S3on && zExit === null && root.Scenery3D.occlude) root.Scenery3D.occlude(ctx);      // vat 3D gan hon duong ray (doan cong) ve de len ray
     if (zExit === null && skyO) root.Sky.compose(ctx, skyO);      // nhóm 3: màu môi trường, nắng mặt trước / ngược sáng, tia nắng xuyên mây (chồng lên toàn cảnh, không đụng dữ liệu)
+    if (!S3on && night > 0.15 && ctx.filter !== undefined && typeof document !== 'undefined' && ctx.canvas && ctx.getTransform && ctx.getTransform()) {      // glow ban dem cho canh 2D: loc phan rat sang (cua so den) o 1/4 do phan giai, lam mo 3 lop o canvas nho roi phong to cong chong len (giong ban 3D); chi tu duong chan troi tro len de ray/da dam khong toa
+      const sc = Math.min(2, Math.max(1, (ctx.getTransform ? ctx.getTransform().a : 1) || 1)), bw = Math.max(2, Math.round(pw / 4)), gh = Math.max(8, Math.min(ph, c.hy - py + 0.05 * ph)), bh = Math.max(2, Math.round(gh / 4)), K = Math.min(1.3, (night - 0.15) / 0.5) * (1 - wx * 0.4);
+      const BL = root._cabBL || (root._cabBL = document.createElement('canvas')), BLg = BL.getContext('2d'); if (BL.width !== bw || BL.height !== bh) { BL.width = bw; BL.height = bh; }
+      BLg.globalCompositeOperation = 'copy'; BLg.filter = 'brightness(0.78) contrast(6)'; BLg.drawImage(ctx.canvas, px * sc, py * sc, pw * sc, gh * sc, 0, 0, bw, bh); BLg.filter = 'none';
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; const BS = root._cabBS || (root._cabBS = []);
+      [[pw / 1040, 0.9], [pw / 440, 0.85], [pw / 180, 0.7]].forEach(([bl, al], n) => { const B = BS[n] || (BS[n] = document.createElement('canvas')), Bg = B.getContext('2d'); if (B.width !== bw || B.height !== bh) { B.width = bw; B.height = bh; }
+        Bg.globalCompositeOperation = 'copy'; Bg.filter = 'blur(' + Math.max(0.6, bl).toFixed(1) + 'px)'; Bg.drawImage(BL, 0, 0); Bg.filter = 'none'; ctx.globalAlpha = Math.min(1, al * K); ctx.drawImage(B, px, py, pw, gh); });
+      ctx.restore(); }
 
     // ---- cửa hầm phía trước: mặt cửa (toà nhà ở đô thị / sườn đồi), khung cửa chữ nhật hoặc vòm, nhìn thấy ray, đèn trần và sân ga ngầm bên trong
     if (entryZ !== null) {

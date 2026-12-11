@@ -389,7 +389,7 @@ if (window.N700_STRIP) loadSpr('n700', window.N700_STRIP); for (const [k, m] of 
 let HOME = null, recTainted = false, cabWarnAt = -1e9;      // HOME: thế giới của tàu ta khi đang ngồi buồng lái tàu khác (chế độ tự do); recTainted: chuyến này đã đổi tàu nên không xem lại được
 let mode = 'drive', W = null, T = null, scale = 1, auto = false, paused = false, lastT = performance.now(), btns = [];
 let simAcc = 0;      // thời gian game (s) đã tới hạn nhưng chưa chạy: mô phỏng chạy bước cố định 0,05 s (xem lại chuyến cần đúng từng bước), dồn phần dư giữa các khung hình để đồng hồ game chạy đúng 1:1 (×1, ×4, ×16) với đồng hồ thật, mọi tần số quét
-let tickCount = 0, recActs = [], recipe = null, replaying = null, ptr = 0, finalized = false, endT = null, endInfo = null, endPage = 0, tutorialRun = false;
+let tickCount = 0, recActs = [], recipe = null, replaying = null, ptr = 0, finalized = false, endT = null, endSince = null, endInfo = null, endPage = 0, tutorialRun = false;
 const hhmm = s => { const h = Math.floor(s / 3600) % 24, m = Math.floor(s % 3600 / 60); return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); };
 const fmt = Sim.fmtT;
 // ---- thiết lập giao diện
@@ -831,8 +831,8 @@ function startDrive(r, opts) {
   ui.radio = !trip.mission;      // nhiệm vụ kiểm tra: bảng KIỂM TRA thay chỗ điện đàm (O để đổi)
   W = Sim.createWorld(r.lineId, trip, { diff: r.diff, weather: r.weather, seed: r.seed, lead: r.lead, events: r.events, real: r.real }); W.deadman = !tutLessonActive;      // thiết bị người chết: chế độ chấm điểm và tự do (khi tắt tự lái); bài Học lái không có
   quakeSeen.clear(); if (r.real && r.real.eq) for (const q of r.real.eq) quakeSeen.add(RealMode.quakeKey(q));      // các trận đã có trong snapshot không đưa vào lần nữa
-  HOME = null; recTainted = false; T = W.player; auto = false; window.__W = W; window.__T = T; recipe = r; tickCount = 0; recActs = []; ptr = 0; finalized = false; endT = null; endInfo = null; endPage = 0;
-  replaying = opts.replay || null; if (replaying) scale = 4; else if (scale > 16) scale = 1;
+  HOME = null; recTainted = false; T = W.player; auto = false; window.__W = W; window.__T = T; recipe = r; tickCount = 0; recActs = []; ptr = 0; finalized = false; endT = null; endSince = null; endInfo = null; endPage = 0;
+  replaying = opts.replay || null; if (replaying) scale = 4; else if (scale > 16 || !r.free) scale = 1;      // chế độ chấm điểm: luôn ×1
   if (!tutorialRun) tutLessonActive = false;
   W.say('info', _t('Chuyến {0} ({1}) · {2} → {3} · {4} · tải khách {5}%', trip.label, T.veh.name, _s(L.stations[trip.M[0].i]), _s(L.stations[trip.M[trip.M.length - 1].i]), Sim.DIFF[r.diff].name, Math.round(W.load * 100)) + (W.lead ? _t(' · tàu trước: {0}', W.leadLabel) : _t(' · không có tàu trước')) + (rec.mir ? _t(' · lịch ước tính (đối xứng)') : ''));
   W.say('info', replaying ? _t('ĐANG XEM LẠI chuyến đã ghi (không điều khiển được). Nhấn Esc để tạm dừng, 1/2/3 để đổi tốc độ, R để thoát.') : W.mission ? _t('Tàu kiểm tra không chở khách, không cần đóng cửa: hạ cần phanh về N (phím S) rồi kéo cần ga (phím ↓) để chạy. Phím K để đánh dấu lỗi.') : _t('Trưởng tàu sẽ đóng cửa sau khoảng 10 giây. Khi các toa chuyển xanh, hạ cần phanh về N (phím S) rồi kéo cần ga (phím ↓) để khởi hành.'));
@@ -859,6 +859,7 @@ const act = {
 };
 for (const nm of ['power', 'brake', 'setpw', 'setbk', 'coast', 'eb', 'door', 'cs', 'csAdj', 'no', 'horn', 'wiper', 'lamp', 'atcsw', 'atcmv', 'atcgo', 'confirm', 'measure', 'mark', 'pa', 'rev']) { const f = act[nm]; if (f) act[nm] = function (a) { Sim.dmTouch(T); return f.call(this, a); }; }      // thiết bị người chết: thao tác nào cũng đặt lại bộ đếm 60 s (xem lại chuyến cũng đi qua act nên tái hiện đúng)
 { const ackF = act.ack; act.ack = function (a) { if (Sim.dmAck(T)) return; return ackF.call(this, a); }; }      // Y: đang chờ xác nhận người chết thì chỉ xác nhận; không thì nhắc lại lệnh như cũ
+const tuaOK = () => !!((recipe && recipe.free) || replaying);      // tua nhanh (nút tua và phím 1/2/3) chỉ ở chế độ tự do hoặc khi xem lại chuyến; chế độ chấm điểm luôn ×1
 const autoOK = () => !!((recipe && recipe.free) || replaying);      // tự lái chỉ có ở chế độ tự do (xem lại chuyến cũ thì cho phép để phát lại đúng)
 function doAct(name, arg) { if (!W || replaying) return; if (HOME && name !== 'quake') { if (performance.now() - cabWarnAt > 4000) { cabWarnAt = performance.now(); W.say('warn', _t('Đang ở buồng lái tàu khác: không điều khiển được (dùng nút Quay về tàu của bạn).')); } return; } if (name === 'auto' && !tutLessonActive && !autoOK()) { W.say('warn', _t('Tự lái chỉ dùng được ở chế độ tự do (bật ở màn hình thiết lập chuyến).')); return; } recActs.push([tickCount, name, arg]); act[name](arg); }
 addEventListener('keydown', e => {
@@ -879,7 +880,7 @@ addEventListener('keydown', e => {
   if (k === 'F11') { toggleFullscreen(); e.preventDefault(); return; }
   if (k === 'F9') { takeSnapshot(); e.preventDefault(); return; }
   if (k === 'r' || k === 'R') { if (replaying) { replaying = null; } if (tutLessonActive) { startLesson(Tutorial.S.lesson); } else startDrive(recipe); e.preventDefault(); return; }
-  if (k === '1') { scale = 1; return; } if (k === '2') { scale = 4; return; } if (k === '3') { scale = 16; return; }
+  if (k === '1' || k === '2' || k === '3') { if (tuaOK()) scale = k === '1' ? 1 : k === '2' ? 4 : 16; return; }
   if ((k === 'k' || k === 'K') && tutLessonActive) { Tutorial.skip(W, T); return; }
   if (replaying) return;
   if (T.finished && endInfo && endInfo.more && k === 'Enter') { nextLeg(); e.preventDefault(); return; }
@@ -1061,6 +1062,103 @@ function drawEnd() {
     else if (recipe && recipe.free) txt(_t('Chế độ tự do: không tính điểm, không ghi thành tựu'), 560, 748, '#8aa0b5', 'bold 14px system-ui', 'center');
     else if (endInfo && endInfo.fresh.length) txt(_t('Thành tích mới: ') + endInfo.fresh.map(a => '★ ' + a.name).join('  '), 560, 748, '#ffd24a', 'bold 14px system-ui', 'center');
   } else drawSummary();
+}
+// ---- bảng điểm cuối chuyến kiểu buồng lái (toàn màn hình; mockup docs/mockups/end_screen_cockpit.html): hiện sau 3 s đứng yên ở ga cuối, chuyển cảnh mờ dần
+const END_DELAY = 3, END_OUT = 0.45, END_IN = 0.55;
+function endShow() {      // { show: có vẽ bảng điểm chưa, a: độ phủ tối 0..1 (mờ dần ra khỏi buồng lái rồi mờ dần vào bảng điểm) }
+  if (endSince == null) endSince = performance.now(); const u = (performance.now() - endSince) / 1000 - END_DELAY;
+  if (u < 0) return { show: false, a: 0 }; if (u < END_OUT) return { show: false, a: u / END_OUT };
+  if (u < END_OUT + END_IN) return { show: true, a: 1 - (u - END_OUT) / END_IN }; return { show: true, a: 0 };
+}
+const endCockpitOK = () => !(endInfo && endInfo.sc && endInfo.sc.mission) && !(W && W.mission);
+  const endFit = (s, mw, f0, bold) => { let f = f0; for (; f > 9; f -= 0.5) { ctx.font = (bold ? 'bold ' : '') + f + 'px system-ui'; if (ctx.measureText(s).width <= mw) break; } return f; };      // chữ vừa khung: giảm cỡ, không bao giờ đè sang ô bên cạnh
+  const endClip = (s, mw) => { if (ctx.measureText(s).width <= mw) return s; while (s.length > 1 && ctx.measureText(s + '…').width > mw) s = s.slice(0, -1); return s + '…'; };
+  const endWrap = (s, mw, n) => { const out = []; let line = ''; for (const w of s.split(/(?<=[ ·、。])/)) { if (line && ctx.measureText(line + w).width > mw) { out.push(line); line = w; } else line += w; } if (line) out.push(line); return out.slice(0, n); };
+function endHead() {      // nền + đầu trang dùng chung cho các trang của bảng điểm (toạ độ thiết kế 1280×720)
+  const last = T.M[T.M.length - 1], clip = endClip, fit = endFit;
+  { const g = ctx.createRadialGradient(640, 0, 0, 640, 0, 760); g.addColorStop(0, '#14202e'); g.addColorStop(1, '#080c12'); ctx.fillStyle = g; ctx.fillRect(0, 0, 1280, 720); }
+  // đầu trang
+  const tt = (replaying ? _t('XEM LẠI · ') : '') + _t('Kết thúc chuyến · ') + W.trip.label;
+  ctx.font = 'bold 24px system-ui'; const runS = _t('Thời gian chạy ') + fmt(endT != null ? endT : W.t) + (last.arr != null ? _t(' (kế hoạch ') + fmt(last.arr) + ')' : ''), runW = Math.min(420, ctx.measureText(runS).width + 4);
+  txt(clip(tt, 1216 - runW - 30), 32, 94, '#fff', 'bold 24px system-ui');
+  { const sub = Sim.DIFF[W.diffKey].name + ' · seed ' + (recipe ? recipe.seed : '') + (T.excused ? _t(' · miễn trừ do sự kiện ') + Math.round(T.excused) + ' s' : '') + (W.trip.truncated ? _t(' · chuyến bị cắt ngắn (kế hoạch ngừng chạy)') : ''); ctx.font = '14px system-ui'; txt(clip(sub, 1216 - runW - 30), 32, 116, '#8aa0b5', '14px system-ui'); }
+  { const f = fit(runS, runW, 14); txt(runS, 1248, 116, '#ffb347', 'bold ' + f + 'px system-ui', 'right'); }
+  ctx.strokeStyle = '#26384c'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(32, 128); ctx.lineTo(1248, 128); ctx.stroke();      // 0-58: thanh trên cùng của game (logo, tên tàu, nút âm thanh...) nằm đè lên canvas
+}
+function endButtons() {      // hàng nút (toạ độ thật để nút bấm được); nhãn nút trang cho biết trang đang xem
+  const K = FW / 1280;
+  const bar = [];
+  bar.push([endPage === 0 ? _t('Trang: Điểm (Tab)') : _t('Trang: Tổng kết (Tab)'), () => { endPage = (endPage + 1) % 2; }, false]);
+  if (!replaying && !recTainted) bar.push([_t('Xem lại chuyến này'), () => { if (!recActs.length && !auto) { W.say('info', _t('Không có thao tác nào được ghi.')); return; } startDrive(recipe, { replay: { actions: recActs.slice() } }); }, false]);
+  const bestRep = Store.get().replays[Store.scenarioKey({ kind: 'drive', line: recipe.lineId, dir: W.dir, train: W.trip.label, from: recipe.from, to: recipe.to, diff: recipe.diff, weather: recipe.weather, seed: recipe.seed })];
+  if (bestRep && !replaying) bar.push([_t('Xem lại bản tốt nhất'), () => startDrive(Object.assign({}, bestRep.recipe, { rec: undefined }), { replay: { actions: bestRep.actions } }), false]);
+  if (endInfo && endInfo.more) bar.push([_t('Chặng tiếp theo (Enter) →'), nextLeg, true, '#2a8f5a']);
+  bar.push([_t('Chạy lại (R)'), () => { tutLessonActive ? startLesson(Tutorial.S.lesson) : startDrive(recipe); }, false]);
+  bar.push([_t('Về menu chính'), () => M.toHome(), true, '#2a8f5a']);
+  { const fs = 22, gap = 14, hh = 58; ctx.font = fs + 'px system-ui'; const ws = bar.map(b => Math.round(ctx.measureText(b[0]).width) + 48), tot = ws.reduce((a, b) => a + b, 0) + gap * (bar.length - 1), k = Math.min(1, (FW - 96) / tot); let bx = FW - 48 - tot * k;
+    bar.forEach((b, i) => { const w = Math.round(ws[i] * k); button(bx, FH - 20 - hh - 8 * K * 0 - 14, w, hh, b[0], b[1], b[2], b[3], k < 1 ? Math.max(15, Math.floor(fs * k)) : fs); bx += w + Math.round(gap * k); }); }
+}
+function drawEndCockpit() {
+  const K = FW / 1280, sc = endInfo ? endInfo.sc : Sim.score(T, W), fin = sc.final, free = !!(recipe && (recipe.free || recipe.dev)), gc = fin >= 80 ? '#4cd68a' : fin >= 50 ? '#ffc247' : '#ff6464', gr = fin >= 95 ? 'S' : fin >= 85 ? 'A' : fin >= 70 ? 'B' : fin >= 50 ? 'C' : 'D';
+  const fit = endFit, clip = endClip, wrap = endWrap;
+  const rows = T.results.map((r, i) => ({ r, o: sc.out[i] || [r.station, '', 0, 0] }));
+  ctx.save(); ctx.scale(K, K); endHead();
+  // ba bảng
+  const PY = 142, PH = 436, PX = [32, 529, 878], PW = [481, 333, 370];
+  PX.forEach((x, i) => { const g = ctx.createLinearGradient(0, PY, 0, PY + PH); g.addColorStop(0, '#0e1620'); g.addColorStop(1, '#0a1018'); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, PY, PW[i], PH, 10); ctx.fill(); ctx.strokeStyle = '#26384c'; ctx.stroke(); });
+  [_t('BẢNG GA'), _t('ĐIỂM CHUYẾN'), _t('TIÊU CHÍ')].forEach((s, i) => txt(s, PX[i] + 15, PY + 25, '#8aa0b5', 'bold 13px system-ui'));
+  // bảng ga
+  { const x0 = PX[0] + 15, W0 = PW[0] - 30, col = [0, 0.29, 0.47, 0.67, 0.86].map(f => x0 + f * W0), mw = [col[1] - col[0] - 8, col[2] - col[1] - 6, col[3] - col[2] - 6, col[4] - col[3] - 6, x0 + W0 - col[4]];
+    const hs = [_t('GA'), _t('LỆCH DỪNG'), _t('ĐÁNH GIÁ'), _t('TRỄ / SỚM'), _t('Đúng giờ').toUpperCase()]; hs.forEach((h, i) => { ctx.font = '12px system-ui'; txt(clip(h, mw[i]), col[i], PY + 54, '#8aa0b5', '12px system-ui'); });
+    const avail = PH - 76, n = Math.max(1, rows.length), rh = Math.min(38, avail / n), fs = rh >= 32 ? 15.5 : rh >= 26 ? 14 : rh >= 21 ? 12.5 : 11; let y = PY + 64;
+    rows.forEach(({ r, o }) => { const cy = y + rh / 2 + fs * 0.35, over = !!r.overrun, acc = o[2], pun = o[3], q = over ? 2 : acc >= 90 ? 0 : acc >= 50 ? 1 : 2, qc = ['#4cd68a', '#ffc247', '#ff6464'][q], qn = over ? _t('CHẠY QUÁ GA') : [_t('Chuẩn'), _t('Tốt'), _t('Lệch')][q];
+      const ex = Math.min(r.excused || 0, Math.max(0, r.delay)), late = over ? 0 : r.delay - ex, f = fs + 'px Consolas, "Courier New", monospace', fl = fs + 'px system-ui';
+      ctx.font = f; txt(clip(o[0], mw[0]), col[0], cy, '#ffb347', f);
+      txt(over ? '—' : (r.err >= 0 ? '+' : '−') + Math.abs(r.err).toFixed(1) + ' m', col[1], cy, '#ffb347', f);
+      ctx.fillStyle = qc; ctx.shadowColor = qc; ctx.shadowBlur = 8; ctx.beginPath(); ctx.arc(col[2] + 5, cy - fs * 0.33, 4.5, 0, 7); ctx.fill(); ctx.shadowBlur = 0; ctx.font = fl; txt(clip(qn, mw[2] - 14), col[2] + 15, cy, '#e8eef5', fl);
+      txt(over ? '—' : (r.delay >= 0 ? '+' : '−') + Math.abs(Math.round(r.delay)) + ' s', col[3], cy, '#ffb347', f); txt(over ? '0' : pun + '', col[4], cy, '#ffb347', f);
+      ctx.strokeStyle = '#1e2d3d'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(x0, y + rh); ctx.lineTo(x0 + W0, y + rh); ctx.stroke(); ctx.setLineDash([]); y += rh; }); }
+  // điểm chuyến
+  { const cx = PX[1] + PW[1] / 2, cy = PY + 188;
+    if (free) { const ls = wrap(recipe && recipe.dev ? _t('Chế độ nhà phát triển: tàu ma, không tính điểm, không ảnh hưởng tàu khác') : _t('Chế độ tự do: không tính điểm, không ghi thành tựu'), PW[1] - 40, 4); ls.forEach((s, i) => txt(s, cx, cy - 20 + i * 26, '#8aa0b5', 'bold 17px system-ui', 'center')); }
+    else { const R = 100, a0 = Math.PI * 0.75, sw = Math.PI * 1.5; ctx.lineCap = 'round'; ctx.lineWidth = 16; ctx.strokeStyle = '#1a2634'; ctx.beginPath(); ctx.arc(cx, cy, R, a0, a0 + sw); ctx.stroke();
+      if (fin > 0) { ctx.strokeStyle = gc; ctx.shadowColor = gc; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(cx, cy, R, a0, a0 + sw * fin / 100); ctx.stroke(); ctx.shadowBlur = 0; } ctx.lineCap = 'butt';
+      ctx.shadowColor = gc; ctx.shadowBlur = 18; txt(fin + '', cx, cy + 24, gc, 'bold 72px Consolas, "Courier New", monospace', 'center'); ctx.shadowBlur = 0;
+      { const s = _t('TRÊN 100 · HẠNG {0}', gr), f = fit(s, 150, 12.5); txt(s, cx, cy + 50, '#8aa0b5', f + 'px system-ui', 'center'); }
+      let yy = cy + R + 38; if (endInfo && endInfo.best) { const s = _t('Tốt nhất cho cấu hình này: ') + endInfo.best.score, f = fit(s, PW[1] - 30, 14); txt(s, cx, yy, '#8aa0b5', f + 'px system-ui', 'center'); yy += 24; }
+      if (endInfo && endInfo.fresh.length && !(recipe && recipe.dev)) { const f = 13, mw = PW[1] - 56; ctx.font = 'bold ' + f + 'px system-ui'; let ls = wrap(_t('Thành tích mới: ') + endInfo.fresh.map(a => '★ ' + a.name).join('  '), mw, 3); if (ls.length === 3) ls[2] = clip(ls[2], mw);
+        const bw = Math.min(PW[1] - 24, Math.max(...ls.map(l => ctx.measureText(l).width)) + 24), bh = ls.length * 18 + 10;      // nhiều thành tích: xuống dòng trong khung, không chồng chữ
+        ctx.fillStyle = '#3a2c08'; ctx.strokeStyle = '#ffd24a'; ctx.beginPath(); ctx.roundRect(cx - bw / 2, yy - 15, bw, bh, 12); ctx.fill(); ctx.stroke(); ls.forEach((l, i) => txt(l, cx, yy + 1 + i * 18, '#ffd24a', 'bold ' + f + 'px system-ui', 'center')); } } }
+  // tiêu chí
+  { const m = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : 100, real = rows.filter(q => !q.r.extra), ops = Math.max(0, 100 - 2.5 * ((sc.ackPen || 0) + (sc.hornPen || 0) + (sc.wiperPen || 0) + (sc.lampPen || 0) + (sc.warnPen || 0) + (sc.atcOffPen || 0) + (sc.dmPen || 0)));
+    const bars = [[_t('Dừng ga'), m(real.map(q => q.o[2]))], [_t('Đúng giờ'), m(real.map(q => q.o[3]))], [_t('Độ êm'), sc.comfort], ['ATC', Math.max(0, 100 - 2 * sc.atcPen)], [_t('Khởi hành'), Math.max(0, Math.round(100 - 3.3 * sc.earlyPen))], [_t('Thao tác'), Math.round(ops)]];
+    const x0 = PX[2] + 15, xb = x0 + 128, xe = PX[2] + PW[2] - 52; bars.forEach(([nm, v], i) => { const y = PY + 62 + i * 36, c = v >= 80 ? '#4cd68a' : v >= 50 ? '#ffc247' : '#ff6464'; const f = fit(nm, 118, 14.5); txt(nm, x0, y + 5, '#e8eef5', f + 'px system-ui');
+      ctx.fillStyle = '#1a2634'; ctx.beginPath(); ctx.roundRect(xb, y - 3, xe - xb, 7, 4); ctx.fill(); ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect(xb, y - 3, Math.max(2, (xe - xb) * v / 100), 7, 4); ctx.fill(); txt(v + '', PX[2] + PW[2] - 15, y + 5, '#fff', 'bold 14.5px system-ui', 'right'); });
+    const st = _t('Điện {0} kWh (hoàn {1}) · Má phanh nóng nhất {2}% · bất an cao nhất {3}%', sc.kwh, sc.regen, Math.round((T.btMax || 0) * 100), Math.round(T.anxMax)); ctx.font = '13px system-ui'; wrap(st, PW[2] - 30, 3).forEach((s, i) => txt(s, x0, PY + PH - 54 + i * 19, '#8aa0b5', '13px system-ui')); }
+  // ghi nhớ
+  { const adv = endInfo && endInfo.advice && endInfo.advice[0] ? endInfo.advice[0] : '', lb = _t('Ghi nhớ:'); ctx.font = 'bold 15px system-ui'; const lw = ctx.measureText(lb).width + 10; txt(lb, 32, 606, '#ffc247', 'bold 15px system-ui'); ctx.font = '15px system-ui'; wrap(adv, 1216 - lw, 2).forEach((s, i) => txt(s, 32 + lw, 606 + i * 22, '#e1ecf7', '15px system-ui')); }
+  ctx.restore();
+  endButtons();
+}
+function drawEndSummary() {
+  const K = FW / 1280, clip = endClip, wrap = endWrap, tr = T.trace || [];
+  ctx.save(); ctx.scale(K, K); endHead();
+  const pnl = (x, y, w, h, title) => { const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#0e1620'); g.addColorStop(1, '#0a1018'); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, y, w, h, 10); ctx.fill(); ctx.strokeStyle = '#26384c'; ctx.stroke(); txt(title, x + 15, y + 25, '#8aa0b5', 'bold 13px system-ui'); };
+  pnl(32, 142, 1216, 262, _t('Tốc độ so với ATC theo thời gian').toUpperCase());
+  const x0 = 88, x1 = 1230, y0 = 206, y1 = 360, tMax = Math.max(60, tr.length ? tr[tr.length - 1][0] : 60), xo = t => x0 + (t / tMax) * (x1 - x0), yo = v => y1 - (v / 340) * (y1 - y0);
+  ctx.fillStyle = '#0b1219'; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); ctx.strokeStyle = '#223244'; ctx.lineWidth = 1;
+  for (let v = 0; v <= 300; v += 100) { ctx.beginPath(); ctx.moveTo(x0, yo(v)); ctx.lineTo(x1, yo(v)); ctx.stroke(); txt(v + '', x0 - 8, yo(v) + 4, '#8aa0b5', '13px system-ui', 'right'); }
+  ctx.fillStyle = 'rgba(122,45,45,.35)'; ctx.beginPath(); ctx.moveTo(xo(0), yo(340)); tr.forEach(p => ctx.lineTo(xo(p[0]), yo(Math.min(340, p[3])))); ctx.lineTo(xo(tr.length ? tr[tr.length - 1][0] : 0), yo(340)); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#4cd68a'; ctx.lineWidth = 1.4; ctx.beginPath(); tr.forEach((p, i) => { const x = xo(p[0]), y = yo(Math.min(340, p[3])); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.2; ctx.beginPath(); tr.forEach((p, i) => { const x = xo(p[0]), y = yo(p[2]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
+  let lastX = -1e9, row = 0; T.results.forEach(r => { const x = xo(r.t); ctx.strokeStyle = '#4cd68a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke(); ctx.font = '12.5px system-ui'; const w = ctx.measureText(r.station).width;
+    if (x - lastX < w + 8) row = (row + 1) % 2; else row = 0; lastX = x; txt(r.station, Math.min(x1 - w / 2, Math.max(x0 + w / 2, x)), y0 - 6 + (row ? -14 : 0) + 0, '#4cd68a', '12.5px system-ui', 'center'); });
+  T.log.filter(l => l[0] === 'ATC').forEach(l => { const x = xo(l[1]); ctx.fillStyle = '#ffc247'; ctx.fillRect(x - 1.5, y1 - 12, 3, 12); });
+  W.msgs.filter(m => m.kind === 'bad').forEach(m => { const x = xo(m.t); ctx.fillStyle = '#ff7a7a'; ctx.fillRect(x - 1, y0, 2, 8); });
+  { const lg = _t('trắng: tốc độ thật · xanh: tốc độ ATC cho phép · vàng: ATC phanh · đỏ trên: tin khẩn · xanh dọc: ga'); ctx.font = '13px system-ui'; wrap(lg, 1186, 1).forEach(l => txt(l, 47, 390, '#8aa0b5', '13px system-ui')); }
+  pnl(32, 414, 1216, 164, _t('Điều cần cải thiện / ghi nhớ').toUpperCase());
+  { let y = 470; ctx.font = '15px system-ui'; for (const a of (endInfo ? endInfo.advice : [])) { const ls = wrap('•  ' + a, 1180, 2); for (const l of ls) { if (y > 570) break; txt(l, 47, y, '#e1ecf7', '15px system-ui'); y += 21; } y += 3; } }
+  ctx.restore(); endButtons();
 }
 function drawSummary() {
   const tr = T.trace || []; const x0 = 70, x1 = 1070, y0 = 240, y1 = 440; txt(_t('Tốc độ so với ATC theo thời gian'), 70, 224, '#8aa0b5', '13px system-ui');

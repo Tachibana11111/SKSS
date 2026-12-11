@@ -18,11 +18,15 @@
   function genTile(WD, k) {
     const L = LAYERS[k.layer], t = k.lvl / 3, ppm = L.ppm, w = Math.ceil(TILE * ppm), h = Math.ceil(L.H * ppm), s0 = k.ti * TILE, sgn = k.side;
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d');
-    const M = (col, f) => { const c = col.map(v => v * (f || 1)), n = 0.13; return `rgb(${Math.round(c[0] * (n + (1 - n) * t))},${Math.round(c[1] * (n + (1 - n) * t))},${Math.round(c[2] * (n + (1 - n) * t))})`; };
+    const n0 = 0.13;
+    const M = (col, f) => { const c = col.map(v => v * (f || 1)), n = n0; return `rgb(${Math.round(c[0] * (n + (1 - n) * t))},${Math.round(c[1] * (n + (1 - n) * t))},${Math.round(c[2] * (n + (1 - n) * t))})`; };
     const night = t < 0.4, X = sg => (sg - s0) * ppm, Y = m => h - m * ppm;
+    // ánh đèn ban đêm (12/2026): ô cửa sáng, biển hiệu, đèn đường là NGUỒN SÁNG nên không bị M() làm tối theo trời; em = 1 lúc tối hẳn, giảm dần khi trời sáng lên (tắt hẳn ở lvl 2 trở lên)
+    const em = Math.max(0, Math.min(1, 1 - t * 1.6)), E = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
     const items = [], eLo = sgn > 0 ? 9 : -320, eHi = sgn > 0 ? 320 : -9;
     WD.collect(k.lid, k.dir, k.kmEnd, s0 - 14, s0 + TILE + 14, eLo, eHi, k.dO, (sg, e, bw, ds, hh, ty, lev, tone) => { const ae = Math.abs(e); if (layerOf(ae, hh) === k.layer) items.push({ sg, e: ae, bw, ds, h: hh, ty, lev, tone }); });
     items.sort((a, b) => b.e - a.e);
+
     // cây theo lớp phủ đất (rừng, công viên, vườn): thưa dần theo mật độ thật
     { const mid = (L.eLo + L.eHi) / 2, step = k.layer === 0 ? 4 : 11;
       for (let sg = s0 - 8; sg < s0 + TILE + 8; sg += step) { const jit = hash(sg, 3 + k.layer) * step, e = sgn * (L.eLo + (L.eHi - L.eLo) * (0.2 + 0.6 * hash(sg, 11)));
@@ -34,7 +38,7 @@
         if (conifer) { g.beginPath(); g.moveTo(x, Y(th)); g.lineTo(x - cr * 0.8 * ppm, Y(th * 0.3)); g.lineTo(x + cr * 0.8 * ppm, Y(th * 0.3)); g.closePath(); g.fill(); }
         else { g.beginPath(); g.ellipse(x, Y(th * 0.7), cr * ppm, cr * 0.9 * ppm, 0, 0, 7); g.fill(); g.fillStyle = M([70 + 30 * hash(sg, 21), 124, 66], 1.08); g.beginPath(); g.ellipse(x - cr * 0.25 * ppm, Y(th * 0.78), cr * 0.6 * ppm, cr * 0.5 * ppm, 0, 0, 7); g.fill(); }
       } }
-    for (const b of items) house(g, b, X(b.sg - b.ds / 2), Math.max(2, b.ds) * ppm, ppm, L.H, t, night, M, k.layer);
+    for (const b of items) house(g, b, X(b.sg - b.ds / 2), Math.max(2, b.ds) * ppm, ppm, L.H, t, night, M, k.layer, E, em);
     // cột điện và dây dọc phố (chỉ lớp gần và giữa)
     if (k.layer < 1) {
       const segs = WD.polesG(k.lid, k.dir, k.kmEnd, s0 - 40, s0 + TILE + 40, sgn > 0 ? L.eLo : -L.eHi, sgn > 0 ? L.eHi : -L.eLo, k.dO); const seen = new Set();
@@ -48,12 +52,15 @@
   }
 
   // nhà nhìn chính diện: nhà ở mái ngói dốc, chung cư mái bằng có dải ban công, toà văn phòng nhỏ có biển hiệu, kho tôn, đền chùa
-  function house(g, b, x, wpx, ppm, H, t, night, M, layer) {
+  function house(g, b, x, wpx, ppm, H, t, night, M, layer, E, em) {
     const ty = b.ty || 0, lev = b.lev || (ty === 1 ? 4 : ty === 2 ? 2 : 2), mansion = (ty === 0 || ty === 1) && lev >= 3, flat = mansion || ty === 1 || ty === 2, tone = b.tone;
     const hm = Math.min(b.h, H * 0.98), hp = hm * ppm, base = H * ppm, y0 = base - hp;
     const wall = ty === 1 ? (tone < 0.4 ? [188, 198, 210] : [226, 222, 212]) : ty === 2 ? [168, 172, 170] : ty === 3 ? [150, 158, 150] : ty === 4 ? [236, 230, 220] : WALLS[Math.floor(tone * 997) % WALLS.length];
     const roof = ty === 4 ? [48, 52, 58] : ty === 3 ? [118, 128, 134] : ty === 2 ? [140, 146, 150] : ROOFS[Math.floor(tone * 1531) % ROOFS.length];
     const detail = layer < 1, wm = wpx / ppm;
+    // ánh đèn ban đêm: mỗi toà có "mức sử dụng" riêng (có toà sáng nhiều, toà gần tắt) và màu đèn riêng (vàng ấm là chính, trắng lạnh của văn phòng, cam); mỗi ô cửa sáng/tắt theo băm cố định nên không nhấp nháy khi vẽ lại
+    const occ = 0.3 + 0.7 * hash(b.sg, 91), hc = hash(b.sg, 93), warm = hc < 0.68 ? [255, 214, 128] : hc < 0.88 ? [226, 236, 255] : [255, 178, 96], wins = [];
+    const lampOn = (c, f, p) => em > 0 && hash(b.sg * 3.7 + c * 1.3, f * 7.1 + tone * 13) < p * occ;
     if (!flat) {
       const rh = Math.max(0.9, Math.min(wm * 0.22, 3.2)) * ppm, hh = hp - rh * 0.4;
       g.fillStyle = M(wall); g.fillRect(x, base - hh, wpx, hh);
@@ -61,20 +68,27 @@
       if (tone < 0.5) { g.moveTo(x - 0.5 * ppm, base - hh); g.lineTo(x + wpx * 0.18, base - hh - rh); g.lineTo(x + wpx * 0.82, base - hh - rh); g.lineTo(x + wpx + 0.5 * ppm, base - hh); }     // mái hông / mái dốc nhìn dọc
       else { g.moveTo(x - 0.4 * ppm, base - hh); g.lineTo(x + wpx / 2, base - hh - rh * 1.25); g.lineTo(x + wpx + 0.4 * ppm, base - hh); }                                                   // đầu hồi
       g.closePath(); g.fill();
-      if (detail) { g.fillStyle = M([88, 104, 124]); const nf = hh / ppm > 6 ? 2 : 1;
-        for (let f = 0; f < nf; f++) for (let c = 0; c < Math.max(1, Math.floor(wm / 3.6)); c++) { const wx_ = x + (c + 0.5) * wpx / Math.max(1, Math.floor(wm / 3.6)) - 0.8 * ppm, wy = base - (0.9 + f * 2.7 + 1.5) * ppm; if (night && hash(b.sg + c, f + 2) > 0.55) g.fillStyle = M([255, 214, 120]); g.fillRect(wx_, wy, 1.6 * ppm, 1.5 * ppm); g.fillStyle = M([88, 104, 124]); }
+      if (detail) { const nf = hh / ppm > 6 ? 2 : 1, nc = Math.max(1, Math.floor(wm / 3.6));
+        for (let f = 0; f < nf; f++) for (let c = 0; c < nc; c++) { const wx_ = x + (c + 0.5) * wpx / nc - 0.8 * ppm, wy = base - (0.9 + f * 2.7 + 1.5) * ppm, on = lampOn(c, f, 0.7); g.fillStyle = M([88, 104, 124]); g.fillRect(wx_, wy, 1.6 * ppm, 1.5 * ppm); if (on) wins.push([wx_, wy, 1.6 * ppm, 1.5 * ppm]); }
         if (nf > 1) { g.fillStyle = M([96, 96, 96]); g.fillRect(x, base - 3.6 * ppm, wpx, 0.3 * ppm); } }
     } else {
       g.fillStyle = M(wall); g.fillRect(x, y0, wpx, hp); g.fillStyle = M(wall, 0.86); g.fillRect(x, y0, wpx, 0.5 * ppm);
       if (lev >= 5 && wm > 8) { g.fillStyle = M(wall, 0.9); g.fillRect(x + wpx * 0.3, y0 - 2.4 * ppm, wpx * 0.35, 2.4 * ppm); }
-      if (detail) { const fl = ty === 2 ? 1 : Math.min(lev, 12), fh = hm / fl;
+      const fl = ty === 2 ? 1 : Math.min(lev, 12), fh = hm / fl, pOn = ty === 2 ? 0.16 : ty === 1 ? 0.6 : 0.66, nc = Math.max(2, Math.floor(wm / 3.4));
+      if (detail) {
         for (let f = 0; f < fl; f++) { const fy = base - f * fh * ppm; if (ty === 2 && f === 0) continue;
           g.fillStyle = M(wall, 0.62); g.fillRect(x, fy - fh * 0.30 * ppm, wpx, fh * 0.12 * ppm);
-          const lit = night && Math.sin(f * 7.3 + tone * 31) > 0; g.fillStyle = M(ty === 1 && tone < 0.4 ? [96, 126, 156] : [88, 104, 124]);
-          g.fillRect(x + wpx * 0.05, fy - fh * 0.82 * ppm, wpx * 0.9, fh * 0.40 * ppm);
-          if (lit) { g.fillStyle = M([255, 220, 130]); for (let c = 0; c < Math.max(1, Math.floor(wm / 4)); c++) g.fillRect(x + wpx * 0.05 + (c + 0.3) * wpx * 0.9 / Math.max(1, Math.floor(wm / 4)), fy - fh * 0.82 * ppm, wpx * 0.9 / Math.max(1, Math.floor(wm / 4)) * 0.4, fh * 0.40 * ppm); } }
-        if (ty === 1 && lev <= 4) { g.fillStyle = M([tone > 0.5 ? 190 : 70, tone > 0.7 ? 60 : 110, tone > 0.3 ? 70 : 150]); g.fillRect(x, base - 2.6 * ppm, wpx, 2.6 * ppm); } }
+          g.fillStyle = M(ty === 1 && tone < 0.4 ? [96, 126, 156] : [88, 104, 124]); g.fillRect(x + wpx * 0.05, fy - fh * 0.82 * ppm, wpx * 0.9, fh * 0.40 * ppm);
+          const cw = wpx * 0.9 / nc; for (let c = 0; c < nc; c++) if (lampOn(c, f, pOn)) wins.push([x + wpx * 0.05 + c * cw + cw * 0.18, fy - fh * 0.82 * ppm, cw * 0.64, fh * 0.40 * ppm]); }
+        if (ty === 1 && lev <= 4) { const sc = [tone > 0.5 ? 190 : 70, tone > 0.7 ? 60 : 110, tone > 0.3 ? 70 : 150]; g.fillStyle = M(sc); g.fillRect(x, base - 2.6 * ppm, wpx, 2.6 * ppm); if (em > 0) { g.fillStyle = E(sc.map(v => Math.min(255, v * 1.5 + 40)), 0.62 * em * (0.5 + 0.5 * occ)); g.fillRect(x + wpx * 0.04, base - 2.3 * ppm, wpx * 0.92, 1.9 * ppm); } } }      // biển hiệu tầng trệt: dải màu tự phát sáng ban đêm
+      else if (em > 0 && hp > 9 * ppm) {      // lớp xa không vẽ chi tiết: vài chấm cửa sổ sáng rải theo diện tích mặt đứng
+        const cnt = Math.min(36, Math.floor(wpx * hp / (ppm * ppm) / 55)); for (let n = 0; n < cnt; n++) if (hash(b.sg + n * 1.7, 55) < 0.6 * occ) wins.push([x + wpx * (0.08 + 0.8 * hash(b.sg + n, 57)), y0 + hp * (0.12 + 0.8 * hash(b.sg, 59 + n)), Math.max(1.2, 1.4 * ppm), Math.max(1.2, 1.2 * ppm)]); }
     }
+    if (wins.length) {      // cửa sổ sáng: lõi đặc + quầng sáng cộng (lighter) để nhìn như ánh đèn thật
+      const tv = [150, 190, 255], wc = q => hash(q[0] * 0.37, q[1] * 0.91) < 0.1 ? tv : warm;      // ~1/10 ô cửa sáng ánh xanh của màn hình tivi
+      g.save(); g.globalCompositeOperation = 'lighter';      // glow: quầng mờ rộng (shadowBlur) + lõi sáng; cộng sáng nên chồng nhiều cửa sổ thì cả mặt nhà ánh lên
+      for (const q of wins) { const col = wc(q), a = (0.62 + 0.34 * hash(q[0], q[1] + 3)) * em; g.shadowColor = E(col, 1.0 * em); g.shadowBlur = Math.max(5, 5 * ppm); g.fillStyle = E(col, 0.8 * a); g.fillRect(q[0], q[1], q[2], q[3]); }
+      g.restore(); g.save(); for (const q of wins) { const col = wc(q), a = (0.62 + 0.34 * hash(q[0], q[1] + 3)) * em; g.fillStyle = E(col, a); g.fillRect(q[0], q[1], q[2], q[3]); } g.restore(); }
   }
 
   // ---- chiếu dải tranh ra màn hình. o: { WD, lid, dir, kmEnd, dO, Tx, P (chiếu), PG (chiếu mặt đất), f, px, pw, zStart, zEnd, edge(side, z) (mép hành lang |e|),
