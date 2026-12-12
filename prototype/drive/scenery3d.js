@@ -7,7 +7,7 @@
   const S3 = { ready: false, failed: false, loading: false, err: null };
   const CH = 300, LOOK = 3300, BACK = 400, FAR_BLK = 5000, FAR_AHEAD = 14000, TAB = 262, CAMH = 2.9, ZF = 2600, STEP = 10;
   const SEA = { tsk: [[76, 94], [140, 153], [248.5, 257.5]] };
-  let MATBS = [], RIB = null, RIBM = null, occOn = false, lastO = null, BS = [], BL = null, BLg = null, bloomK = 0, T = null, R = null, scene = null, cam = null, hemi = null, sun = null, MAT = null, MATF = null, M3 = null, SUNV = null;
+  let MATBS = [], BS = [], BL = null, BLg = null, bloomK = 0, T = null, R = null, scene = null, cam = null, hemi = null, sun = null, MAT = null, MATF = null, M3 = null, SUNV = null;
   const U = { uOff: { value: new Float32Array(TAB) }, uEl: { value: new Float32Array(TAB) }, uShiftX: { value: 0 }, uSnow: { value: 0 }, uZMin: { value: -1e9 } };
   const chunks = new Map(), fars = new Map(); let key = '', stationS = [];
   const vn = (a, b, k) => { const x = a / k, y = b / k, i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), w = fy * fy * (3 - 2 * fy); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - w) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * w; };      // nhiễu giá trị mượt
@@ -39,7 +39,7 @@
     g.fillStyle = emis ? '#000' : '#fff'; g.fillRect(0, 0, 256, 256);
     const glass = t => 'rgb(' + Math.round(46 + 40 * t) + ',' + Math.round(60 + 40 * t) + ',' + Math.round(82 + 36 * t) + ')', warm = (a, b) => { const k = 0.45 + 0.55 * a * a, cool = b > 0.82; return 'rgb(' + Math.round((cool ? 205 : 255) * k) + ',' + Math.round((cool ? 225 : 205) * k) + ',' + Math.round((cool ? 255 : 120 + 40 * b) * k) + ')'; };      // ô sáng có độ sáng lệch nhau; ~1/6 là đèn trắng lạnh (văn phòng), còn lại vàng ấm
     for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-      const x = c * 32, y = r * 32, lit = rn() < (v === 4 ? 0.2 : v === 3 ? 0.3 : 0.27), a = rn(), b = rn(), win = (X, Y, W, Hh) => { g.fillStyle = emis ? (lit ? warm(a, b) : '#000') : glass(a); if (!emis || lit) g.fillRect(X, Y, W, Hh); };
+      const x = c * 32, y = r * 32, lit = rn() < (v === 4 ? 0.2 : v === 3 ? 0.3 : 0.27), a = rn(), b = rn(), win = (X, Y, W, Hh) => { g.fillStyle = emis ? (lit ? warm(a, b) : '#000') : glass(a); if (!emis || lit) { if (emis) { g.shadowColor = g.fillStyle; g.shadowBlur = 13; g.fillRect(X, Y, W, Hh); } g.fillRect(X, Y, W, Hh); g.shadowBlur = 0; } };      // ô sáng có quầng mềm quanh cửa sổ (glow vẽ sẵn trong texture, không tốn thêm khi chạy)
       if (v === 0) { win(x + 8, y + 9, 16, 17); if (!emis) { g.fillStyle = 'rgba(255,255,255,0.22)'; g.fillRect(x + 8, y + 9, 16, 4); g.fillStyle = 'rgba(0,0,0,0.14)'; g.fillRect(x, y + 27, 32, 2); } }
       else if (v === 1) { win(x, y + 6, 32, 14); if (!emis) { g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(x, y + 21, 32, 2); g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(x, y + 6, 32, 3); } }
       else if (v === 2) { if (rn() < 0.85) { win(x + 5, y + 10, 8, 13); win(x + 19, y + 10, 8, 13); } if (!emis) { g.fillStyle = 'rgba(70,90,70,0.55)'; g.fillRect(x + 3, y + 10, 2, 13); g.fillRect(x + 13, y + 10, 2, 13); g.fillStyle = 'rgba(0,0,0,0.16)'; g.fillRect(x + 4, y + 24, 10, 2); g.fillRect(x + 18, y + 24, 10, 2); } }
@@ -49,18 +49,13 @@
     const tx = new T.CanvasTexture(cv); tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4; return tx;
   }
   function init() {
-    R = new T.WebGLRenderer({ alpha: true, antialias: true, stencil: true, premultipliedAlpha: true, powerPreference: 'high-performance' }); R.setClearColor(0x000000, 0); R.setPixelRatio(1);
-    R.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); S3.retryAt = performance.now() + 1e9; }); R.domElement.addEventListener('webglcontextrestored', () => { key = ''; S3.retryAt = performance.now() + 500; });
+    R = new T.WebGLRenderer({ alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'high-performance' }); R.setClearColor(0x000000, 0); R.setPixelRatio(1);
+    R.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); S3.retryAt = performance.now() + 1e9; }); R.domElement.addEventListener('webglcontextrestored', () => { S3.reinit = true; S3.retryAt = performance.now() + 300; });      // GPU khôi phục: không tin trạng thái cũ, dựng lại toàn bộ (renderer, vật liệu, texture) ở khung kế tiếp
     scene = new T.Scene(); scene.fog = new T.Fog(0xbcd6ee, 900, 7600); cam = new T.PerspectiveCamera(60, 1, 1, 40000); cam.rotation.y = Math.PI; cam.position.set(0, CAMH, 0); cam.rotation.order = 'YXZ'; cam.updateMatrixWorld(true);
     hemi = new T.HemisphereLight(0xdfeaf5, 0x8a936f, 1.15); sun = new T.DirectionalLight(0xfff2d8, 1.35); SUNV = new T.Vector3(-0.5, 1, 0.35).normalize(); sun.position.copy(SUNV); scene.add(hemi, sun);
     MAT = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: T.DoubleSide }); patch(MAT, 'a');
     MATF = new T.MeshBasicMaterial({ vertexColors: true, fog: false, side: T.DoubleSide }); patch(MATF, 'b');
     for (let v = 0; v < 5; v++) { const m = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: T.DoubleSide, map: winTex(v, false), emissive: 0xffffff, emissiveMap: winTex(v, true) }); m.emissive.setRGB(0, 0, 0); patch(m, 'c'); MATBS.push(m); }
-    { const NZ = Math.floor(ZF / STEP), P = [], IX = [];      // dải mặt đường vô hình (chỉ ghi độ sâu + stencil) uốn theo tuyến bằng cùng bảng uOff/uEl: dùng để biết chỗ nào của cảnh 3D nằm GẦN hơn ray (che ray ở đoạn cong)
-      for (let i = 0; i <= NZ; i++) { const z = Math.max(0.5, i * STEP); P.push(-6, -0.05, z, 6, -0.05, z); } for (let i = 0; i < NZ; i++) { const k = 2 * i; IX.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
-      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(IX);
-      RIBM = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: true, side: T.DoubleSide, stencilWrite: true, stencilRef: 1, stencilFunc: T.AlwaysStencilFunc, stencilZPass: T.ReplaceStencilOp }); patch(RIBM, 'r');      // 'r': không hạ theo độ cao tuyến, nên dải nằm đúng cao độ ray
-      RIB = new T.Mesh(g, RIBM); RIB.renderOrder = -10; RIB.frustumCulled = false; RIB.visible = false; scene.add(RIB); }
     class Mesh3 {
       constructor() { this.p = []; this.c = []; this.u = []; }
       triC(a, b, c, ka, kb, kc, ua, ub, uc) { this.p.push(...a, ...b, ...c); this.c.push(ka.r, ka.g, ka.b, kb.r, kb.g, kb.b, kc.r, kc.g, kc.b); if (ua) this.u.push(...ua, ...ub, ...uc); else this.u.push(0.003, 0.003, 0.003, 0.003, 0.003, 0.003); }
@@ -251,6 +246,9 @@
   // o: { px, py, pw, ph, c (camera cabview: cx, hy, f, camX, pitch, lane, off), el(z), Tx (vị trí tàu, m), L, S, dir, lineId, day, night, dusk, wx, inSnow, fogZ, hor: [r,g,b] }
   const disp = g => g.traverse(q => { if (q.geometry) q.geometry.dispose(); });
   S3.draw = (ctx, o) => {
+    if (S3.reinit && S3.ready && performance.now() >= S3.retryAt) {      // sau mất ngữ cảnh WebGL: bỏ hết (không dispose, vì đồ cũ thuộc ngữ cảnh đã chết nên chỉ sinh cảnh báo) rồi dựng lại từ đầu
+      S3.reinit = false; try { R.dispose(); } catch (e) { } chunks.clear(); fars.clear(); tuns = []; hillG.clear(); key = ''; MATBS = []; BS = []; BL = null; BLg = null;
+      try { init(); } catch (e) { S3.err = String(e && e.stack || e); S3.failed = true; return false; } }
     if (!S3.active()) return false;
     try {
       const k = o.lineId + ':' + o.dir; if (k !== key) { for (const m of chunks.values()) { scene.remove(m); disp(m); } for (const m of fars.values()) { scene.remove(m); m.geometry.dispose(); } chunks.clear(); fars.clear(); tuns = []; hillG.clear(); lineKey = k + ':'; key = k; stationS = o.L.stations.map(s => o.S.sOfKm(s.km, o.dir, o.L.kmEnd)); }
@@ -277,29 +275,22 @@
       for (const [bi, m] of fars) if (bi < f0 - 1 || bi > f1 + 1) { scene.remove(m); m.geometry.dispose(); fars.delete(bi); }
       for (const m of chunks.values()) m.position.z = m.userData.s0 - o.Tx; for (const [bi, m] of fars) m.position.z = bi * FAR_BLK - o.Tx;
       R.render(scene, cam); ctx.drawImage(R.domElement, o.px, o.py, o.pw, o.ph);
-      if (bloomK > 0.02 && ctx.filter !== undefined) {      // glow: lọc lấy phần rất sáng (cửa sổ phát sáng) ở độ phân giải 1/4, làm mờ 3 lớp (cũng ở canvas nhỏ) rồi phóng to cộng chồng lên cảnh
+      if (root.GLOW && bloomK > 0.02 && ctx.filter !== undefined) {      // glow mạnh (tuỳ chọn, mặc định tắt, nặng hơn): lượt riêng chỉ có ô cửa sổ phát sáng ở 1/4 khung nhìn (tắt đèn trời, sương, màu đất; đất/núi chỉ che khuất), làm mờ 3 lớp ở canvas nhỏ rồi phóng to cộng chồng lên cảnh
         const bw = Math.max(2, Math.round(w / 4)), bh = Math.max(2, Math.round(h / 4)); if (!BL) { BL = document.createElement('canvas'); BLg = BL.getContext('2d'); } if (BL.width !== bw || BL.height !== bh) { BL.width = bw; BL.height = bh; }
-        // lượt riêng chỉ có ô cửa sổ phát sáng: tắt đèn trời, sương và màu đất (đất/núi chỉ còn che khuất), nên glow không phụ thuộc thời tiết, ánh trăng hay màu núi
-        { const hI = hemi.intensity, sI = sun.intensity, fg = scene.fog; hemi.intensity = 0; sun.intensity = 0; scene.fog = null; MAT.colorWrite = false; MATF.colorWrite = false; RIB.visible = false;
-          try { R.render(scene, cam); } finally { hemi.intensity = hI; sun.intensity = sI; scene.fog = fg; MAT.colorWrite = true; MATF.colorWrite = true; } }
-        BLg.globalCompositeOperation = 'copy'; BLg.filter = 'brightness(2.6)'; BLg.drawImage(R.domElement, 0, 0, bw, bh); BLg.filter = 'none';
+        { const hI = hemi.intensity, sI = sun.intensity, fg = scene.fog; hemi.intensity = 0; sun.intensity = 0; scene.fog = null; MAT.colorWrite = false; MATF.colorWrite = false; R.setViewport(0, 0, bw, bh);
+          try { R.render(scene, cam); } finally { R.setViewport(0, 0, w, h); hemi.intensity = hI; sun.intensity = sI; scene.fog = fg; MAT.colorWrite = true; MATF.colorWrite = true; } }
+        BLg.globalCompositeOperation = 'copy'; BLg.filter = 'brightness(2.6)'; BLg.drawImage(R.domElement, 0, h - bh, bw, bh, 0, 0, bw, bh); BLg.filter = 'none';      // lượt này vẽ vào góc dưới-trái (bw×bh) của canvas WebGL
         const K = Math.min(1.3, bloomK); ctx.save(); ctx.globalCompositeOperation = 'lighter';
         [[o.pw / 1040, 1.0], [o.pw / 440, 0.95], [o.pw / 180, 0.8]].forEach(([bl, al], n) => { const B = BS[n] || (BS[n] = document.createElement('canvas')), Bg = B.getContext('2d'); if (B.width !== bw || B.height !== bh) { B.width = bw; B.height = bh; }
           Bg.globalCompositeOperation = 'copy'; Bg.filter = 'blur(' + Math.max(0.6, bl).toFixed(1) + 'px)'; Bg.drawImage(BL, 0, 0); Bg.filter = 'none'; ctx.globalAlpha = Math.min(1, al * K); ctx.drawImage(B, o.px, o.py, o.pw, o.ph); });
         ctx.restore(); }
-      { let mx = 0; for (let i = 1; i < 160; i++) mx = Math.max(mx, Math.abs(U.uOff.value[i] - U.uOff.value[0])); occOn = mx > 12 && !o.tile; lastO = o; }      // chỉ đường cong rõ mới có chuyện ray lọt ra sau vật gần hơn
+      // chỉ đường cong rõ mới có chuyện ray lọt ra sau vật gần hơn
       return true;
     } catch (err) {      // dựng hỏng một khung: bỏ hết đoạn đã dựng, về 2D 2 giây rồi thử lại (tối đa 6 lần mới bỏ hẳn)
       S3.err = String(err && err.stack || err); S3.errN++; try { console.warn('Scenery3D lỗi, tạm về cảnh 2D:', err); } catch (x) { }
       if (S3.errN >= 6) S3.failed = true; else { S3.retryAt = performance.now() + 2000; key = ''; }
       return false; }
   };
-  S3.occlude = ctx => {      // gọi SAU khi cabview đã vẽ ray và hạ tầng: vẽ lại phần cảnh 3D nằm gần hơn mặt đường (trong vùng dải mặt đường) đè lên ray, để vật 3D che ray như thật
-    if (!occOn || !lastO || !S3.active()) return;
-    try { const mats = [MAT, MATF, ...MATBS]; for (const m of mats) { m.stencilWrite = true; m.stencilRef = 1; m.stencilFunc = T.EqualStencilFunc; m.stencilFail = m.stencilZFail = m.stencilZPass = T.KeepStencilOp; }
-      RIB.visible = true; R.render(scene, cam); RIB.visible = false; for (const m of mats) m.stencilWrite = false;
-      ctx.drawImage(R.domElement, lastO.px, lastO.py, lastO.pw, lastO.ph);
-    } catch (e) { occOn = false; RIB.visible = false; try { console.warn('Scenery3D occlude lỗi', e); } catch (x) { } } };
   S3.hasFacade = s => tuns.some(r => r.urban && Math.abs(r.a - s) < 15 && chunks.has(Math.floor(r.a / CH)));
   S3.canvas = () => R && R.domElement;      // chỉ để kiểm tra thủ công (xem riêng lớp 3D)
   S3.stats = () => R ? { calls: R.info.render.calls, tris: R.info.render.triangles, chunks: chunks.size, fars: fars.size } : null;

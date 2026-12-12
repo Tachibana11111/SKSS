@@ -172,6 +172,7 @@
   #menu .row2{display:flex;gap:8px} #menu .row2 button{flex:1}
   #menu .lrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #243447;font-size:14px}
   #menu .lang{position:relative;width:min(62%,300px)}
+  #menu .set2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 16px;align-items:start;border-bottom:1px solid #243447;padding-bottom:8px} #menu .set2 .lrow,#menu .set2>label{flex-direction:column;align-items:stretch;gap:6px;border-bottom:0;margin:0;padding:8px 0 0;font-size:14px} #menu .set2 .lang{width:100%} #menu .set2 select{width:100%;height:38px;margin:0} #menu .set2 .lrow>span,#menu .set2>label{line-height:1.2} #menu .set2>label{display:flex} #menu .set2 .gcell{padding-top:calc(8px + 1.2em + 6px)} #menu .set2 .gbtn{display:flex;align-items:center;gap:8px;width:100%;height:38px;padding:0 10px;text-align:left;font-size:13px;line-height:1.1} #menu .set2 .gbtn .lamp{flex:none;width:9px;height:9px;border-radius:50%;background:#2a211b;box-shadow:inset 0 0 0 1px #5a4a3c} #menu .set2 .gbtn.on .lamp{background:#4cd68a;box-shadow:0 0 6px #4cd68a} #menu .set2 .gbtn.on{color:#fff;border-color:#4a7aa8}      /* nút bật/tắt kiểu chế độ bổ sung (có đèn), cao bằng hai ô chọn */      /* Ngôn ngữ và Cảnh vật chung một dòng (nhãn ở trên, ô chọn ở dưới) */
   #menu .lang button{display:flex;align-items:center;gap:10px;width:100%;height:38px;padding:0 10px;text-align:left}
   #menu .lang button .nm{flex:1} #menu .lang button .cv{color:var(--mut);font-size:11px}
   #menu .llist{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:5;background:#171c25;border:1px solid #33475e;border-radius:8px;padding:4px;display:flex;flex-direction:column;gap:2px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
@@ -277,6 +278,7 @@
     <div class="grp">Âm thanh và cảnh</div>
     <div id="sndHidden" style="display:none"><label class="inl"><input type="checkbox" id="snd" checked> âm thanh</label> <label class="inl" title="Phím J: tiếng ù trầm như trong cabin máy bay thương mại, thay cho tiếng chạy và gió thô"><input type="checkbox" id="cabin"> ù cabin (J)</label><input id="vol" type="range" min="0" max="100" value="60"></div>
     <label>Cảnh vật <select id="scenery"><option value="full" selected>Đầy đủ (2 lớp)</option><option value="lite">Nhẹ (1 lớp)</option><option value="three">3D (thử nghiệm)</option></select></label>
+    <label class="inl" title="Quầng sáng mạnh quanh cửa sổ ban đêm. Nặng hơn, có thể giật trên máy yếu"><input type="checkbox" id="glow"> Glow đèn đêm (nặng)</label>
   </div>
 </aside>
 </div>
@@ -519,7 +521,7 @@ function boardUpd(key) {      // bảng giờ tàu kiểu ga (thiết kế lại
   }
   const ln = $('line').selectedOptions[0];
   bd.innerHTML = '<div class="bh">' + '<div class="ltitle"><button class="lsel" type="button"><span class="vv">' + esc(ln ? ln.text.replace(/\s*\([^)]*\)\s*$/, '') : '') + '</span><span class="cv">▼</span></button><div class="lmenu" data-sel="line">' + [...$('line').options].map(o => '<div data-v="' + esc(o.value) + '"' + (o.value === lv ? ' class="sel"' : '') + '>' + esc(o.text) + '</div>').join('') + '</div></div>'
-    + '<button class="dirbtn" id="bDir" type="button"><span>' + (down ? '↓ ' + _t('Xuống') : '↑ ' + _t('Lên')) + '</span><span class="cv">⇅</span></button>' + dd('diff', _t('Độ khó'), 'pl') + dd('weather', _t('Thời tiết'), 'pl') + mxHtml() + '<div class="rt">' + right + '</div></div>'
+    + '<button class="dirbtn" id="bDir" type="button"><span>' + (down ? '↓ ' + _t('Xuống') : '↑ ' + _t('Lên')) + '</span><span class="cv">⇅</span></button>' + dd('diff', _t('Độ khó'), 'pl') + mxHtml() + '<div class="rt">' + right + '</div></div>'
     + '<div class="bc"><span>' + _t('Giờ') + '</span><span>' + _t('Tên tàu') + '</span><span>' + _t('Số hiệu') + '</span><span>' + _t('Ga đi') + '</span><span>' + _t('Ga đến') + '</span><span>' + _t('Ghi chú') + '</span></div><div class="br" id="mBrow">' + row + '</div><div id="tlist"></div>';
   bd.style.display = 'block';
 }
@@ -808,7 +810,7 @@ function setMode(m) {
 $('tabDrive').onclick = () => { if (mode === 'drive') return; if (tutLessonActive || !W) { tutorialRun = false; tutLessonActive = false; setMode('drive'); startDrive(); } else setMode('drive'); };
 $('tabTut').onclick = () => { if (mode === 'tutorial') return; if (tutLessonActive && W) { setMode('tutorial'); return; } const done = Object.assign({}, (Store.get().tutorial || {}), Tutorial.S.done), i = Tutorial.LESSONS.findIndex(l => !done[l.id]); startLesson(i < 0 ? 0 : i); }; $('tabProf').onclick = () => setMode('profile');
 // ---- lưu cài đặt
-const S = Store.get().settings; $('vol').value = S.vol; $('snd').checked = S.snd; $('scenery').value = S.scenery === 'lite' ? 'lite' : S.scenery === 'three' ? 'three' : 'full'; window.SCENERY = $('scenery').value; $('scenery').onchange = () => { window.SCENERY = $('scenery').value; Store.setting('scenery', window.SCENERY); if (window.Strips) Strips.clear(); }; $('diff').value = S.diff || 'normal';
+const S = Store.get().settings; $('vol').value = S.vol; $('snd').checked = S.snd; $('scenery').value = S.scenery === 'lite' ? 'lite' : S.scenery === 'three' ? 'three' : 'full'; window.SCENERY = $('scenery').value; $('scenery').onchange = () => { window.SCENERY = $('scenery').value; Store.setting('scenery', window.SCENERY); if (window.Strips) Strips.clear(); }; $('glow').checked = !!S.glow; window.GLOW = !!S.glow; $('glow').onchange = () => { window.GLOW = $('glow').checked; Store.setting('glow', window.GLOW); if (window.Strips) Strips.clear(); }; $('diff').value = S.diff || 'normal';
 function setVolFromX(px) { if (!volRect) return; const v = Math.max(0, Math.min(100, Math.round((px - volRect[0] - 10) / (volRect[2] - 20) * 100))); $('vol').value = v; $('vol').oninput && $('vol').oninput(); if (!$('snd').checked && v > 0) soundSet(true); }
 function soundSet(on) { $('snd').checked = on; $('snd').onchange && $('snd').onchange(); }
 function sndUpd() { AUD.setVolume(+$('vol').value / 100, $('snd').checked); Store.setting('vol', +$('vol').value); Store.setting('snd', $('snd').checked); }
@@ -1203,7 +1205,6 @@ const M = (function () {
   for (const id of ['line', 'dir', 'train']) A.appendChild($(id).parentElement);
   A.appendChild($('vehBox')); A.appendChild($('from').parentElement); A.appendChild($('to').parentElement); A.appendChild($('legBox'));
   B.appendChild($('driveOpts')); $('mStartHold').appendChild($('start'));
-  C.appendChild($('scenery').parentElement);
   // logo ở màn hình chính: chữ theo ngôn ngữ (Tân Cán Tuyến / SHINKANSEN / 新幹線); vẽ nét rồi đổ màu, viền sáng, 16 vệt gió chạy ngược (từ phải sang trái); mỗi lần về màn hình chính vẽ lại
   // làn tàu ở màn hình chính: đoàn N700S 16 toa (đầu mũi trái, đuôi mũi phải) chạy từ phải sang trái; 5 logo JR dán trên cửa sổ toa 8 (giữa đoàn); tàu vào ga, dừng đúng chỗ 5 logo (giữa màn hình) 5 giây rồi đi khỏi; lặp 33 giây một vòng
   const jrLane = el.querySelector('.logo .jr'), jrLinks = jrLane ? [...jrLane.querySelectorAll('a.jra')] : [];
@@ -1250,7 +1251,7 @@ const M = (function () {
   const LNAME = { en: 'English', ja: '日本語', vi: 'Tiếng Việt' };
   const lrow = document.createElement('div'); lrow.className = 'lrow';
   lrow.innerHTML = '<span>' + _t('Ngôn ngữ') + '</span><div class="lang"><button type="button" id="langBtn" aria-haspopup="listbox"></button><div class="llist" id="langList" role="listbox" style="display:none"></div></div>';
-  C.insertBefore(lrow, C.firstChild);
+  const set2 = document.createElement('div'); set2.className = 'set2'; set2.appendChild(lrow); set2.appendChild($('scenery').parentElement); const gc = document.createElement('div'); gc.className = 'gcell'; gc.innerHTML = '<button type="button" class="gbtn" id="glowBtn" title="' + _t('Quầng sáng mạnh quanh cửa sổ ban đêm. Nặng hơn, có thể giật trên máy yếu') + '"><i class="lamp"></i><span>' + _t('Glow đèn đêm (nặng)') + '</span></button>'; set2.appendChild(gc); const gb = gc.firstChild, glowSync = () => gb.classList.toggle('on', $('glow').checked); gb.onclick = () => { $('glow').checked = !$('glow').checked; $('glow').dispatchEvent(new Event('change')); glowSync(); }; glowSync(); C.insertBefore(set2, C.firstChild);
   const langBtn = $('langBtn'), langList = $('langList'), langRow = l => '<span class="flag">' + FLAG[l] + '</span><span class="nm">' + LNAME[l] + '</span>';
   langBtn.innerHTML = langRow(I18N.lang) + '<span class="cv">▾</span>';
   I18N.LANGS.forEach(l => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'option'); b.className = l === I18N.lang ? 'cur' : ''; b.dataset.l = l; b.innerHTML = langRow(l); langList.appendChild(b); });

@@ -87,7 +87,7 @@
     if (wins.length) {      // cửa sổ sáng: lõi đặc + quầng sáng cộng (lighter) để nhìn như ánh đèn thật
       const tv = [150, 190, 255], wc = q => hash(q[0] * 0.37, q[1] * 0.91) < 0.1 ? tv : warm;      // ~1/10 ô cửa sáng ánh xanh của màn hình tivi
       g.save(); g.globalCompositeOperation = 'lighter';      // glow: quầng mờ rộng (shadowBlur) + lõi sáng; cộng sáng nên chồng nhiều cửa sổ thì cả mặt nhà ánh lên
-      for (const q of wins) { const col = wc(q), a = (0.62 + 0.34 * hash(q[0], q[1] + 3)) * em; g.shadowColor = E(col, 1.0 * em); g.shadowBlur = Math.max(5, 5 * ppm); g.fillStyle = E(col, 0.8 * a); g.fillRect(q[0], q[1], q[2], q[3]); }
+      for (const q of wins) { const col = wc(q), a = (0.62 + 0.34 * hash(q[0], q[1] + 3)) * em; g.shadowColor = E(col, 1.0 * em); g.shadowBlur = Math.max(3, (root.GLOW ? 5 : 2.6) * ppm); g.fillStyle = E(col, (root.GLOW ? 0.6 : 0.4) * a); g.fillRect(q[0], q[1], q[2], q[3]); }
       g.restore(); g.save(); for (const q of wins) { const col = wc(q), a = (0.62 + 0.34 * hash(q[0], q[1] + 3)) * em; g.fillStyle = E(col, a); g.fillRect(q[0], q[1], q[2], q[3]); } g.restore(); }
   }
 

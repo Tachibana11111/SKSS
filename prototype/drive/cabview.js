@@ -779,9 +779,8 @@
     // ---- vẽ các vật theo thứ tự xa → gần
     items.sort((a, b) => b.z - a.z);
     for (const it of items) { if (it.z < ZN || it.z > zLim) continue; it.fn(); }
-    if (S3on && zExit === null && root.Scenery3D.occlude) root.Scenery3D.occlude(ctx);      // vat 3D gan hon duong ray (doan cong) ve de len ray
     if (zExit === null && skyO) root.Sky.compose(ctx, skyO);      // nhóm 3: màu môi trường, nắng mặt trước / ngược sáng, tia nắng xuyên mây (chồng lên toàn cảnh, không đụng dữ liệu)
-    if (!S3on && night > 0.15 && ctx.filter !== undefined && typeof document !== 'undefined' && ctx.canvas && ctx.getTransform && ctx.getTransform()) {      // glow ban dem cho canh 2D: loc phan rat sang (cua so den) o 1/4 do phan giai, lam mo 3 lop o canvas nho roi phong to cong chong len (giong ban 3D); chi tu duong chan troi tro len de ray/da dam khong toa
+    if (root.GLOW && !S3on && night > 0.15 && ctx.filter !== undefined) {      // glow manh ban dem cho canh 2D (tuy chon, mac dinh tat): loc phan rat sang (cua so den) o 1/4 do phan giai, lam mo 3 lop o canvas nho roi phong to cong chong len; chi tu duong chan troi tro len de ray/da dam khong toa
       const sc = Math.min(2, Math.max(1, (ctx.getTransform ? ctx.getTransform().a : 1) || 1)), bw = Math.max(2, Math.round(pw / 4)), gh = Math.max(8, Math.min(ph, c.hy - py + 0.05 * ph)), bh = Math.max(2, Math.round(gh / 4)), K = Math.min(1.3, (night - 0.15) / 0.5) * (1 - wx * 0.4);
       const BL = root._cabBL || (root._cabBL = document.createElement('canvas')), BLg = BL.getContext('2d'); if (BL.width !== bw || BL.height !== bh) { BL.width = bw; BL.height = bh; }
       BLg.globalCompositeOperation = 'copy'; BLg.filter = 'brightness(0.78) contrast(6)'; BLg.drawImage(ctx.canvas, px * sc, py * sc, pw * sc, gh * sc, 0, 0, bw, bh); BLg.filter = 'none';

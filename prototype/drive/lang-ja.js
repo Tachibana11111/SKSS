@@ -842,5 +842,7 @@ I18N.add("ja", {
 "Sau khi rời {0}, ga dừng kế tiếp là {1}.": "{0}を出ると、次の停車駅は{1}です。",
 "Tàu sẽ tách đoàn ở {0}, xin đừng lên nhầm toa.": "{0}で切り離します。お間違えのないようご乗車ください。",
 "Tàu sẽ ghép đoàn với {0} số {1} ở {2}.": "{2}で{0}{1}号と連結します。",
+"Glow đèn đêm (nặng)": "夜景のグロー（重い）",
+"Quầng sáng mạnh quanh cửa sổ ban đêm. Nặng hơn, có thể giật trên máy yếu": "夜の窓まわりに強い光の輪。負荷が高く、低スペック機では重くなる場合があります",
 "3D (thử nghiệm)": "3D（実験）"
 });

@@ -195,7 +195,8 @@ Soak test là công cụ kiểm tra bất biến, không phải nguồn dữ li�
 | Thời gian mở cửa tối thiểu 35 / 50 / 60 / 90 s theo số chuyến dừng, 180 s ga tránh tàu | **[I]** | người dùng nêu khoảng (30–40, 45–60, 1–3 phút, 3–5 phút); mốc cụ thể và ngưỡng phân loại do game chọn; lịch chỉ có độ phân giải 1 phút |
 | Cửa mở trễ 5 s, PA ドアが開きます | **[I]** | không có dữ liệu thật về thời gian mở cửa |
 | Tàu muộn vẫn đỗ đủ thời gian tối thiểu; tự lái sát ATC khi muộn | **[I]** | hệ quả: chuyến lịch căng trễ tích lũy |
-| Cửa sổ sáng ban đêm có màu, glow 2D/3D | **[I]** | mức sáng, tỉ lệ ô sáng, màu đèn là chọn của game; không có dữ liệu thật về từng ô cửa |
+| Cửa sổ sáng ban đêm có màu, quầng mềm 2D/3D | **[I]** | mức sáng, tỉ lệ ô sáng, màu đèn là chọn của game; không có dữ liệu thật về từng ô cửa |
 | Bảng điểm cuối chuyến kiểu buồng lái, hiện sau 3 s đứng yên, mờ dần | **[I]** | người dùng chọn kiểu và thời gian; các thanh tiêu chí lấy từ điểm thật của chuyến, riêng "Thao tác", "Khởi hành" quy đổi từ các mục trừ điểm |
 | Tua nhanh chỉ ở chế độ tự do / xem lại | **[I]** | quy tắc do người dùng nêu |
 | Hàng rào ga bám mép nền ga | **[I]** | khoảng cách 0,5 m do người dùng yêu cầu làm sát |
+| Glow mạnh tuỳ chọn (nút ở Cài đặt, mặc định tắt) | **[I]** | độ mạnh, ngưỡng lọc và số lớp mờ là chọn của game; chi phí GPU chưa đo trên máy yếu |
