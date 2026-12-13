@@ -197,7 +197,7 @@
   //  (3) "lighter": tia nắng xuyên mây và chói nắng lên kính, chỉ vẽ khi mặt trời thấp và nằm trong tầm nhìn.
   // o: { x, w, top, hy, y1 (đáy vùng vẽ), cx, az, ppd, flip, hour, day, night, dusk, rain, snow, seed, now }
   function compose(ctx, o) {
-    const doG = OPT.grade, doF = OPT.face, doR = OPT.rays, doL = OPT.glare;
+    const doG = OPT.grade, doF = OPT.face && !o.indoor, doR = OPT.rays && !o.indoor, doL = OPT.glare && !o.indoor;      // trong ga mai kin: khong nang mat truoc / tia nang / choi
     if (!(doG || doF || doR || doL)) return;
     const L = light(o), H0 = Math.max(40, o.hy - o.top), y1 = o.y1 === undefined ? o.hy + 400 : o.y1, x = o.x, w = o.w, hb = o.hy + 4, yM = o.hy - H0 * 0.3;
     if (y1 - yM < 8 || w < 8) return;

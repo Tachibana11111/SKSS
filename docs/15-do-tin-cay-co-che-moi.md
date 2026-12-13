@@ -200,3 +200,9 @@ Soak test là công cụ kiểm tra bất biến, không phải nguồn dữ li�
 | Tua nhanh chỉ ở chế độ tự do / xem lại | **[I]** | quy tắc do người dùng nêu |
 | Hàng rào ga bám mép nền ga | **[I]** | khoảng cách 0,5 m do người dùng yêu cầu làm sát |
 | Glow mạnh tuỳ chọn (nút ở Cài đặt, mặc định tắt) | **[I]** | độ mạnh, ngưỡng lọc và số lớp mờ là chọn của game; chi phí GPU chưa đo trên máy yếu |
+| Mái kín, cột dầm 5 m, thanh chéo + giá điện mới 50 m, khung ống đường rìa, tay đòn đơn (stnroof.js) | **[I]** | hình dáng và số đo (5,4 m dầm, đỉnh 7,6–7,8 m, khung 1,4×0,9 m...) do người dùng chốt qua mockup, chưa đối chiếu ảnh thật ngoài một ảnh ga tham khảo |
+| Cờ mái ga phủ kín / tường rìa cửa sổ theo từng ga (`ga-co-mai.txt`) | **[I]** | 53 ga mái kín, 84 ga tường: do người dùng đánh dấu, 166 ga đều có cột "đã đối chiếu wiki" |
+| Ga mái kín: không mưa, tuyết, nắng xuyên mái; đèn ga và nắng xiên qua cửa sổ | **[I]** | quy tắc do người dùng nêu; độ sáng, màu là chọn của game |
+| Cửa sổ khoét lỗ thật trên tường đặc; kính nhạt ban ngày, ấm sáng ban đêm | **[I]** | yêu cầu của người dùng; độ trong suốt/màu là chọn của game |
+| Trụ cầu cạn mỗi 30 m, cắt ngoài hình chiếu mặt cầu | **[I]** | số đo (cột 1,4×2,4 m, hai cột cách mép 1,6 m) là chọn của game, không đối chiếu số đo thật |
+| Biển tên ga treo song song, đáy 3,8 m, dài 4 m, mỗi sân ga một biển đối xứng | **[I]** | kích thước và kiểu treo do người dùng chốt theo ảnh biển JR Central; màu tuyến/công ty theo km là suy đoán; mặt sau đảo ga kề là suy luận hợp lý |
