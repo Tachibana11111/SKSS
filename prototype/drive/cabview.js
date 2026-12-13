@@ -444,7 +444,7 @@
       const dwellHere = T.phase === 'dwell' && T.k === i, openDoors = dwellHere && T.door === 'open';
       const lerpA = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t), stL = S.structAt(L, km(d)) === 't' ? 1 : Math.min(1, Math.max(0, (night - 0.1) * 1.4) + wx * 0.3);      // mức sáng của đèn ga (dải huỳnh quang dưới mái): 0 ban ngày, lên dần lúc chạng vạng, 1 ban đêm và ở ga ngầm; trời xấu bật sớm hơn
       const topc = mixc(lerpA([40, 52, 68], [138, 146, 160], stL * 0.85), [146, 142, 134], day * (1 - wx * 0.3));
-      if (SR) SR.drawRoof(SRenv, q, SR.flags(L, L.stations[m.i]));      // mai + cot dam 5 m + den ga (mai kin neu ga co co)
+      if (SR) SR.drawRoof(SRenv, q, Object.assign({}, SR.flags(L, L.stations[m.i]), { hasWall: !!S.stationWall(L, L.stations[m.i]) }));      // mai + cot dam 5 m + den ga (mai kin neu ga co co)
       for (const p of st.plats) {
         const isOurs = q.stopHere && st.plat === p;
         // mặt trên, mặt đứng hai mép, vạch vàng an toàn ở mép kề đường

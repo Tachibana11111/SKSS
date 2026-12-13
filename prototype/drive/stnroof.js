@@ -52,33 +52,39 @@
   // ---- vẽ ----
   const clampN = (x, a, b) => Math.min(b, Math.max(a, x));
   // env: { ctx, P, quad, sink, mixc, Tx, ZN, ZF, c, day, wx, night, stL, SHW, S }
+  // cột dầm trong rào (13/12/2026) [I: người dùng chốt qua mockup docs/mockups/cot_dam_trong_rao.html]: sân ga có đúng một cạnh sát ray và cạnh kia là mép ngoài cùng của ga CÓ tường rào thì cột xa ray đứng sát mặt trong tường (tường cách mép sân 0,9 m = 0,4 lề + 0,5; cột rộng 0,3 m), sơn cùng màu tường; mái phẳng kéo tới cột đó.
+  function outerCol(A, Pl, fl) {
+    if (!fl.hasWall || Pl.edges.length !== 1) return Pl; const E = Pl.edges[0], sgw = E.inn, far = sgw > 0 ? Pl.hi : Pl.lo, T = sgw > 0 ? Math.max(...A.tx) : Math.min(...A.tx), ext = sgw > 0 ? A.xmaxP : A.xminP;
+    if ((far - T) * sgw <= 0.05 || Math.abs(far - ext) > 0.02) return Pl;      // phải là mép ngoài cùng của ga, ngoài mọi đường
+    const xc = far + sgw * 0.75; return Object.assign({}, Pl, { cols: [E.cn, xc], f0: Math.min(E.cn, xc), f1: Math.max(E.cn, xc), wallX: xc }); }
   function drawRoof(env, q, fl) {
     const A = plan(q.st); if (A.skip || !A.pls.length) return; const { ctx, P, quad, sink, mixc, Tx, ZN, ZF } = env, closed = fl.roof, st = q.st;
     const za = Math.max(q.d - st.pb, 0.8), zb = Math.min(q.d + st.pf, ZF); if (zb <= za) return; const k = env.day * (1 - env.wx * 0.3), stL = Math.max(env.stL(q), closed ? 0.28 : 0);
     const lerpA = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), under = mixc(lerpA([18, 22, 30], [76, 82, 98], stL * 0.9), [62, 72, 88], k), rib = mixc(lerpA([46, 52, 64], [104, 112, 128], stL * 0.85), [82, 92, 108], k), col = mixc(lerpA([34, 40, 50], [96, 104, 118], stL * 0.85), [122, 132, 146], k), tubeC = mixc([110, 116, 124], [252, 254, 255], stL);
-    const pe = A.pls.flatMap(P => [P.lo, P.hi]); A.xminP = Math.min(...pe); A.xmaxP = Math.max(...pe);
+    const sL = env.stL(q), wallC = mixc([22 + 62 * sL * 0.85, 26 + 64 * sL * 0.85, 30 + 70 * sL * 0.85], [170, 174, 174], env.day * (1 - env.wx * 0.3)); const pe = A.pls.flatMap(P => [P.lo, P.hi]); A.xminP = Math.min(...pe); A.xmaxP = Math.max(...pe);
     const wallOn = env.wall, WX = 0.5;      // tường quanh ga (S.stationWall): mái kín ở đường rìa kéo ra tới tường
     const sideX = sg => (sg > 0 ? A.xmaxP : A.xminP);
-    const edgeList = []; for (const Pl of A.pls) for (const E of Pl.edges) { let pts;
+    const PLs = A.pls.map(Pl => outerCol(A, Pl, fl));      // sân ga một bên ray, một bên sát tường rào: cột xa ray dời vào sát mặt trong tường (cột dầm trong rào)
+    const edgeList = []; for (const Pl of PLs) for (const E of Pl.edges) { let pts;
       if (closed) { pts = [[E.cn, BY], E.tw ? [E.pr.xR, A.TRg[E.pr.g]] : E.single ? [E.xend, E.yend] : [E.pr.xm, A.RIDGE]]; if (E.single && wallOn) { const sg = E.out, T = sg > 0 ? Math.max(...A.tx) : Math.min(...A.tx); if (Math.abs(E.t0 - T) < 1e-6 && (T - (sg > 0 ? A.xmaxP : A.xminP)) * sg > 0) { const xw = T + sg * 2.6; pts.push([xw, wallTop(A, sg, xw)]); } } }
       else pts = [[E.cn, BY], [E.e, E.ye]];
       edgeList.push({ Pl, E, pts }); }
     const plate = (pts, a, b, fill) => { for (let i = 0; i + 1 < pts.length; i++) quad(P(pts[i][0], pts[i][1], a), P(pts[i + 1][0], pts[i + 1][1], a), P(pts[i + 1][0], pts[i + 1][1], b), P(pts[i][0], pts[i][1], b), fill); };
     for (let a = za; a < zb; a += 30) { const b = Math.min(zb, a + 30), a0 = Math.max(a, ZN); if (b <= ZN) continue;
       sink.push({ z: b, fn: () => { const b1 = b + 0.4;
-        for (const Pl of A.pls) {
+        for (const Pl of PLs) {
           quad(P(Pl.f0, BY, a0), P(Pl.f1, BY, a0), P(Pl.f1, BY, b1), P(Pl.f0, BY, b1), under);      // mái phẳng (trần)
           for (const it of edgeList) if (it.Pl === Pl) plate(it.pts, a0, b1, under); }
         // đèn huỳnh quang dưới hai đầu mái phẳng + quầng sáng trên sân ga
-        for (const Pl of A.pls) { const ti = Pl.edges.length === 1 ? 1.2 : 0.35;
+        for (const Pl of PLs) { const ti = Pl.edges.length === 1 ? 1.2 : 0.35;
           for (const xt of [Pl.f0 + ti, Pl.f1 - ti]) { quad(P(xt - 0.13, BY - 0.03, a0), P(xt + 0.13, BY - 0.03, a0), P(xt + 0.13, BY - 0.03, b1), P(xt - 0.13, BY - 0.03, b1), tubeC);
             if (stL > 0.03) { quad(P(xt - 0.5, BY - 0.04, a0), P(xt + 0.5, BY - 0.04, a0), P(xt + 0.5, BY - 0.04, b1), P(xt - 0.5, BY - 0.04, b1), 'rgba(240,247,255,' + (0.22 * stL).toFixed(3) + ')');
               for (const [hw, al] of [[2.6, 0.04], [1.8, 0.04], [1.1, 0.045], [0.55, 0.045]]) { const xa2 = Math.max(xt - hw, Pl.lo), xb2 = Math.min(xt + hw, Pl.hi); if (xb2 > xa2) quad(P(xa2, PH + 0.02, a0), P(xb2, PH + 0.02, a0), P(xb2, PH + 0.02, b1), P(xa2, PH + 0.02, b1), 'rgba(240,247,255,' + (al * stL).toFixed(3) + ')'); } } } } } }); }
     // cột dầm: mỗi 5 m một khung neo theo toạ độ tuyệt đối (không trượt theo tàu); chỉ vẽ chi tiết trong 420 m trước mặt
     for (let kk = Math.ceil((Tx + Math.max(za, ZN)) / 5), z = kk * 5 - Tx; z < Math.min(zb, 420); kk++, z = kk * 5 - Tx) { const zq = z;
       sink.push({ z: zq, fn: () => { const s = env.c.f / zq; ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, 0.3 * s); ctx.beginPath();
-        for (const Pl of A.pls) { for (const x of Pl.cols) { const a = P(x, PH, zq), b = P(x, BY, zq); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); } const a = P(Math.min(...Pl.cols), BY, zq), b = P(Math.max(...Pl.cols), BY, zq); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
-        ctx.stroke(); ctx.strokeStyle = rib; ctx.lineWidth = Math.max(1, 0.07 * s); ctx.beginPath(); for (const it of edgeList) for (let i = 0; i + 1 < it.pts.length; i++) { const a = P(it.pts[i][0], it.pts[i][1] - 0.02, zq), b = P(it.pts[i + 1][0], it.pts[i + 1][1] - 0.02, zq); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); } ctx.stroke(); } }); }
+        for (const Pl of PLs) { for (const x of Pl.cols) { if (x === Pl.wallX) continue; const a = P(x, PH, zq), b = P(x, BY, zq); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); } const a = P(Math.min(...Pl.cols), BY, zq), b = P(Math.max(...Pl.cols), BY, zq); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+        ctx.stroke(); if (PLs.some(Pl => Pl.wallX !== undefined)) { ctx.strokeStyle = wallC; ctx.lineWidth = Math.max(1, 0.3 * s); ctx.beginPath(); for (const Pl of PLs) if (Pl.wallX !== undefined) { const a = P(Pl.wallX, PH, zq), b = P(Pl.wallX, BY, zq); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); } ctx.stroke(); } ctx.strokeStyle = rib; ctx.lineWidth = Math.max(1, 0.07 * s); ctx.beginPath(); for (const it of edgeList) for (let i = 0; i + 1 < it.pts.length; i++) { const a = P(it.pts[i][0], it.pts[i][1] - 0.02, zq), b = P(it.pts[i + 1][0], it.pts[i + 1][1] - 0.02, zq); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); } ctx.stroke(); } }); }
   }
   // một mối nối 50 m: thanh chéo + bộ treo (đường đôi / giá đôi một bên), khung ống (đường rìa đơn), tay đòn đơn cắm riêng; qSt = ga chứa mối nối. col/insc: màu thép / sứ.
   function drawSupport(env, q, zq, col, insc) {
@@ -143,6 +149,6 @@
     for (let k = 0; k < N; k++) { const u0 = k / N, u1 = (k + 1) / N, lp = (p, r, u) => [p[0] + (r[0] - p[0]) * u, p[1] + (r[1] - p[1]) * u], t0 = lp(TL, TR, u0), t1 = lp(TL, TR, u1), b0 = lp(BL, BR, u0);
       ctx.save(); ctx.transform((t1[0] - t0[0]) / tw, (t1[1] - t0[1]) / tw, (b0[0] - t0[0]) / tex.height, (b0[1] - t0[1]) / tex.height, t0[0], t0[1]); ctx.drawImage(tex, k * tw, 0, tw + 1, tex.height, 0, 0, tw + 1, tex.height); ctx.restore(); }
     if (env.night > 0.3 && typeof ctx.createRadialGradient === 'function') { const c0 = [(TL[0] + BR[0]) / 2, (TL[1] + BR[1]) / 2], r = Math.max(24, wpx * 0.8), gg = ctx.createRadialGradient(c0[0], c0[1], 0, c0[0], c0[1], r); gg.addColorStop(0, 'rgba(255,252,240,' + (0.16 * Math.min(1, env.night)).toFixed(3) + ')'); gg.addColorStop(1, 'rgba(255,252,240,0)'); ctx.fillStyle = gg; ctx.fillRect(c0[0] - r, c0[1] - r, 2 * r, 2 * r); } }
-  root.StnRoof = { flags, plan, drawRoof, drawSupport, wallSpec, wallTop, closedAt, drawSign, SG };
+  root.StnRoof = { flags, plan, outerCol, drawRoof, drawSupport, wallSpec, wallTop, closedAt, drawSign, SG };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.StnRoof;
 })(typeof window !== 'undefined' ? window : globalThis);
