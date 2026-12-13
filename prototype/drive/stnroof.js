@@ -111,7 +111,7 @@
   function companyOf(L, stn) { const id = L.id, km = stn.km; if (id === 'tsk') return km <= 515.5 ? 'c' : km >= 1069 ? 'k' : 'w'; if (id === 'toh') return km > 680 ? 'h' : 'e'; if (id === 'hok') return km > 282 ? 'w' : 'e'; if (id === 'nks') return 'k'; return 'e'; }
   function lineColorOf(L, stn) { const id = L.id, km = stn.km; if (id === 'tsk') return km <= 515.5 ? '#e8501d' : km >= 1069 ? '#d4302b' : '#0c6ab5'; return { toh: '#2da25a', jts: '#e8962b', hok: '#1b5fa6', yam: '#7fb800', aki: '#d6336c', nks: '#d4302b' }[id] || '#2da25a'; }
   function signTexture(L, i, li, ri) {
-    if (typeof document === 'undefined') return null; const stn = L.stations[i], key = L.id + ':' + i + ':' + li + ':' + ri; if (_tex.has(key)) return _tex.get(key);
+    if (typeof document === 'undefined' || typeof document.createElement !== 'function') return null; const stn = L.stations[i], key = L.id + ':' + i + ':' + li + ':' + ri; if (_tex.has(key)) return _tex.get(key);
     const comp = companyOf(L, stn), line = lineColorOf(L, stn), im = logoOf(comp), ready = !im || (im.complete && im.naturalWidth > 0), H = 170, W = Math.round(H * SG.len / SG.hgt), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); if (!g) return null;
     const kana = root.STATION_KANA && root.STATION_KANA[stn.jp] || '', nb = k => { const o = L.stations[k]; return o ? [root.STATION_KANA && root.STATION_KANA[o.jp] || '', o.en] : null; }, left = nb(li), right = nb(ri);
     g.fillStyle = '#14181c'; g.fillRect(0, 0, W, H); const gr = g.createLinearGradient(0, 3, 0, H - 3); gr.addColorStop(0, '#fbfcfe'); gr.addColorStop(1, '#e9eef4'); g.fillStyle = gr; g.fillRect(3, 3, W - 6, H - 6);
@@ -129,7 +129,7 @@
     if (ready) _tex.set(key, c); return c; }
   // mỗi sân ga một biển, các biển ở CÙNG vị trí dọc đường (đối xứng giữa các sân ga)
   function drawSign(env, q, zc) {
-    if (typeof document === 'undefined' || typeof env.ctx.transform !== 'function' || typeof env.ctx.drawImage !== 'function') return;
+    if (typeof document === 'undefined' || typeof document.createElement !== 'function' || typeof env.ctx.transform !== 'function' || typeof env.ctx.drawImage !== 'function') return;
     const pls = q.st.plats && q.st.plats.length ? q.st.plats : q.st.plat ? [q.st.plat] : []; for (const pl of pls) drawSignOn(env, q, zc, pl); }
   function drawSignOn(env, q, zc, pl) {
     const { ctx, P, quad, ZN } = env;
