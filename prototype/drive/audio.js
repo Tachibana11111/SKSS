@@ -318,7 +318,7 @@
   GameAudio.prototype.paCtx = function (W, T) {
     const Sm = root.Sim, L = W.line, M = T.M, rec = W.trip.rec, svc = Sm.svcOf(L, rec), last = M.length - 1, VEH = Sm.VEH, LN = root.LINES || {};
     const jpOf = (lid, i) => { const st = LN[lid] && LN[lid].stations[i]; return st ? { jp: st.jp, vi: st.en || st.jp } : { jp: '', vi: '' }; };
-    const ctx = { M, k: T.k, last, lineId: W.lineId, svc: { pa: svc.pa, name: Sm.svcName(L, rec) }, type: rec.t, typeJ: TYPEJ[rec.t] || '', typeName: rec.t, no: rec.n, cars: (T.veh && T.veh.cars) || (VEH[rec.v] && VEH[rec.v].cars),
+    const ctx = { M, k: T.k, last, lineId: W.lineId, svc: { pa: svc.pa, name: Sm.svcName(L, rec) }, corp: (c => ({ ja: Sm.CORP[c][1], name: root.I18N && root.I18N.lang === 'ja' ? Sm.CORP[c][1] : Sm.CORP[c][0] }))(Sm.corpOfTrip(L, rec)), corpHere: (c => ({ ja: Sm.CORP[c][1], name: root.I18N && root.I18N.lang === 'ja' ? Sm.CORP[c][1] : Sm.CORP[c][0] }))(Sm.corpFrom(L, M[T.k].i, rec)), type: rec.t, typeJ: TYPEJ[rec.t] || '', typeName: rec.t, no: rec.n, cars: (T.veh && T.veh.cars) || (VEH[rec.v] && VEH[rec.v].cars),
       transfers: root.TRANSFERS, railName, doorSide: j => this.doorSide(W, T, j), coupled: null, splitI: undefined, joinHere: null };
     const ci = Sm.coupleOf(rec);
     if (ci && T.veh && T.veh.parts) {      // đang ghép đoàn (không dựa vào cặp trong biểu đồ: chuyến Hayabusa chỉ đi Sendai thì game không dựng đoàn ghép)
@@ -326,7 +326,9 @@
       const toLast = (r, lid) => { const e = r.s[r.s.length - 1]; return jpOf(lid, e[0]); };
       const nextOf = (r, lid, idx) => { const es = r.s.filter(e => !e[3]), pos = es.findIndex(e => e[0] === idx); if (pos < 0 || pos + 1 >= es.length) return null; const n = jpOf(lid, es[pos + 1][0]); return { jp: n.jp, vi: n.vi, fin: pos + 1 === es.length - 1 }; };
       const tSplit = (LN.toh ? LN.toh.stations.findIndex(st => Math.abs(st.km - ci.splitKm) < 1e-6) : -1), mSplit = miniRec.cp ? miniRec.cp[0] : -1;
-      const part = (r, lid, own, vk, idx) => { const d = own ? { jp: M[last].jp || M[last].name, vi: M[last].rom || M[last].name } : toLast(r, lid); return { type: r.t, typeJ: TYPEJ[r.t] || '', name: r.t, n: r.n, cars: VEH[vk] ? VEH[vk].cars : 0, destJ: d.jp, destVi: d.vi, next: down ? nextOf(r, lid, idx) : null }; };
+      const svcPart = (r, lid) => lid === 'toh' && LN.toh ? Sm.svcOf(LN.toh, r).pa : ((Sm.LINE_META[lid] || {}).pa || '');      // tên tuyến từng phần của đoàn ghép: Tohoku theo chuyến, tuyến mini theo LINE_META
+      const svcNameOf = (r, lid) => root.I18N && root.I18N.lang === 'ja' ? svcPart(r, lid) + '新幹線' : (lid === 'toh' && LN.toh ? Sm.svcOf(LN.toh, r).en : (LN[lid] ? LN[lid].name : lid));
+      const part = (r, lid, own, vk, idx) => { const d = own ? { jp: M[last].jp || M[last].name, vi: M[last].rom || M[last].name } : toLast(r, lid); return { type: r.t, typeJ: TYPEJ[r.t] || '', name: r.t, svcJ: svcPart(r, lid) + '新幹線', svcName: svcNameOf(r, lid), n: r.n, cars: VEH[vk] ? VEH[vk].cars : 0, destJ: d.jp, destVi: d.vi, next: down ? nextOf(r, lid, idx) : null }; };
       ctx.coupled = { down, toh: part(tohRec, 'toh', ci.role === 'toh', tohRec.v, tSplit), mini: part(miniRec, miniId, ci.role === 'mini', ci.mini, mSplit) };
       ctx.splitI = T.cc ? T.cc.i : (T.cp ? T.cp.i : undefined);
     } else if (ci && ci.role === 'mini' && T.cp && !T.cp.done && T.cp.kind === 'join') {      // tàu mini đi lên: sắp tới ga ghép với tàu Tohoku

@@ -1810,10 +1810,25 @@
     const k = svcKey(L, rec); if (k) return { key: k, en: SVC[k][0], pa: SVC[k][1], ja: SVC[k][1] + '新幹線' };
     const pa = (L && L.meta && L.meta.pa) || ''; return { key: '', en: L ? L.name : '', pa, ja: pa ? pa + '新幹線' : (L ? L.name : '') };
   }
+  // ---- Công ty JR quản lý đoạn tuyến tại km [I]: cùng ranh giới với biển tên ga (stnroof.js companyOf); dùng cho lời cảm ơn cuối chuyến ----
+  const CORP = { e: ['JR East', 'JR東日本'], c: ['JR Central', 'JR東海'], w: ['JR West', 'JR西日本'], k: ['JR Kyushu', 'JR九州'], h: ['JR Hokkaido', 'JR北海道'] };
+  function corpAt(L, km) { const id = L && L.id; return id === 'tsk' ? (km <= 515.5 ? 'c' : km >= 1069 ? 'k' : 'w') : id === 'toh' ? (km > 680 ? 'h' : 'e') : id === 'hok' ? (km > 282 ? 'w' : 'e') : id === 'nks' ? 'k' : 'e'; }
+  // công ty đọc PA cuối chuyến: theo đoạn đường tàu chạy tới ga cuối [I]. Ga cuối lùi 1 km về phía ga đầu nên ga nằm ở ranh giới hai công ty
+  //      thuộc về bên tàu đi tới: Tokyo → Shin-Osaka = JR Central, nhưng chạy tiếp qua Shin-Osaka (tới Hakata...) thì chuyển sang JR West
+  function corpOfTrip(L, rec) {
+    if (!L || !rec || !rec.s.length) return 'e'; const a = L.stations[rec.s[0][0]], b = L.stations[rec.s[rec.s.length - 1][0]]; if (!a || !b) return 'e';
+    return corpAt(L, b.km + (b.km >= a.km ? -1 : 1));
+  }
+  // công ty đọc PA đầu chuyến và PA giữa đường (A1/PA3): theo đoạn đường tàu chạy tiếp từ ga idx (ga xuất phát hoặc ga vừa rời), lùi 1 km về phía ga cuối
+  //      nên ga ở ranh giới (Shin-Osaka, Hakata) tính theo bên tàu đi tới [I]
+  function corpFrom(L, idx, rec) {
+    if (!L || !rec || !rec.s.length) return 'e'; const a = L.stations[idx], b = L.stations[rec.s[rec.s.length - 1][0]]; if (!a || !b) return 'e';
+    return corpAt(L, a.km + (b.km >= a.km ? 1 : -1));
+  }
   const svcIsJa = () => !!(root.I18N && root.I18N.lang === 'ja');
   const svcName = (L, rec) => { const s = svcOf(L, rec); return svcIsJa() ? s.ja : s.en; };      // tên hiển thị theo ngôn ngữ đang dùng (góc trên bên trái, PA, bảng giờ tàu)
   const svcTitle = k => svcIsJa() ? SVC[k][1] + '新幹線' : SVC[k][0];      // tên theo mã (ô chọn tuyến "Kyushu Shinkansen")
-  const api = { stationWall, footbridgeN, svcKey, svcOf, svcName, svcTitle, omiPicks, toggleReverse, swSync, swFlip, swIdx, swWait, fkOf, fkLanes, fkFollows, fkOwnOpp, trunkLanes, runJn, runCfg, runLane, runStep, leadDelta, runBefore, branchDeltas, branchLane0, ownPair, supportAt, supportColumns, supportPlan, wireAt, slabAt, fenceAt, FENCE_H, FENCE_OFF, FENCE_XGAP, mapX, joinState, joinBlock, joinGate, joinGeom, coupleOf, onShared, labelAt, vehAt, dupHidden, hudLabel, miniPairOf, injectQuake, logosOf, LOGO_OF, passersAt, passDur, oppThruDur, oppThruZ, refreshOpposing, ATCN, INSPECT, SENSORS, makeMission, toggleMeasure, markDefect, measureQ, oppKey, trunkOff, xbOf, xbLanes, xbBprof, XB_ZB1, tAtKm, shareInfo, pickForeign, COUPLE_GAP, singleW, singleEff, oppHidden: (W, T) => singleEff(W, T.x) > 0.25, G, VEH, DIFF, WEATHER, LINE_META, NOTCH_MIN, NOTCH_MAX, notchName, rng, sOfKm, kmOfS, lineOf, biomeAt, gradeAt, gradeKm, inTunnel, structAt, curveAt, lampOn, needsLight, cycleLamp, toggleATC, atcMove, atcGo, ATC_NAMES, turnoutZones, divertsAt, sharesPlatformLane, switchPoints, stationDiverts, trainSeq, timeAt, makeTrip, fillPlan, catalogOf, pickLead, passers,
+  const api = { stationWall, footbridgeN, svcKey, svcOf, svcName, svcTitle, CORP, corpAt, corpOfTrip, corpFrom, omiPicks, toggleReverse, swSync, swFlip, swIdx, swWait, fkOf, fkLanes, fkFollows, fkOwnOpp, trunkLanes, runJn, runCfg, runLane, runStep, leadDelta, runBefore, branchDeltas, branchLane0, ownPair, supportAt, supportColumns, supportPlan, wireAt, slabAt, fenceAt, FENCE_H, FENCE_OFF, FENCE_XGAP, mapX, joinState, joinBlock, joinGate, joinGeom, coupleOf, onShared, labelAt, vehAt, dupHidden, hudLabel, miniPairOf, injectQuake, logosOf, LOGO_OF, passersAt, passDur, oppThruDur, oppThruZ, refreshOpposing, ATCN, INSPECT, SENSORS, makeMission, toggleMeasure, markDefect, measureQ, oppKey, trunkOff, xbOf, xbLanes, xbBprof, XB_ZB1, tAtKm, shareInfo, pickForeign, COUPLE_GAP, singleW, singleEff, oppHidden: (W, T) => singleEff(W, T.x) > 0.25, G, VEH, DIFF, WEATHER, LINE_META, NOTCH_MIN, NOTCH_MAX, notchName, rng, sOfKm, kmOfS, lineOf, biomeAt, gradeAt, gradeKm, inTunnel, structAt, curveAt, lampOn, needsLight, cycleLamp, toggleATC, atcMove, atcGo, ATC_NAMES, turnoutZones, divertsAt, sharesPlatformLane, switchPoints, stationDiverts, trainSeq, timeAt, makeTrip, fillPlan, catalogOf, pickLead, passers,
     createWorld, spawnAt, fgnEvent, createNetwork, inject, netTick, netScore, dispatch: D_, tick, step, allowedSpeed, plannedTime, autopilot, autoDepart, captainDoor, autoExtras, nextTarget, score, fmtT, allTrains, massOf, resistOf, tractiveOf,
     setPower, setBrake, dmTouch, dmAck, coast, toggleCS, adjustCS, toggleWiper, honk, confirmATC, requestClose, ackOldest, announcePA, answerDecision, departBlock, departNow, handleCmd };
   if (typeof module !== 'undefined') module.exports = api; else root.Sim = api;

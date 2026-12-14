@@ -1,0 +1,158 @@
+MẪU THÔNG BÁO TRÊN TÀU (PA) ĐANG DÙNG TRONG GAME
+Nguồn: prototype/drive/audio.js, hàm GameAudio.announce (dòng ~316-370). Trích ngày 2026-12-05.
+Mỗi mẫu có hai dòng: JA = câu tiếng Nhật được đọc; VI = phụ đề tiếng Việt (qua _t, có bản dịch Anh/Nhật ở lang-en.js, lang-ja.js).
+Chỗ {…} là biến được thay lúc chạy.
+
+BIẾN
+  {ten_ga}      tên ga bằng kana/kanji (M[k].jp)
+  {loai}        loại tàu đọc bằng hiragana (TYPEJ): のぞみ, ひかり, こだま, みずほ, さくら, つばめ, かもめ,
+                はやぶさ, はやて, やまびこ, なすの, こまち, つばさ, とき, たにがわ, あさま, はくたか,
+                かがやき, つるぎ, ドクターイエロー, イーストアイ
+  {so}          số hiệu chuyến (W.trip.rec.n)
+  {dich}        ga cuối bằng tiếng Nhật
+  {tuyen_pa}    tên tuyến đọc trong PA (SVC / LINE_META.pa), ví dụ 東海道・山陽・九州, 山形, 秋田, 上越, 西九州, 北陸
+  {gio}:{phut}  giờ đến theo biểu đồ
+  {tre}         số phút trễ (làm tròn)
+
+QUY TẮC KHÔNG PHÁT
+  - Tàu làm nhiệm vụ (W.mission), tàu ma của chế độ nhà phát triển, tàu kiểm tra (INSPECT): không phát thanh.
+  - Ga tín hiệu trường (tránh tàu, M.sig): không PA, không melody.
+
+========================================================================
+A. ĐẦU CHUYẾN (khi đèn cửa xanh lần đầu)
+========================================================================
+Thứ tự: melody tuyến -> lời chào -> danh sách ga dừng kèm giờ -> ga dừng kế tiếp
+
+A1. Lời chào (cũng đọc lại ở PA3: mỗi ga dừng giữa đường, danh sách ga ngắn dần)
+  Câu 1 JA: 本日も{cong_ty_dau}をご利用くださいまして、ありがとうございます。
+  Câu 1 VI: Cảm ơn quý khách đã sử dụng {cong_ty_dau}.   (Anh: Thank you for traveling with …)
+  {cong_ty_dau}: công ty theo đoạn đường tàu chạy tiếp từ ga hiện tại (ga xuất phát ở A1, ga vừa rời ở PA3), lùi 1 km về phía ga cuối.
+                 Tokyo đi Tohoku = JR東日本, đi Tokaido = JR東海; Shin-Osaka đi Hakata = JR西日本, đi Tokyo = JR東海; rời Nagoya (Tokyo→Hakata) = JR東海, rời Shin-Osaka = JR西日本. [I]
+  Câu 2 (tàu thường) JA: この電車は{tuyen_pa}新幹線、{loai}{so}号、{dich}ゆきです。      (không dấu phẩy sau は và trước tên tuyến)
+  Câu 2 VI: Đây là {tuyen}, {loai} số {so} đi {dich}.
+  Câu 2 (đang ghép, chiều xuống) JA: この電車は東北新幹線、はやぶさ12号、新青森ゆきと秋田新幹線、こまち12号、秋田ゆきです。
+  Câu 2 (đã ghép, chiều lên) JA: この電車は東北新幹線、はやぶさ12号とこまち12号、東京ゆきです。      (chỉ tuyến cha)
+
+A2. Giới thiệu danh sách ga dừng (nghỉ 1 giây trước câu này)
+  JA: 停車駅をご案内いたします。
+  VI: Các ga dừng của chuyến này:
+
+A3. Từng ga dừng (không tính ga đầu), cách nhau 0,5 giây
+  Ga giữa:
+    JA: {ten_ga}、
+    VI: {ten_ga_romaji}
+    JA: {gio}時{phut}分着、
+    VI: lúc {gio}:{phut}
+  Ga cuối:
+    JA: 終点、{ten_ga}、
+    VI: Điểm dừng cuối là ga {ten_ga_romaji}
+    JA: {gio}時{phut}分着です。
+    VI: lúc {gio}:{phut}
+
+A4. Ga dừng kế tiếp ngay sau đó (xem mục C1)
+
+========================================================================
+B. KHỞI HÀNH TỪ GA
+========================================================================
+B1. Ấn đóng cửa (sau đó là melody khởi hành của ga, nếu ga có; đèn cửa xanh sau melody)
+  JA: ドアが閉まります。ご注意ください。
+  VI: Cửa sắp đóng, xin quý khách chú ý.
+
+========================================================================
+C. TRÊN ĐƯỜNG
+========================================================================
+C1. Ga dừng kế tiếp (phát 2,5 giây sau đèn cửa xanh ở ga giữa tuyến, hoặc khi vừa rời ga)
+  JA: 次は、{ten_ga}に止まります。
+  VI: Ga dừng tiếp theo là {ten_ga}.
+
+C2. Xin lỗi khi trễ trên 120 giây (nối ngay sau C1)
+  JA: お急ぎのところ、列車が約{tre}分遅れております。お詫び申し上げます。
+  VI: Tàu đang trễ khoảng {tre} phút, xin lỗi quý khách.
+
+========================================================================
+D. SẮP TỚI GA (cách ga 2,5 km; 3,5 km nếu ga có melody đến riêng; không quá 60% khoảng cách tới ga dừng trước;
+   chỉ phát khi tốc độ > 15 m/s)
+========================================================================
+Thứ tự: melody đến ga -> D1 -> D2 (nếu có) -> D3 (nếu có) -> D4 (ga cuối)
+
+D1. Báo sắp tới
+  Ga thường:
+    JA: まもなく、{ten_ga}、{ten_ga}です。
+    VI: Sắp tới ga {ten_ga}.
+  Ga cuối:
+    JA: まもなく、終点、{ten_ga}、{ten_ga}です。
+    VI: Sắp tới ga cuối {ten_ga}.
+
+D2. Đổi tàu (dữ liệu TRANSFERS theo tên ga)
+  Có tuyến đường sắt đổi được:
+    JA: {ten_ga}では、{tuyen_1}、{tuyen_2}…はお乗り換えです。
+    VI: Quý khách có thể đổi tàu tại {ten_ga}: {tuyen_1}, {tuyen_2}….
+  Chỉ có xe buýt:
+    JA: {ten_ga}では、路線バスはお乗り換えです。
+    VI: Tại ga {ten_ga} có xe buýt kết nối.
+
+D3. Bên cửa mở (chỉ khi ga có sân ga kề đường dừng; dừng ở đường chính thì bỏ qua)
+  JA: {ten_ga}では、左側 / 右側のドアが開きます。
+  VI: Tại ga {ten_ga}, cửa mở ở bên trái / phải.
+
+D4. Ga cuối: lời cảm ơn (tên công ty JR theo đoạn đường tàu chạy tới ga cuối, [I]; xem {cong_ty} bên dưới)
+  JA: 本日も、{cong_ty}をご利用くださいまして、ありがとうございました。
+  VI: Cảm ơn quý khách đã sử dụng {cong_ty}.   (Anh: Thank you for traveling with {cong_ty}. · Nhật: {cong_ty}をご利用いただきありがとうございました。)
+  {cong_ty}: JR東日本 / JR東海 / JR西日本 / JR九州 / JR北海道 (phụ đề Anh/Việt: JR East / Central / West / Kyushu / Hokkaido).
+  Cách chọn (khác A1: A1 theo ga hiện tại, D4 theo ga cuối): lấy km ga cuối lùi 1 km về phía ga đầu rồi tra ranh giới công ty (tsk: ≤515,5 Central, ≥1069 Kyushu, còn lại West; toh: >680 Hokkaido; hok: >282 West; nks: Kyushu; còn lại East).
+  Ví dụ: Tokyo→Shin-Osaka = JR東海; Tokyo→Shin-Kobe/Hakata = JR西日本; Tokyo→Kagoshima-Chuo = JR九州; Tokyo→Shin-Hakodate-Hokuto = JR北海道.
+  (Cả chuỗi D bị hủy nếu tàu đã qua ga trên 30 m hoặc chuyến đã kết thúc.)
+
+========================================================================
+E. TẠI GA
+========================================================================
+E1. Dừng chờ điều chỉnh lịch (khi tới ga mà tàu bị giữ lại, không phải do chạy quá vạch)
+  JA: ダイヤ調整のため、しばらく停車いたします。ご迷惑をおかけします。
+  VI: Tàu dừng lại một lúc để điều chỉnh lịch chạy.
+
+========================================================================
+F. THỜI TIẾT, SỰ CỐ (melody của đoạn đang chạy đi trước, trừ F5)
+========================================================================
+F1. Mưa lớn, chạy chậm
+  JA: ただいま、大雨のため、速度を落として運転しております。
+  VI: Tàu đang chạy chậm do mưa lớn.
+
+F2. Tuyết, chạy chậm
+  JA: 雪のため、徐行運転をしております。
+  VI: Tàu chạy chậm do tuyết.
+
+F3. Tạm ngừng chạy do mưa lớn (ưu tiên, ngắt chuỗi đang phát)
+  JA: ただいま、大雨のため、運転を見合わせております。
+  VI: Tạm ngừng chạy do mưa lớn.
+
+F4. Tạm ngừng chạy do gió mạnh (ưu tiên)
+  JA: ただいま、強風のため、運転を見合わせております。
+  VI: Tạm ngừng chạy do gió mạnh.
+
+F5. Động đất, dừng khẩn cấp (bắt đầu bằng tiếng bíp 4 nốt, nghỉ 0,2 giây; ưu tiên)
+  JA: ただいま、地震のため、緊急停止いたしました。そのまま、しばらくお待ちください。
+  VI: Tàu dừng khẩn cấp do động đất. Xin quý khách ngồi yên chờ.
+
+F6. Hết động đất, chạy lại
+  JA: 安全が確認できましたので、運転を再開いたします。
+  VI: Đã xác nhận an toàn, tàu chạy lại.
+
+F7. Tàu phía trước có hành khách bệnh, giữ khoảng cách
+  JA: 前を走る列車で、急病のお客様が出たため、間隔をあけて運転しております。
+  VI: Tàu phía trước có hành khách bệnh, tàu giữ khoảng cách.
+
+========================================================================
+G. NGƯỜI CHƠI TỰ BẤM "PHÁT THANH TRẤN AN" (sim.js, announcePA)
+========================================================================
+Không có lời tiếng Nhật riêng: chỉ phát hai tiếng chuông (880 Hz rồi 1175 Hz) và ghi dòng thông báo.
+Trưởng tàu cũng tự phát khi tàu đứng yên giữa đường, mức bất an > 40, cách lần trước ít nhất 45 giây.
+  VI: Đã phát thanh cho hành khách (mức bất an giảm).   [mỗi lần hạ bất an 45]
+  VI (khi bấm sớm): Vừa phát thanh xong, đợi thêm {n} s.
+
+========================================================================
+GHI CHÚ ĐỂ DUYỆT
+========================================================================
+- Chưa có: tiếng Anh trên tàu (chỉ phụ đề Anh qua bản dịch, không có lời đọc), thông báo tàu vượt/tránh,
+  thông báo ghép/tách đoàn (Komachi/Tsubasa), trễ lớn trên 30 phút, thông báo trước khi vào hầm.
+- Tên tuyến PA ở D4/A1 là tên SVC (vd. 東海道・山陽・九州 cho Tokaido-Sanyo-Kyushu gộp); đã chia theo đoạn ở svcOf.
+- Câu dùng giọng Nhật đời thực nhưng là soạn lại, chưa đối chiếu với bản phát thanh JR thật: nhãn [I].

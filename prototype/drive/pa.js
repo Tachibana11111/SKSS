@@ -32,12 +32,12 @@
   function nextStopIdx(ctx, from) { for (let k = from + 1; k <= ctx.last; k++) if (isStop(ctx.M[k]) || k === ctx.last) return k; return -1; }
 
   // ---- các câu thành phần ----
-  const greet = ctx => ({ pa: { ja: '本日も' + ctx.svc.pa + '新幹線をご利用くださいまして、ありがとうございます。', vi: _t('Cảm ơn quý khách đã đi {0}.', ctx.svc.name) } });
+  const greet = ctx => ({ pa: { ja: '本日も' + ctx.corpHere.ja + 'をご利用くださいまして、ありがとうございます。', vi: _t('Cảm ơn quý khách đã sử dụng {0}.', ctx.corpHere.name) } });      // công ty theo đoạn tàu đang chạy: ga xuất phát (A1) hoặc ga vừa rời (PA3)
   function trainId(ctx) {
     const c = ctx.coupled, ty = ctx.typeJ, n = ctx.no, dj = nameJ(ctx, ctx.last), dv = nameV(ctx, ctx.last);
-    if (c && c.down) return { pa: { ja: 'この電車は、' + c.toh.typeJ + c.toh.n + '号、' + c.toh.destJ + 'ゆきと、' + c.mini.typeJ + c.mini.n + '号、' + c.mini.destJ + 'ゆきです。', vi: _t('Đây là {0} số {1} đi {2} ghép với {3} số {4} đi {5}.', c.toh.name, c.toh.n, c.toh.destVi, c.mini.name, c.mini.n, c.mini.destVi) } };
-    if (c) return { pa: { ja: 'この電車は、' + c.toh.typeJ + c.toh.n + '号と' + c.mini.typeJ + c.mini.n + '号、' + dj + 'ゆきです。', vi: _t('Đây là {0} số {1} và {2} số {3}, đi {4}.', c.toh.name, c.toh.n, c.mini.name, c.mini.n, dv) } };
-    return { pa: { ja: 'この電車は、' + ty + n + '号、' + dj + 'ゆきです。', vi: _t('Đây là {0} số {1} đi {2}.', ctx.typeName, n, dv) } };
+    if (c && c.down) return { pa: { ja: 'この電車は' + c.toh.svcJ + '、' + c.toh.typeJ + c.toh.n + '号、' + c.toh.destJ + 'ゆきと' + c.mini.svcJ + '、' + c.mini.typeJ + c.mini.n + '号、' + c.mini.destJ + 'ゆきです。', vi: _t('Đây là {0}, {1} số {2} đi {3} ghép với {4}, {5} số {6} đi {7}.', c.toh.svcName, c.toh.name, c.toh.n, c.toh.destVi, c.mini.svcName, c.mini.name, c.mini.n, c.mini.destVi) } };
+    if (c) return { pa: { ja: 'この電車は' + c.toh.svcJ + '、' + c.toh.typeJ + c.toh.n + '号と' + c.mini.typeJ + c.mini.n + '号、' + dj + 'ゆきです。', vi: _t('Đây là {0}, {1} số {2} và {3} số {4}, đi {5}.', c.toh.svcName, c.toh.name, c.toh.n, c.mini.name, c.mini.n, dv) } };
+    return { pa: { ja: 'この電車は' + ctx.svc.pa + '新幹線、' + ty + n + '号、' + dj + 'ゆきです。', vi: _t('Đây là {0}, {1} số {2} đi {3}.', ctx.svc.name, ctx.typeName, n, dv) } };
   }
   function stopsLine(ctx, from) {
     const ks = stopsAfter(ctx, from); if (!ks.length) return null;
@@ -96,7 +96,7 @@
     if (ctx.lineId === 'aki' && ctx.M[j].jp === '大曲') st.push({ pa: { ja: '大曲から、電車の進行方向が変わります。', vi: _t('Từ ga Omagari, tàu đổi hướng chạy.') } });      // [N] (Komachi), dùng cho cả hai hướng [I]
     st.push({ pa: { ja: 'お降りのお客様は、お忘れ物のないようお支度ください。', vi: _t('Khách xuống tàu hãy chuẩn bị, đừng để quên đồ.') } });
     const c = ctx.coupled, splitHere = c && c.down && ctx.splitI !== undefined && ctx.M[j].i === ctx.splitI;
-    if (fin) st.push({ pa: { ja: '本日も' + ctx.svc.pa + '新幹線をご利用くださいまして、ありがとうございました。', vi: _t('Cảm ơn quý khách đã đi {0}.', ctx.svc.name) } });
+    if (fin) st.push({ pa: { ja: '本日も' + ctx.corp.ja + 'をご利用くださいまして、ありがとうございました。', vi: _t('Cảm ơn quý khách đã sử dụng {0}.', ctx.corp.name) } });
     else if (splitHere && c.toh.next && c.mini.next) {      // ga tách đoàn: câu ga kế riêng từng tàu THAY câu ga kế thường
       const one = (x, first) => { const t = first ? gj + 'を出ますと、' : ''; return x.next.fin ? { ja: t + x.typeJ + x.n + '号は終点、' + x.next.jp + 'です。', vi: _t('{0} số {1} đến ga cuối {2}.', x.name, x.n, x.next.vi) } : { ja: t + x.typeJ + x.n + '号は' + x.next.jp + 'に停まります。', vi: _t('{0} số {1} dừng ở {2}.', x.name, x.n, x.next.vi) }; };
       st.push({ pa: one(c.toh, true) }, { pa: one(c.mini, false) });
