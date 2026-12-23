@@ -97,7 +97,7 @@
   #menu #mBoard button span{color:inherit!important} #menu #mBoard button::before{display:none!important}      /* nút kiểu bảng LED: không có đèn báo của skin */
   #menu #mBoard .lmenu{position:absolute;z-index:20;left:0;top:calc(100% + 4px);min-width:100%;background:#0d0907;border:1px solid #4a3d33;border-radius:5px;box-shadow:0 8px 24px rgba(0,0,0,.6);padding:3px;display:none}
   #menu #mBoard .lmenu.open{display:block} #menu #mBoard .lmenu div{padding:5px 10px;border-radius:3px;cursor:var(--c-pointer),pointer;white-space:nowrap;font-size:13px;color:#f4efe6}
-  #menu #mBoard .lmenu div:hover,#menu #mBoard .lmenu div.sel{background:#2a211b} #menu #mBoard .lmenu div.sel{color:#ffd78a}
+  #menu #mBoard .lmenu div:hover,#menu #mBoard .lmenu div.sel{background:#2a211b} #menu #mBoard .lmenu div.sel{color:#ffd78a;box-shadow:inset 3px 0 0 #ffd78a}      /* mục có màu riêng (tuyến, độ khó) giữ màu qua style nội tuyến; mục đang chọn đánh dấu bằng vạch vàng */
   #menu #mBoard button.dirbtn{height:auto;background:#0d0907;border:1px solid #4a3d33;box-shadow:none;color:#ffd9a0!important;border-radius:3px;font:500 12px system-ui;padding:3px 8px;white-space:nowrap;display:inline-flex;gap:6px;align-items:center}
   #menu #mBoard button.dirbtn:hover{background:#241a14;border-color:#7a6450}
   #menu #mBoard .rt{margin-left:auto;font-size:11px;color:#b9ab9a;white-space:nowrap} #menu #mBoard .rt b{color:#e8dccb;font-weight:500}
@@ -110,13 +110,17 @@
   #menu #mBoard .bf{font-size:14px;font-weight:500;line-height:1.1;letter-spacing:.3px}
   #menu #mBoard .warn{color:#ff9c8a;font-size:12px;padding:6px 4px;grid-column:1/-1}
   #menu #mBoard #tlist{position:absolute;left:10px;right:calc(10px - var(--sbw,0px));top:100%;z-index:30;background:#0d0907;border:1px solid #4a3d33;border-radius:5px;box-shadow:0 12px 30px rgba(0,0,0,.65);padding:6px 0 4px;display:none;margin-top:5px}
-  #menu #mBoard #tlist.open{display:block} #menu #mBoard #tlist .g4{display:grid;grid-template-columns:62px 122px 56px minmax(0,1fr) minmax(0,1fr) 64px;gap:8px;align-items:center}
+  #menu #mBoard #tlist.open{display:block} #menu #mBoard #tlist .g4{display:grid;grid-template-columns:62px 122px 56px minmax(0,1fr) minmax(0,1fr) 74px;gap:8px;align-items:center}
   #menu #mBoard #tlist .th{font-size:10px;color:#b9ab9a;padding:2px calc(5px + var(--sbw,0px)) 4px 5px;border-bottom:1px solid #3a322c} #menu #mBoard #tlist .rows{max-height:250px;overflow-y:auto;margin-top:3px}
   #menu #mBoard #tlist .hc{cursor:var(--c-pointer),pointer;border-bottom:1px dotted rgba(185,171,154,.45)} #menu #mBoard #tlist .hc:hover{color:#ffd78a;border-bottom-color:#ffd78a}
   #menu #mBoard #tlist .hi{width:100%;min-width:0;background:#241a14!important;color:#ffe9c8!important;border:1px solid #7a6450!important;border-radius:3px;padding:1px 5px!important;font:500 12px system-ui;outline:0;box-shadow:none!important} #menu #mBoard #tlist .hi:focus{border-color:#ffd78a!important}
+  #menu #mBoard #tlist .th > *{white-space:nowrap} #menu #mBoard #tlist .th > span{overflow:hidden;text-overflow:ellipsis}      /* tiêu đề luôn một dòng (nhãn dài như Destination / Train No. bị cắt thay vì xuống dòng) */
+  #menu #mBoard #tlist .hdd{position:relative;min-width:0} #menu #mBoard #tlist button.hdb{width:100%;min-width:0;height:auto!important;margin:0!important;display:flex;align-items:center;justify-content:space-between;gap:4px;background:#241a14!important;color:#b9ab9a!important;border:1px solid #4a3d33!important;border-radius:3px;padding:1px 5px!important;font:500 11px system-ui!important;box-shadow:none!important;cursor:var(--c-pointer),pointer;white-space:nowrap;overflow:hidden;text-align:left} #menu #mBoard #tlist button.hdb.on{border-color:#7a6450!important;color:#ffe9c8!important} #menu #mBoard #tlist button.hdb:hover{border-color:#ffd78a!important} #menu #mBoard #tlist button.hdb .vv{overflow:hidden;text-overflow:ellipsis} #menu #mBoard #tlist button.hdb .cv{font-size:8px;opacity:.7}
+  #menu #mBoard #tlist .hdm{position:absolute;z-index:40;left:0;top:calc(100% + 3px);min-width:100%;background:#0d0907;border:1px solid #4a3d33;border-radius:5px;box-shadow:0 8px 24px rgba(0,0,0,.6);padding:3px;display:none} #menu #mBoard #tlist .hdm.open{display:block} #menu #mBoard #tlist .hdm div{padding:5px 10px;border-radius:3px;cursor:var(--c-pointer),pointer;white-space:nowrap;font-size:13px;color:#f4efe6} #menu #mBoard #tlist .hdm div:hover,#menu #mBoard #tlist .hdm div.sel{background:#2a211b} #menu #mBoard #tlist .hdm div.sel{box-shadow:inset 3px 0 0 #ffd78a}
+  #menu #mBoard #tlist .hreset{justify-self:end;align-self:center;height:auto!important;min-height:0!important;line-height:1.3!important;width:auto!important;margin:0!important;font:600 10px system-ui!important;color:#ffd78a!important;background:#2a211b!important;border:1px solid #7a6450!important;border-radius:3px;padding:2px 9px!important;box-shadow:none!important;cursor:var(--c-pointer),pointer;white-space:nowrap} #menu #mBoard #tlist .hreset:hover:not(:disabled){background:#3a2d22;border-color:#ffd78a} #menu #mBoard #tlist .hreset:disabled{opacity:.35;cursor:default}
   #menu #mBoard #tlist .tr{padding:5px 5px;border-radius:3px;cursor:var(--c-pointer),pointer} #menu #mBoard #tlist .tr:hover{background:#2a211b} #menu #mBoard #tlist .tr.sel{background:#33281f;box-shadow:inset 3px 0 0 #ffd78a}
   #menu #mBoard #tlist .tr .bt,#menu #mBoard #tlist .tr .bn{font-size:17px} #menu #mBoard #tlist .tr .by{font-size:14px} #menu #mBoard #tlist .tr .bd{font-size:13px}
-  #menu #mBoard .bc,#menu #mBoard .br{display:grid;grid-template-columns:62px 122px 56px minmax(0,1fr) minmax(0,1fr) 64px;gap:8px;align-items:center} #menu #mBoard .bc{font-size:10px;color:#b9ab9a;padding:1px 4px} #menu #mBoard .bc > :last-child,#menu #mBoard .br > :last-child{text-align:right}
+  #menu #mBoard .bc,#menu #mBoard .br{display:grid;grid-template-columns:62px 122px 56px minmax(0,1fr) minmax(0,1fr) 74px;gap:8px;align-items:center} #menu #mBoard .bc{font-size:10px;color:#b9ab9a;padding:1px 4px} #menu #mBoard .bc > :last-child,#menu #mBoard .br > :last-child{text-align:right}
   #menu #mBoard .br{background:#0d0907;border-radius:3px;padding:4px;min-height:34px} #menu #mBoard .bt{font-size:20px;font-weight:500;letter-spacing:1px} #menu #mBoard .by,#menu #mBoard .bd{display:block} #menu #mBoard .by{font-size:15px;font-weight:500;line-height:1.1;letter-spacing:.3px} #menu #mBoard .bn{font-size:20px;font-weight:500} #menu #mBoard .bd{font-size:14px;font-weight:500;line-height:1.1;letter-spacing:.4px} #menu #mBoard .bm{font-size:14px;font-weight:500}
   /* màn thiết lập gọn: ô chọn xếp lưới 2 cột (nhãn nhỏ phía trên ô), Tuyến|Chiều, Tàu, Từ|Đến; Độ khó|Thời tiết; Seed; để không phải cuộn dọc */
   #menu #m-setup .hd{margin-bottom:8px} #menu #m-setup .cols{gap:4px 28px}
@@ -131,7 +135,7 @@
   #menu #m-setup .grp{margin:0 0 4px}
   /* (bỏ quy tắc đẩy cột phải xuống 19 px: cột Độ khó/Thời tiết cũ đã chuyển thành hai nút bấm vòng) */      /* cột phải bắt đầu bằng công tắc (không có dòng nhãn nhỏ phía trên) nên đẩy xuống để hàng Độ khó|Thời tiết thẳng hàng với hàng Từ|Đến bên trái */
   /* dải ga đỗ của chuyến (màn thiết lập): nằm giữa bảng giờ và hoạt ảnh tàu, rộng bằng bảng; chấm sáng = ga đỗ trong đoạn đã chọn (ga đi → ga đến) */
-  #menu #mRoute{display:none;position:relative;margin:6px 0 4px;touch-action:none;user-select:none} #menu #mTrainPrev.afterRoute{margin-top:-28px}      /* hoạt ảnh tàu kéo sát dải ga (khoảng trống phía trên hình tàu trong khung 134 px thừa 40–55 px) */
+  #menu #mRoute{display:none;position:relative;margin:6px 0 4px;touch-action:none;user-select:none} #menu #mTrainPrev.afterRoute{margin-top:-28px} #menu #mTrainPrev.afterRoute.tall{margin-top:6px}      /* tàu kiểm tra (E926, 923): thân cao, nóc sát dải ga nên hạ xuống một chút */      /* hoạt ảnh tàu kéo sát dải ga (khoảng trống phía trên hình tàu trong khung 134 px thừa 40–55 px) */
   #menu #mRoute .rl-line{position:absolute;height:2px;border-radius:1px;background:#34414f} #menu #mRoute .rl-lit{position:absolute;height:3px;border-radius:2px;margin-top:-.5px}
   #menu #mRoute .rl-dot{position:absolute;border-radius:50%;transform:translate(-50%,50%)} #menu #mRoute .rl-pass{width:5px;height:5px;background:#10161d;border:1.5px solid #4a5a6c;box-sizing:border-box} #menu #mRoute .rl-pass.on{border-color:var(--rc)}      /* ga không đỗ: chấm rỗng nhỏ (trong đoạn đã chọn thì viền theo màu tàu), không che đứt đoạn sáng */
   #menu #mRoute .rl-stop{width:9px;height:9px;background:#10161d;border:2px solid #4a5a6c;box-sizing:border-box} #menu #mRoute .rl-stop.on{border-color:var(--rc);background:var(--rc);box-shadow:0 0 8px var(--rc),0 0 2px #fff inset}
@@ -172,7 +176,7 @@
   #menu .row2{display:flex;gap:8px} #menu .row2 button{flex:1}
   #menu .lrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #243447;font-size:14px}
   #menu .lang{position:relative;width:min(62%,300px)}
-  #menu .set2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 16px;align-items:start;border-bottom:1px solid #243447;padding-bottom:8px} #menu .set2 .lrow,#menu .set2>label{flex-direction:column;align-items:stretch;gap:6px;border-bottom:0;margin:0;padding:8px 0 0;font-size:14px} #menu .set2 .lang{width:100%} #menu .set2 select{width:100%;height:38px;margin:0} #menu .set2 .lrow>span,#menu .set2>label{line-height:1.2} #menu .set2>label{display:flex} #menu .set2 .gcell{padding-top:calc(8px + 1.2em + 6px)} #menu .set2 .gbtn{display:flex;align-items:center;gap:8px;width:100%;height:38px;padding:0 10px;text-align:left;font-size:13px;line-height:1.1} #menu .set2 .gbtn .lamp{flex:none;width:9px;height:9px;border-radius:50%;background:#2a211b;box-shadow:inset 0 0 0 1px #5a4a3c} #menu .set2 .gbtn.on .lamp{background:#4cd68a;box-shadow:0 0 6px #4cd68a} #menu .set2 .gbtn.on{color:#fff;border-color:#4a7aa8}      /* nút bật/tắt kiểu chế độ bổ sung (có đèn), cao bằng hai ô chọn */      /* Ngôn ngữ và Cảnh vật chung một dòng (nhãn ở trên, ô chọn ở dưới) */
+  #menu .set2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:start;border-bottom:1px solid #243447;padding-bottom:8px} #menu .set2 .lrow,#menu .set2>label{flex-direction:column;align-items:stretch;gap:6px;border-bottom:0;margin:0;padding:8px 0 0;font-size:14px} #menu .set2 .lang{width:100%} #menu .set2 select{width:100%;height:38px;margin:0} #menu .set2 .lrow>span,#menu .set2>label{line-height:1.2} #menu .set2>label{display:flex} #menu .set2 .gcell{padding-top:calc(8px + 1.2em + 6px)} #menu .set2 .gbtn{display:flex;align-items:center;gap:8px;width:100%;height:38px;padding:0 10px;text-align:left;font-size:13px;line-height:1.1} #menu .set2 .gbtn .lamp{flex:none;width:9px;height:9px;border-radius:50%;background:#2a211b;box-shadow:inset 0 0 0 1px #5a4a3c} #menu .set2 .gbtn.on .lamp{background:#4cd68a;box-shadow:0 0 6px #4cd68a} #menu .set2 .gbtn.on{color:#fff;border-color:#4a7aa8}      /* nút bật/tắt kiểu chế độ bổ sung (có đèn), cao bằng hai ô chọn */      /* Ngôn ngữ và Cảnh vật chung một dòng (nhãn ở trên, ô chọn ở dưới) */
   #menu .lang button{display:flex;align-items:center;gap:10px;width:100%;height:38px;padding:0 10px;text-align:left}
   #menu .lang button .nm{flex:1} #menu .lang button .cv{color:var(--mut);font-size:11px}
   #menu .llist{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:5;background:#171c25;border:1px solid #33475e;border-radius:8px;padding:4px;display:flex;flex-direction:column;gap:2px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
@@ -247,7 +251,6 @@
     <label class="oldsel">Thời tiết <select id="weather"></select></label>
     <input id="seed" type="hidden" value="1">
     </div>
-    <span id="legBox" style="display:none"><label>Thêm chặng <select id="via"></select></label><div class="btns" style="margin-top:4px"><button id="viaAdd">Thêm</button><button id="viaClr">Xoá chặng</button></div><span id="viaList" style="color:#8aa0b5;font-size:12px"></span></span>
     <button id="start" class="go" style="width:100%">Bắt đầu / chạy lại (R)</button>
   </div>
   <div class="row" id="rowDisp" style="display:none">
@@ -277,7 +280,6 @@
   <div class="row">
     <div class="grp">Âm thanh và cảnh</div>
     <div id="sndHidden" style="display:none"><label class="inl"><input type="checkbox" id="snd" checked> âm thanh</label> <label class="inl" title="Phím J: tiếng ù trầm như trong cabin máy bay thương mại, thay cho tiếng chạy và gió thô"><input type="checkbox" id="cabin"> ù cabin (J)</label><input id="vol" type="range" min="0" max="100" value="60"></div>
-    <label>Cảnh vật <select id="scenery"><option value="full" selected>Đầy đủ (2 lớp)</option><option value="lite">Nhẹ (1 lớp)</option><option value="three">3D (thử nghiệm)</option></select></label>
     <label class="inl" title="Quầng sáng mạnh quanh cửa sổ ban đêm. Nặng hơn, có thể giật trên máy yếu"><input type="checkbox" id="glow"> Glow đèn đêm (nặng)</label>
   </div>
 </aside>
@@ -310,7 +312,7 @@
   <div class="scr" id="m-credits"><div class="wm" style="max-width:720px">
     <div class="hd"><button data-m="home">‹ Quay lại</button></div>
     <div class="cred"><h2>Ghi công tài nguyên</h2><p class="dim" style="font-size:13px">Game dùng tài nguyên của nhiều người. Mã nguồn theo MIT; các tài nguyên dưới đây giữ giấy phép riêng.</p>
-    <table><tr><td>Hình tàu 2D, hình mặt trước</td><td>K.Y. Chung (rail.kychung.com), CC BY-NC-ND 4.0</td></tr><tr><td>Bản đồ, nhà, đường, cây</td><td>© OpenStreetMap contributors, ODbL</td></tr><tr><td>Tiếng nền ga Odawara</td><td>Flavien Gillié, Internet Archive, Public Domain</td></tr><tr><td>Biểu tượng tab</td><td>JR West, Wikimedia Commons, CC BY-SA 4.0</td></tr><tr><td>Logo các công ty JR</td><td>Nhãn hiệu của các công ty JR; chỉ minh hoạ</td></tr><tr><td>Sơ đồ đường ga, logo tuyến</td><td>配線略図.net (haisenryakuzu.net), CC BY 4.0</td></tr><tr><td>Ranh giới tỉnh (bản đồ toàn quốc)</td><td>geoBoundaries (gbOpen), ODbL 1.0</td></tr><tr><td>Thời tiết thật</td><td>Open-Meteo.com, CC BY 4.0, phi thương mại</td></tr><tr><td>Động đất thật</td><td>P2P地震情報 (dữ liệu JMA)</td></tr><tr><td>Bố trí ga</td><td>Wikipedia tiếng Nhật, CC BY-SA 4.0</td></tr><tr><td>Lịch tàu thật 10/2026</td><td>JR East, JR West (dữ liệu thuộc chủ sở hữu)</td></tr><tr><td>Giai điệu ga Shinkansen</td><td>YouTube (bddFo2Vzi4A), phát qua trình nhúng, không lưu tệp</td></tr></table>
+    <table><tr><td>Hình tàu 2D, hình mặt trước</td><td>K.Y. Chung (rail.kychung.com), CC BY-NC-ND 4.0</td></tr><tr><td>Bản đồ, nhà, đường, cây</td><td>© OpenStreetMap contributors, ODbL</td></tr><tr><td>Tiếng nền ga Odawara</td><td>Flavien Gillié, Internet Archive, Public Domain</td></tr><tr><td>Biểu tượng tab</td><td>JR West, Wikimedia Commons, CC BY-SA 4.0</td></tr><tr><td>Logo các công ty JR</td><td>Nhãn hiệu của các công ty JR; chỉ minh hoạ</td></tr><tr><td>Sơ đồ đường ga, logo tuyến</td><td>配線略図.net (haisenryakuzu.net), CC BY 4.0</td></tr><tr><td>Hầm (vị trí, chiều dài, tên) và km thực các ga</td><td>西川紀明 (tanukiacademy.com/Shinkansen)</td></tr><tr><td>Ranh giới tỉnh (bản đồ toàn quốc)</td><td>geoBoundaries (gbOpen), ODbL 1.0</td></tr><tr><td>Thời tiết thật</td><td>Open-Meteo.com, CC BY 4.0, phi thương mại</td></tr><tr><td>Động đất thật</td><td>P2P地震情報 (dữ liệu JMA)</td></tr><tr><td>Bố trí ga</td><td>Wikipedia tiếng Nhật, CC BY-SA 4.0</td></tr><tr><td>Lịch tàu thật 10/2026</td><td>JR East, JR West (dữ liệu thuộc chủ sở hữu)</td></tr><tr><td>Giai điệu ga Shinkansen</td><td>YouTube (bddFo2Vzi4A), phát qua trình nhúng, không lưu tệp</td></tr></table>
     <p class="dim" style="font-size:12px;margin:10px 0 0">Bản rút gọn. Danh sách đầy đủ và cách báo gỡ tài nguyên nằm ở README và assets/NGUON.md.</p></div>
   </div></div>
   <div class="scr" id="m-settings"><div class="wm" style="max-width:780px">
@@ -345,6 +347,8 @@
 <script src="traincolors.js"></script>
 <script src="melody.js"></script>
 <script src="sim.js"></script>
+<script src="tunnel-names.js"></script>
+<script src="tunnel-kinds.js"></script>
 <script src="natcat.js"></script>
 <script src="store.js"></script>
 <script src="assets/fronts.js"></script>
@@ -399,10 +403,11 @@ const fmt = Sim.fmtT;
 Object.entries(Sim.DIFF).forEach(([k, d]) => $('diff').add(new Option(d.name, k, false, k === 'normal')));
 Object.entries(Sim.WEATHER).forEach(([k, v]) => { if (k === 'real') return; $('weather').add(new Option(v, k)); $('dWeather').add(new Option(v, k)); });
 for (let h = 6; h <= 20; h++) $('dHour').add(new Option(String(h).padStart(2, '0') + ':00', h, false, h === 8));
-Object.values(LINES).forEach(L => { $('line').add(new Option(_ln(Sim.lineOf(L.id)), L.id)); if (L.id === 'tsk') $('line').add(new Option(Sim.svcTitle('ky'), 'tsk~ky')); });      // 'tsk~ky' = Kyushu Shinkansen (các chuyến Tsubame), tách khỏi mục Tokaido – Sanyo – Kyushu
+Object.values(LINES).forEach(L => { $('line').add(new Option(_ln(Sim.lineOf(L.id)), L.id)); if (L.id === 'tsk') $('line').add(new Option(Sim.svcTitle('ky'), 'tsk~ky')); });
+[['tsk', 'dy', 'Doctor Yellow'], ['toh', 'ei', 'East i'], ['jts', 'ei', 'East i'], ['hok', 'ei', 'East i'], ['aki', 'ei', 'East i'], ['yam', 'ei', 'East i']].forEach(([id, k, nm]) => $('line').add(new Option(_tn(nm) + ' · ' + _ln(Sim.lineOf(id)), id + '~' + k)));      // tàu kiểm tra thành 'tuyến' riêng (16/12/2026): Doctor Yellow trên Tokaido–Sanyo–Kyushu; East i trên Tohoku–Hokkaido, Joetsu, Hokuriku, Akita, Yamagata (Nishi-Kyushu không có); chạy cả hai chiều      // 'tsk~ky' = Kyushu Shinkansen (các chuyến Tsubame), tách khỏi mục Tokaido – Sanyo – Kyushu
 const lineId = () => $('line').value.split('~')[0], svcSel = () => $('line').value.split('~')[1] || '';      // mã tuyến thật và bộ lọc chuyến của ô chọn
 const Lc = () => LINES[lineId()];
-const svcOk = (L, t) => L.id !== 'tsk' || (Sim.svcKey(L, t) === 'ky') === (svcSel() === 'ky');      // mục Kyushu chỉ có chuyến Kyushu; mục Tokaido – Sanyo – Kyushu không còn chuyến Kyushu
+const svcOk = (L, t) => { const k = svcSel(); if (k === 'dy' || k === 'ei') return !!Sim.INSPECT[t.v]; if (Sim.INSPECT[t.v]) return false; return L.id !== 'tsk' || (Sim.svcKey(L, t) === 'ky') === (k === 'ky'); };      // mục Kyushu chỉ có chuyến Kyushu; mục Tokaido – Sanyo – Kyushu không còn chuyến Kyushu
 const stOpt = (s, i, t) => { const o = new Option(_sk(s) + (t != null ? ' · ' + hhmm(t) : ''), i); o.dataset.rom = I18N.romKey(s); return o; };      // ô chọn ga: chữ hiển thị theo ngôn ngữ, dataset.rom giữ chữ La-tinh để lọc/chọn mặc định
 let realOn = false, realSnap = null, realNote = '';      // chế độ thực tế: bật/tắt, snapshot dữ liệu thật của chuyến sắp chạy, ghi chú nếu thiếu dữ liệu
 const nextStop = (t, now) => { const st = t.s.filter(e => !e[3]); return st.find((e, k) => k < st.length - 1 && e[2] != null && e[2] >= now); };      // ga kế tiếp còn rời ga từ giờ `now`
@@ -410,30 +415,19 @@ function trainList() {
   const L = Lc(), dir = $('dir').value, now = realOn ? RealMode.jstNow().sec : -1, live = t => realOn && !Sim.INSPECT[t.v]; $('train').innerHTML = '';
   L.trains.map((t, i) => [t, i]).filter(([t]) => t.d === dir && svcOk(L, t) && (!realOn || Sim.INSPECT[t.v] || RealMode.canDepart(t, now))).map(([t, i]) => [t, i, live(t) ? nextStop(t, now) : t.s[0]]).sort((a, b) => (a[2][2] || a[2][1]) - (b[2][2] || b[2][1])).forEach(([t, i, a]) => {
     const b = t.s[t.s.length - 1];
-    const opt = new Option(`${_tl(t.t, t.n)} · ${hhmm(a[2] != null ? a[2] : a[1])} ${_sk(L.stations[a[0]])} → ${_sk(L.stations[b[0]])} · ${Sim.VEH[t.v].name}${t.mir ? _t(' (ước)') : ''}`, i); opt.dataset.rom = `${t.t} ${t.n} ${_tl(t.t, t.n)} · ${hhmm(a[2] != null ? a[2] : a[1])} ${L.stations[a[0]].en} ${I18N.romKey(L.stations[a[0]])} → ${L.stations[b[0]].en} ${I18N.romKey(L.stations[b[0]])}`; $('train').add(opt);
+    const opt = new Option(`${_tl(t.t, t.n)} · ${hhmm(a[2] != null ? a[2] : a[1])} ${_sk(L.stations[a[0]])} → ${_sk(L.stations[b[0]])} · ${_vn(Sim.VEH[t.v].name)}${t.mir ? _t(' (ước)') : ''}`, i); opt.dataset.rom = `${t.t} ${t.n} ${_tl(t.t, t.n)} · ${hhmm(a[2] != null ? a[2] : a[1])} ${L.stations[a[0]].en} ${I18N.romKey(L.stations[a[0]])} → ${L.stations[b[0]].en} ${I18N.romKey(L.stations[b[0]])}`; $('train').add(opt);
   });
   const pref = realOn ? ([...$('train').options].find(o => !Sim.INSPECT[L.trains[+o.value].v]) || $('train').options[0]) : ([...$('train').options].find(o => /Nozomi|Hayabusa/.test(o.dataset.rom || o.text) && /→ (Shin-Osaka|Hakata|Shin-Aomori|Tokyo)/.test(o.dataset.rom || o.text)) || $('train').options[0]); if (pref) pref.selected = true;
   const none = realOn && !$('train').options.length; if (none) $('train').add(new Option(_t('Hết chuyến hôm nay (giờ Nhật {0})', RealMode.hhmm(now)), '')); $('start').disabled = none;
   stopList(); tpUpd();
 }
-let legsExtra = [], campaign = [];
-function legUpd() {
-  const rec = Lc().trains[+$('train').value], insp = rec && Sim.INSPECT[rec.v]; $('legBox').style.display = insp ? '' : 'none'; if (!insp) return;
-  const L = Lc(); $('viaList').textContent = legsExtra.length ? _t('Lộ trình: ') + [_s(L.stations[+$('from').value]), _s(L.stations[+$('to').value])].concat(legsExtra.map(i => _s(L.stations[i]))).join(' → ') : '';
-}
-$('viaAdd').onclick = () => { const to = +$('to').value, last = legsExtra.length ? legsExtra[legsExtra.length - 1] : to, v = +$('via').value; if (v === last) return; legsExtra.push(v); legUpd(); };
-$('viaClr').onclick = () => { legsExtra = []; legUpd(); };
+let campaign = [];
 function stopList() {
   const L = Lc(), rec = L.trains[+$('train').value]; if (!rec) return; const seq = rec.s.filter(e => !e[3]);
   $('from').innerHTML = ''; $('to').innerHTML = '';
-  if (Sim.INSPECT[rec.v]) {      // tàu kiểm tra: nhiệm vụ tự do, chọn ga đầu/cuối bất kỳ trên tuyến (chiều chạy suy ra từ thứ tự hai ga)
-    L.stations.forEach((s, i) => { $('from').add(stOpt(s, i)); $('to').add(stOpt(s, i)); });
-    $('from').selectedIndex = 0; $('to').selectedIndex = Math.min(L.stations.length - 1, Math.max(1, Math.floor(L.stations.length / 2)));
-    $('via').innerHTML = ''; L.stations.forEach((s, i) => $('via').add(stOpt(s, i))); legsExtra = []; legUpd(); return;
-  }
-  legsExtra = []; legUpd();
   const nowS = realOn ? RealMode.jstNow().sec : -1;
-  seq.forEach((e, k) => { if (k < seq.length - 1 && (!realOn || (e[2] != null && e[2] >= nowS))) $('from').add(stOpt(L.stations[e[0]], e[0], e[2] != null ? e[2] : e[1])); if (k > 0) $('to').add(stOpt(L.stations[e[0]], e[0], e[1] != null ? e[1] : e[2])); });      // ga đi kèm giờ khởi hành, ga đến kèm giờ đến theo lịch
+  const insp = !!Sim.INSPECT[rec.v];      // tàu kiểm tra: dừng ở mọi ga hành khách, chọn ga đi / ga đến bằng thanh trượt (không ghi giờ vì giờ dựng lúc chạy)
+  seq.forEach((e, k) => { if (k < seq.length - 1 && (!realOn || insp || (e[2] != null && e[2] >= nowS))) $('from').add(stOpt(L.stations[e[0]], e[0], insp ? null : e[2] != null ? e[2] : e[1])); if (k > 0) $('to').add(stOpt(L.stations[e[0]], e[0], insp ? null : e[1] != null ? e[1] : e[2])); });      // ga đi kèm giờ khởi hành, ga đến kèm giờ đến theo lịch
   $('from').selectedIndex = 0; const pt = [...$('to').options].find(o => /^(Nagoya|Sendai)$/.test((o.dataset.rom || o.text).split('|')[0])); if (pt) pt.selected = true; else $('to').selectedIndex = $('to').options.length - 1;
   if ($('from').onchange) $('from').onchange();      // chọn lại ga đến hợp lệ (khi ga đi mặc định không còn là ga đầu)
 }
@@ -504,8 +498,8 @@ function mxHtml() {      // ô thả nhiều lựa chọn: bấm một chế đ�
 function boardUpd(key) {      // bảng giờ tàu kiểu ga (thiết kế lại 10/12/2026): hàng đầu = ô chọn tuyến, nút chiều, ô thả Độ khó và Thời tiết, bên phải mẫu tàu · tên tuyến ngôn ngữ kia; dòng chuyến bấm để mở danh sách chuyến; chuyến ghép (Tohoku + mini) hiện hai dòng như bảng thật
   const bd = $('mBoard'), L = Lc(), rec = L && L.trains[+$('train').value], esc = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const lv = $('line').selectedOptions[0].value, lc = LINE_COL[lv] ? onDark(LINE_COL[lv], [13, 9, 7]) : '#5aa0ff'; bd.style.setProperty('--lcr', [1, 3, 5].map(i => parseInt(lc.substr(i, 2), 16)).join(','));
-  const dd = (sid, lab, cls, shown) => { const s = $(sid), cur = s.selectedOptions[0]; return '<div class="ltitle"><button class="lsel ' + cls + '" type="button"' + (s.disabled ? ' disabled' : '') + '>' + (lab ? '<small>' + esc(lab) + '</small>' : '') + '<span class="vv">' + esc(shown != null ? shown : cur ? cur.text : '') + '</span><span class="cv">▼</span></button><div class="lmenu" data-sel="' + sid + '">'
-    + [...s.options].map(o => '<div data-v="' + esc(o.value) + '"' + (cur && o.value === cur.value ? ' class="sel"' : '') + (o.disabled ? ' data-off="1"' : '') + '>' + esc(o.text) + '</div>').join('') + '</div></div>'; };
+  const dd = (sid, lab, cls, shown) => { const s = $(sid), cur = s.selectedOptions[0]; return '<div class="ltitle"><button class="lsel ' + cls + '" type="button"' + (s.disabled ? ' disabled' : '') + '>' + (lab ? '<small>' + esc(lab) + '</small>' : '') + '<span class="vv"' + (cur && pickColor(s, cur) ? ' style="color:' + pickColor(s, cur) + '"' : '') + '>' + esc(shown != null ? shown : cur ? cur.text : '') + '</span><span class="cv">▼</span></button><div class="lmenu" data-sel="' + sid + '">'
+    + [...s.options].map(o => { const pc = pickColor(s, o); return '<div data-v="' + esc(o.value) + '"' + (cur && o.value === cur.value ? ' class="sel"' : '') + (o.disabled ? ' data-off="1"' : '') + (pc ? ' style="color:' + pc + '"' : '') + '>' + esc(o.text) + '</div>'; }).join('') + '</div></div>'; };      // màu từng mục: độ khó theo DIFF_COL (pickColor)
   const down = $('dir').value === 'down';
   let right = '', row = '<span class="warn">' + esc($('train').options[0] ? $('train').options[0].text : '') + '</span>';
   if (rec && $('from').value && $('to').value) {
@@ -517,37 +511,45 @@ function boardUpd(key) {      // bảng giờ tàu kiểu ga (thiết kế lại
     const e0 = rec.s.filter(e => !e[3]).find(e => e[0] === +$('from').value), tm = e0 ? (e0[2] != null ? e0[2] : e0[1]) : null;
     const unit = ci && ci.role === 'mini' ? ci.mini : rec.v, cars = coupled && Sim.VEH[key] ? Sim.VEH[key].cars : (Sim.VEH[unit] || {}).cars;
     const nums = [...new Set(parts.map(p => p[0].n))].join('/'), sec = I18N.lang === 'ja' ? Sim.svcOf(L, rec).en : Sim.svcOf(L, rec).ja, vm = Sim.VEH[key] || Sim.VEH[rec.v];
-    right = '<b>' + esc(vm ? vm.name : rec.v) + '</b> · ' + esc(sec);
-    row = '<span class="bt">' + (tm == null ? '--:--' : hhmm(tm)) + '</span><span class="by">' + parts.map(p => '<div style="color:' + col(p[0]) + '">' + esc(_tn(p[0].t)) + '</div>').join('') + '</span><span class="bn" style="color:' + col(parts[0][0]) + '">' + esc(nums) + '</span><span class="bf"><div>' + esc(_s(fromSt)) + '</div></span><span class="bd">' + dests.map(d => '<div>' + esc(d) + '</div>').join('') + '</span><span class="bm">' + (cars ? _t('{0} toa', cars) : '') + '</span>';
+    right = '<b>' + esc(vm ? _vn(vm.name) : rec.v) + '</b> · ' + esc(sec);
+    const insp = !!Sim.INSPECT[rec.v], tShow = insp ? (Sim.inspectPlan(L, rec.v, +$('from').value, +$('to').value).t0) : tm;      // tàu kiểm tra: giờ xuất phát sớm nhất cho đoạn đã chọn (giãn 5 phút sau chuyến khách cuối qua từng ga của đoạn)
+    row = '<span class="bt">' + (tShow == null ? '--:--' : hhmm(tShow)) + '</span><span class="by">' + parts.map(p => '<div style="color:' + col(p[0]) + '">' + esc(_tn(p[0].t)) + '</div>').join('') + '</span><span class="bn" style="color:' + col(parts[0][0]) + '">' + esc(nums) + '</span><span class="bf"><div>' + esc(_s(fromSt)) + '</div></span><span class="bd">' + dests.map(d => '<div>' + esc(d) + '</div>').join('') + '</span><span class="bm">' + (cars ? _t('{0} toa', cars) : '') + '</span>';
   }
   const ln = $('line').selectedOptions[0];
-  bd.innerHTML = '<div class="bh">' + '<div class="ltitle"><button class="lsel" type="button"><span class="vv">' + esc(ln ? ln.text.replace(/\s*\([^)]*\)\s*$/, '') : '') + '</span><span class="cv">▼</span></button><div class="lmenu" data-sel="line">' + [...$('line').options].map(o => '<div data-v="' + esc(o.value) + '"' + (o.value === lv ? ' class="sel"' : '') + '>' + esc(o.text) + '</div>').join('') + '</div></div>'
+  bd.innerHTML = '<div class="bh">' + '<div class="ltitle"><button class="lsel" type="button"><span class="vv">' + esc(ln ? ln.text.replace(/\s*\([^)]*\)\s*$/, '') : '') + '</span><span class="cv">▼</span></button><div class="lmenu" data-sel="line">' + [...$('line').options].map(o => { const pc = pickColor($('line'), o); return '<div data-v="' + esc(o.value) + '"' + (o.value === lv ? ' class="sel"' : '') + (pc ? ' style="color:' + pc + '"' : '') + '>' + esc(o.text) + '</div>'; }).join('') + '</div></div>'
     + '<button class="dirbtn" id="bDir" type="button"><span>' + (down ? '↓ ' + _t('Xuống') : '↑ ' + _t('Lên')) + '</span><span class="cv">⇅</span></button>' + dd('diff', _t('Độ khó'), 'pl') + mxHtml() + '<div class="rt">' + right + '</div></div>'
     + '<div class="bc"><span>' + _t('Giờ') + '</span><span>' + _t('Tên tàu') + '</span><span>' + _t('Số hiệu') + '</span><span>' + _t('Ga đi') + '</span><span>' + _t('Ga đến') + '</span><span>' + _t('Ghi chú') + '</span></div><div class="br" id="mBrow">' + row + '</div><div id="tlist"></div>';
   bd.style.display = 'block';
 }
 (function () {      // bảng LED bấm được: chọn tuyến / độ khó / thời tiết, đổi chiều, mở danh sách chuyến (ủy quyền sự kiện vì bảng được dựng lại mỗi lần cập nhật; các ô chọn cũ vẫn là nguồn dữ liệu, ẩn đi)
   const bd = $('mBoard'), fire = (el, v) => { el.value = v; el.dispatchEvent(new Event('change')); }, closeAll = () => { mxOpen = false; bd.querySelectorAll('.lmenu.open').forEach(m => m.classList.remove('open')); const t = $('tlist'), r = $('mBrow'); if (t) t.classList.remove('open'); if (r) r.classList.remove('open'); };
-  let tq = { c: '', v: '' };      // ô tìm đang mở trên tiêu đề danh sách: c = cột (name / no / from / dest), v = chữ đã gõ
+  const TQ0 = () => ({ name: '', no: '', from: '', dest: '', ed: '', hd: false });
+  let tq = TQ0();      // các bộ lọc của danh sách chuyến, dùng ĐỒNG THỜI (AND): name = mã mác tàu chọn ở ô thả (Nozomi…), no / from / dest = chữ gõ ở Số hiệu / Ga đi / Ga đến; ed = cột đang hiện ô nhập
   const norm = x => String(x || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '');
   const stHay = st => st.en + ' ' + (st.jp || '') + ' ' + ((window.STATION_KANA && STATION_KANA[st.jp]) || '') + ' ' + I18N.romKey(st);
   function trainRows() {      // danh sách chuyến (đã lọc theo ô tìm): giờ đi, tên chuyến, mã chuyến, ga đi (ga đầu của chuyến), ga đến (ga cuối; bản Nhật có hiragana trong ngoặc)
-    const L = Lc(), now = realOn ? RealMode.jstNow().sec : -1, esc = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;'), q = norm(tq.v).trim(); let h = '', n = 0;
+    const L = Lc(), now = realOn ? RealMode.jstNow().sec : -1, esc = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;'), qn = norm(tq.no).trim(), qf = norm(tq.from).trim(), qd = norm(tq.dest).trim(); let h = '', n = 0;
     [...$('train').options].forEach(o => { const t = L.trains[+o.value]; if (!t) return; const a = (realOn && !Sim.INSPECT[t.v] && nextStop(t, now)) || t.s[0], first = L.stations[a[0]], last = L.stations[t.s[t.s.length - 1][0]];
-      if (q) { const hay = tq.c === 'no' ? norm(t.n) : tq.c === 'name' ? norm(t.t + ' ' + _tn(t.t)) : tq.c === 'from' ? norm(stHay(first)) : norm(stHay(last)); if (!hay.includes(q)) return; }
+      if (tq.name && t.t !== tq.name) return; if (qn && !norm(t.n).includes(qn)) return; if (qf && !norm(stHay(first)).includes(qf)) return; if (qd && !norm(stHay(last)).includes(qd)) return;      // mọi bộ lọc đang có phải cùng khớp
       const col = (window.TRAIN_COL && TRAIN_COL[t.t]) || '#e8eef5'; n++;
       h += '<div class="g4 tr' + (o.selected ? ' sel' : '') + '" data-v="' + o.value + '"><span class="bt">' + hhmm(a[2] != null ? a[2] : a[1]) + '</span><span class="by" style="color:' + col + '">' + esc(_tn(t.t)) + '</span><span class="bn" style="color:' + col + '">' + esc(t.n) + '</span><span class="bf">' + esc(_sk(first)) + '</span><span class="bd">' + esc(_sk(last)) + '</span></div>'; });
     return h || '<div class="warn">' + _t('Không có kết quả.') + '</div>';
   }
-  function trainHead() {      // tiêu đề: bấm Tên tàu / Số hiệu / Ga đi / Ga đến thì ô đó thành ô nhập, gõ tới đâu lọc tới đó
-    const cell = (c, txt) => tq.c === c ? '<input class="hi" data-c="' + c + '" value="' + String(tq.v).replace(/"/g, '&quot;') + '" placeholder="' + txt + '" autocomplete="off" spellcheck="false">' : '<span class="hc" data-c="' + c + '">' + txt + '</span>';
-    return '<div class="g4 th"><span>' + _t('Giờ') + '</span>' + cell('name', _t('Tên tàu')) + cell('no', _t('Số hiệu')) + cell('from', _t('Ga đi')) + cell('dest', _t('Ga đến')) + '</div>';
+  const anyQ = () => !!(tq.name || tq.no || tq.from || tq.dest);
+  function trainHead() {      // tiêu đề: Tên tàu = ô thả (các mác tàu có trong danh sách), Số hiệu / Ga đi / Ga đến: bấm thì thành ô nhập; các bộ lọc dùng cùng lúc; nút Đặt lại (sát mép phải) xoá hết
+    const L = Lc(), types = []; [...$('train').options].forEach(o => { const t = L.trains[+o.value]; if (t && !types.includes(t.t)) types.push(t.t); }); if (tq.name && (types.length < 2 || !types.includes(tq.name))) tq.name = '';
+    const att = x => String(x).replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    const cell = (c, txt) => (tq.ed === c || tq[c]) ? '<input class="hi" data-c="' + c + '" value="' + att(tq[c]) + '" placeholder="' + att(txt) + '" autocomplete="off" spellcheck="false">' : '<span class="hc" data-c="' + c + '">' + txt + '</span>';
+    const tcol = t => (window.TRAIN_COL && TRAIN_COL[t]) || '#e8eef5', cur = tq.name ? _tn(tq.name) : _t('Tên tàu');
+    const sel = types.length < 2 ? '<span>' + _t('Tên tàu') + '</span>' : '<div class="hdd"><button class="hdb' + (tq.name ? ' on' : '') + '" type="button"><span class="vv"' + (tq.name ? ' style="color:' + tcol(tq.name) + '"' : '') + '>' + att(cur) + '</span><span class="cv">▼</span></button><div class="hdm' + (tq.hd ? ' open' : '') + '"><div data-hv=""' + (tq.name ? '' : ' class="sel"') + '>' + _t('Tên tàu') + '</div>' + types.map(t => '<div data-hv="' + att(t) + '"' + (t === tq.name ? ' class="sel"' : '') + ' style="color:' + tcol(t) + '">' + att(_tn(t)) + '</div>').join('') + '</div></div>';      // tuyến chỉ có một mác tàu (Komachi, Tsubasa…): chỉ hiện nhãn; ô thả tự dựng theo kiểu bảng LED (không dùng select gốc của trình duyệt)
+    return '<div class="g4 th"><span>' + _t('Giờ') + '</span>' + sel + cell('no', _t('Số hiệu')) + cell('from', _t('Ga đi')) + cell('dest', _t('Ga đến')) + '<button class="hreset" type="button"' + (anyQ() ? '' : ' disabled') + '>' + _t('Đặt lại') + '</button></div>';
   }
   const sbw = () => { const t = $('tlist'), r = t.querySelector('.rows'); if (r) t.style.setProperty('--sbw', (r.offsetWidth - r.clientWidth) + 'px'); };      // bề rộng thanh cuộn của danh sách: tiêu đề chừa đúng chỗ đó để các cột thẳng hàng
-  const refresh = () => { $('tlist').innerHTML = trainHead() + '<div class="rows">' + trainRows() + '</div>'; sbw(); };
-  function trainPick() { tq = { c: '', v: '' }; refresh(); $('tlist').classList.add('open'); $('mBrow').classList.add('open'); sbw(); const s = $('tlist').querySelector('.sel'); if (s) s.scrollIntoView({ block: 'center' }); }
-  bd.addEventListener('input', e => { const i = e.target.closest('#tlist .hi'); if (!i) return; tq.v = i.value; $('tlist').querySelector('.rows').innerHTML = trainRows(); sbw(); });
-  bd.addEventListener('keydown', e => { const i = e.target.closest('#tlist .hi'); if (!i) return; if (e.key === 'Escape') { e.stopPropagation(); tq = { c: '', v: '' }; refresh(); } if (e.key === 'Enter') { const f = $('tlist').querySelector('.tr'); if (f) fire($('train'), f.dataset.v); } });
+  const refresh = () => { $('tlist').innerHTML = trainHead() + '<div class="rows">' + trainRows() + '</div>'; sbw(); if (tq.ed) { const f = $('tlist').querySelector('.hi[data-c="' + tq.ed + '"]'); if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); } } };
+  const rowsUpd = () => { $('tlist').querySelector('.rows').innerHTML = trainRows(); const rb = $('tlist').querySelector('.hreset'); if (rb) rb.disabled = !anyQ(); sbw(); };
+  function trainPick() { tq = TQ0(); refresh(); $('tlist').classList.add('open'); $('mBrow').classList.add('open'); sbw(); const s = $('tlist').querySelector('.sel'); if (s) s.scrollIntoView({ block: 'center' }); }
+  bd.addEventListener('input', e => { const i = e.target.closest('#tlist .hi'); if (!i) return; tq[i.dataset.c] = i.value; rowsUpd(); });
+  bd.addEventListener('keydown', e => { const i = e.target.closest('#tlist .hi'); if (!i) return; if (e.key === 'Escape') { e.stopPropagation(); tq[i.dataset.c] = ''; tq.ed = ''; refresh(); } if (e.key === 'Enter') { const f = $('tlist').querySelector('.tr'); if (f) fire($('train'), f.dataset.v); } });
   bd.addEventListener('click', e => { const t = e.target;
     const mi = t.closest('.lmenu.multi [data-m]'); if (mi) { const cb = $(mi.dataset.m); if (cb.disabled) return; cb.checked = !cb.checked; cb.dispatchEvent(new Event('change', { bubbles: true })); setTimeout(() => { mi.parentElement.querySelectorAll('[data-m]').forEach(d => { const c = $(d.dataset.m); d.classList.toggle('on', c.checked); d.classList.toggle('off', c.disabled); }); const dd = bd.querySelector('.md'); if (dd) dd.innerHTML = MX.map(([id]) => '<s' + ($(id).checked ? ' class="on"' : '') + '></s>').join(''); }, 0); return; }      // chế độ bổ sung: bật/tắt, không đóng ô thả
     if (t.closest('.lmenu.multi')) return;
@@ -556,31 +558,37 @@ function boardUpd(key) {      // bảng giờ tàu kiểu ga (thiết kế lại
       if (sid !== 'line') { closeAll(); const vv = m.parentElement.querySelector('.vv'); if (vv) vv.textContent = it.textContent; m.querySelectorAll('div').forEach(d => d.classList.toggle('sel', d === it)); } return; }      // đổi tuyến dựng lại cả bảng; độ khó / thời tiết chỉ cập nhật chữ trên nút
     if (t.closest('#bDir')) { fire($('dir'), $('dir').value === 'down' ? 'up' : 'down'); return; }
     const tr = t.closest('#tlist .tr'); if (tr) { fire($('train'), tr.dataset.v); return; }
-    const hc = t.closest('#tlist .hc'); if (hc) { tq = { c: hc.dataset.c, v: '' }; refresh(); const i = $('tlist').querySelector('.hi'); if (i) i.focus(); return; }
+    { const hb = t.closest('#tlist .hdb'); if (hb) { const m = hb.parentElement.querySelector('.hdm'); m.classList.toggle('open'); tq.hd = m.classList.contains('open'); return; }
+      const hv = t.closest('#tlist .hdm [data-hv]'); if (hv) { tq.name = hv.dataset.hv; tq.hd = false; refresh(); return; }
+      if (tq.hd && t.closest('#tlist')) { tq.hd = false; const m = $('tlist').querySelector('.hdm'); if (m) m.classList.remove('open'); } }      // bấm chỗ khác trong danh sách thì đóng ô thả
+    if (t.closest('#tlist .hreset')) { tq = TQ0(); refresh(); return; }
+    const hc = t.closest('#tlist .hc'); if (hc) { tq.ed = hc.dataset.c; refresh(); return; }
     if (t.closest('#tlist')) return;
-    if (t.closest('#mBrow')) { const o = $('tlist').classList.contains('open'); closeAll(); if (!o) trainPick(); } });
+    if (t.closest('#mBrow')) { const rr = Lc().trains[+$('train').value]; if (rr && Sim.INSPECT[rr.v]) return; const o = $('tlist').classList.contains('open'); closeAll(); if (!o) trainPick(); } });
   document.addEventListener('click', e => { if (!e.composedPath().includes(bd)) closeAll(); });      // composedPath: phần tử vừa bấm có thể đã bị dựng lại (ô tìm) nên closest() sẽ sai
 })();
 const RS = { pos: [], seq: [], stops: [], lo: 0, hi: 0 };      // trạng thái dải ga lần dựng cuối (cho thao tác kéo A, B)
 function routeUpd() {      // dải ga của chuyến đang chọn: đủ ga từ đầu đến cuối chuyến; chấm sáng = ga đỗ nằm trong đoạn từ ga đi tới ga đến; ga không đỗ chỉ là dấu chấm nhỏ
   const el = $('mRoute'), L = Lc(), rec = L && L.trains[+$('train').value];
-  if (!el || !rec || Sim.INSPECT[rec.v] || !$('from').value || !$('to').value) { if (el) el.style.display = 'none'; $('mTrainPrev').classList.remove('afterRoute'); return; }
+  if (!el || !rec || !$('from').value || !$('to').value) { if (el) el.style.display = 'none'; $('mTrainPrev').classList.remove('afterRoute'); return; }
   $('mTrainPrev').classList.add('afterRoute'); el.style.display = 'block'; const W = el.clientWidth; if (W < 50) return;      // màn thiết lập đang ẩn: ResizeObserver sẽ vẽ lại khi hiện
   const ja = I18N.lang === 'ja', col = (window.TRAIN_COL && TRAIN_COL[rec.t]) || '#4aa3ff', seq = rec.s, S = k => L.stations[seq[k][0]];
   const a = seq.findIndex(e => e[0] === +$('from').value), b = seq.findIndex(e => e[0] === +$('to').value), lo = a < 0 || b < 0 ? 0 : Math.min(a, b), hi = a < 0 || b < 0 ? seq.length - 1 : Math.max(a, b);
   const stops = seq.map((e, k) => k).filter(k => !seq[k][3]); if (stops.length < 2) { el.style.display = 'none'; $('mTrainPrev').classList.remove('afterRoute'); return; }
+  const mini = lineId() === 'yam' || lineId() === 'aki', disp = stops, dset = new Set(disp);      // hai tuyến mini: các ga đỗ (của tàu khách; tàu kiểm tra cũng chỉ đỗ các ga đó) trải đều trên dải, mọi ga trong đoạn đi–đến đều sáng
   const MIN = ja ? 23 : 19, hex = col.replace('#', ''), rgb = [0, 2, 4].map(i => parseInt(hex.substr(i, 2), 16)).join(',');
   el.style.setProperty('--rc', col); el.style.setProperty('--rcr', rgb);
   const mk = (cls, txt) => { const d = document.createElement('div'); d.className = cls; if (txt != null) d.textContent = txt; return d; };
   // bố trí ngang: khoảng cách giữa hai ga đỗ liền kề lấy theo km nhưng không nhỏ hơn MIN px (Tokyo – Ueno, Tokyo – Shinagawa gần nhau vẫn tách được); ga không đỗ nằm theo km trong đoạn của nó
-  const place = (padL, padR) => { const usable = W - padL - padR, dk = i => Math.abs(S(stops[i + 1]).km - S(stops[i]).km), tot = stops.slice(1).reduce((s, _, i) => s + dk(i), 0) || 1; let kmin = tot * MIN / usable, w = [];
-    for (let it = 0; it < 6; it++) { w = stops.slice(1).map((_, i) => Math.max(dk(i), kmin)); const sw = w.reduce((s, v) => s + v, 0); kmin = sw * MIN / usable; }
+  const place = (padL, padR) => { const usable = W - padL - padR, dk = i => Math.abs(S(disp[i + 1]).km - S(disp[i]).km), tot = disp.slice(1).reduce((s, _, i) => s + dk(i), 0) || 1; let kmin = tot * MIN / usable, w = [];
+    for (let it = 0; it < 6; it++) { w = disp.slice(1).map((_, i) => Math.max(dk(i), kmin)); const sw = w.reduce((s, v) => s + v, 0); kmin = sw * MIN / usable; }
+    if (mini) w = w.map(() => 1);
     const sw = w.reduce((s, v) => s + v, 0), px = [padL]; w.forEach(v => px.push(px[px.length - 1] + v / sw * usable)); const pos = new Array(seq.length);
-    stops.forEach((k, i) => { pos[k] = px[i]; if (i < stops.length - 1) { const k2 = stops[i + 1], d = S(k2).km - S(k).km || 1; for (let j = k + 1; j < k2; j++) pos[j] = px[i] + (px[i + 1] - px[i]) * (S(j).km - S(k).km) / d; } }); return pos; };
+    disp.forEach((k, i) => { pos[k] = px[i]; if (i < disp.length - 1) { const k2 = disp[i + 1], d = S(k2).km - S(k).km || 1; for (let j = k + 1; j < k2; j++) pos[j] = px[i] + (px[i + 1] - px[i]) * (S(j).km - S(k).km) / d; } }); return pos; };
   const build = (padR, H) => { el.innerHTML = ''; el.style.height = H + 'px'; const pos = place(18, padR + 10), y = 16, names = []; RS.pos = pos;
-    const line = mk('rl-line'); line.style.left = pos[stops[0]] + 'px'; line.style.width = (pos[stops[stops.length - 1]] - pos[stops[0]]) + 'px'; line.style.bottom = (y - 1) + 'px'; el.appendChild(line);
+    const line = mk('rl-line'); line.style.left = pos[disp[0]] + 'px'; line.style.width = (pos[disp[disp.length - 1]] - pos[disp[0]]) + 'px'; line.style.bottom = (y - 1) + 'px'; el.appendChild(line);
     const lit = mk('rl-lit'); lit.style.left = pos[lo] + 'px'; lit.style.width = (pos[hi] - pos[lo]) + 'px'; lit.style.bottom = (y - 1.5) + 'px'; lit.style.background = col; lit.style.boxShadow = '0 0 8px ' + col; el.appendChild(lit);
-    seq.forEach((e, k) => { const stop = !e[3], on = stop && k >= lo && k <= hi, inR = k >= lo && k <= hi, d = mk('rl-dot ' + (stop ? 'rl-stop' + (on ? ' on' : '') : 'rl-pass' + (inR ? ' on' : ''))); d.dataset.k = k; d.style.left = pos[k] + 'px'; d.style.bottom = y + 'px'; el.appendChild(d);
+    seq.forEach((e, k) => { const stop = mini ? dset.has(k) : !e[3], on = stop && k >= lo && k <= hi, inR = k >= lo && k <= hi, d = mk('rl-dot ' + (stop ? 'rl-stop' + (on ? ' on' : '') : 'rl-pass' + (inR ? ' on' : ''))); d.dataset.k = k; d.style.left = pos[k] + 'px'; d.style.bottom = y + 'px'; el.appendChild(d);
       if (stop) { const n = mk('rl-name ' + (ja ? 'vert' : 'lat') + (on ? ' on' : ''), _s(S(k))); n.dataset.k = k; n.style.left = pos[k] + 'px'; n.style.bottom = (y + 12) + 'px'; el.appendChild(n); names.push([n, pos[k]]); } });
     [['A', lo, '始'], ['B', hi, '終']].forEach(([w, k, ch]) => { const h = mk('rl-h ' + w, ch); h.dataset.w = w; h.style.left = pos[k] + 'px'; h.style.bottom = y + 'px'; el.appendChild(h); });      // núm 始 (bắt đầu = ga đi) và 終 (kết thúc = ga đến): kéo để đổi đoạn chạy
     return names; };
@@ -603,17 +611,17 @@ function routeUpd() {      // dải ga của chuyến đang chọn: đủ ga t�
 })();
 const SMAP = { N700: 'n700', N700S: 'n700s', 'N700-8': 'n700s8', S800: 's800', E5: 'e5', E7: 'e7', H5: 'h5', E6: 'e6', E8: 'e8', T4: 't4', E926: 'e926', E2: 'e2', 'E5+E6': 'e5', 'E5+E8': 'e5', 'E6+E5': 'e6', 'E8+E5': 'e8', 'N700S-6': 'kamome' };      // mã tàu -> tên dải ảnh xem trước
 function tpUpd() {      // hoạt ảnh đoàn tàu của chuyến đang chọn (mũi quay theo hướng chạy như màn 2D); không có ảnh thì dùng ảnh tĩnh pv_*.png; không có gì thì ẩn
-  const box = $('mTrainPrev'), im = $('mTpImg'), L = Lc(), rec = L && L.trains[+$('train').value]; $('m-setup').classList.toggle('insp', !!(rec && Sim.INSPECT[rec.v])); if (!rec) { PV.reset(); boardUpd(); $('mRoute').style.display = 'none'; box.classList.remove('afterRoute'); im.style.display = 'none'; return; }
+  const box = $('mTrainPrev'), im = $('mTpImg'), L = Lc(), rec = L && L.trains[+$('train').value]; $('m-setup').classList.remove('insp');      // tàu kiểm tra không còn dùng ô chọn ga cũ: dùng dải ga (kéo A, B)
+   if (!rec) { PV.reset(); boardUpd(); $('mRoute').style.display = 'none'; box.classList.remove('afterRoute'); im.style.display = 'none'; return; }
   let key = $('vehSel').value || rec.v; const down = $('dir').value === 'down', fd = !!Sim.lineOf(lineId()).meta.flipDown, hr = down ? !fd : fd, ci = !$('vehSel').value && Sim.coupleOf(rec);
   if (ci && ci.role === 'toh') key = down ? ci.mini + '+E5' : 'E5+' + ci.mini;      // chuyến Tohoku có Komachi/Tsubasa đi cùng: hiện cả đoàn ghép (mini ở phía bắc: đầu khi xuống, đuôi khi lên)
-  box.className = hr ? 'hr' : 'hl'; boardUpd(key); routeUpd(); PV.show(key, hr); if (box.querySelector('.ptr')) return;
+  box.className = (hr ? 'hr' : 'hl') + (Sim.INSPECT[rec.v] ? ' tall' : ''); boardUpd(key); routeUpd(); PV.show(key, hr); if (box.querySelector('.ptr')) return;
   const nm0 = SMAP[rec.v] || 'n700', nm = window.PREVIEW && !PREVIEW[nm0] ? nm0.replace(/8$/, '') : nm0, m = window.PREVIEW && PREVIEW[nm]; if (!m) { im.style.display = 'none'; return; }
   const k = 1.7 * 13.9 / m.ppm; im.style.height = Math.round(m.h * k) + 'px'; im.style.width = Math.round(m.w * k) + 'px'; im.onerror = () => { im.style.display = 'none'; }; im.src = 'assets/pv_' + nm + '.png' + (m.v ? '?v=' + m.v : ''); im.style.display = 'block';
 }
 function vehUpd() { $('vehBox').style.display = 'none'; $('vehSel').value = ''; }      // ô chọn 'Đoàn' (mặc định / E2-1000) không còn dùng nên luôn ẩn; giữ phần tử để mã khác không lỗi
-$('to').addEventListener('change', () => { legsExtra = []; legUpd(); });
 $('from').onchange = () => {
-  const rec = Lc().trains[+$('train').value]; if (Sim.INSPECT[rec.v]) { if ($('from').value === $('to').value) $('to').selectedIndex = (+$('from').value === 0) ? 1 : 0; legsExtra = []; legUpd(); return; }
+  const rec = Lc().trains[+$('train').value];
   const seq = rec.s.filter(e => !e[3]).map(e => e[0]), f = seq.indexOf(+$('from').value);
   [...$('to').options].forEach(o => o.disabled = seq.indexOf(+o.value) <= f);
   if ($('to').selectedOptions[0] && $('to').selectedOptions[0].disabled) { const ok = [...$('to').options].reverse().find(o => !o.disabled); if (ok) ok.selected = true; }
@@ -652,7 +660,7 @@ setInterval(async () => {
 // bấm Bắt đầu ở chế độ thực tế: kiểm tra chuyến chưa rời ga, chụp dữ liệu thật (thời tiết + động đất) vào realSnap; lỗi mạng thì chạy tiếp bằng thời tiết ngẫu nhiên
 async function realPrepare() {
   const L = Lc(), rec = L.trains[+$('train').value]; if (!rec) return false; const mission = Sim.INSPECT[rec.v], from = +$('from').value, to = +$('to').value; let tFrom, lo = Math.min(from, to), hi = Math.max(from, to);
-  if (mission) { const tr = Sim.makeMission(lineId(), [from, to].concat(legsExtra), rec.v, 0); if (!tr) return false; tFrom = tr.t0; for (const i of legsExtra) { lo = Math.min(lo, i); hi = Math.max(hi, i); } }
+  if (mission) { const tr = Sim.makeMission(lineId(), [from, to], rec.v, 0); if (!tr) return false; tFrom = tr.t0; }
   else { const e = rec.s.find(e => e[0] === from && !e[3]); tFrom = e ? e[2] : null; if (tFrom == null || tFrom < RealMode.jstNow().sec) { alert(_t('Chuyến này đã rời ga {0}. Hãy chọn chuyến khác.', _s(L.stations[from]))); trainList(); return false; } }
   const btn = $('start'), txt = btn.textContent; btn.disabled = true; btn.textContent = _t('Đang lấy dữ liệu thật…');
   try { realSnap = await RealMode.snapshot(L, lo, hi, tFrom); } finally { btn.disabled = false; btn.textContent = txt; }
@@ -666,7 +674,7 @@ function sceneState() {
   const r = Object.assign({}, recipe || {}); delete r.rec, delete r.carryT0; const L = W.lead, st = {
     v: 1, build: window.CAB_BUILD || '', at: new Date().toISOString(), recipe: r, carryT0: recipe && recipe.carryT0, t0: W.trip.t0, wt: +W.t.toFixed(2), x: +T.x.toFixed(2), vel: +T.v.toFixed(3), phase: T.phase, k: T.k, door: T.door, dwellT: +T.dwellT.toFixed(1), openT: +(T.openT || 0).toFixed(1), minOpen: T.minOpen,
     running: W.running, started: T.started, termPick: W.termPick || null, atcOn: T.atcOn, atcMode: T.atcMode, lamp: T.lamp, wiper: T.wiper, pw: T.pw, bk: T.bk, ebLatch: !!T.ebLatch, cs: T.cs, label: W.trip.label, dir: W.dir, station: (T.M[Math.min(T.k, T.M.length - 1)] || {}).name,
-    lead: L ? { x: +L.x.toFixed(2), v: +L.v.toFixed(3), phase: L.phase } : null, view: { main: ui.main, focus: ui.focus, radio: ui.radio, scenery: window.SCENERY, mode }
+    lead: L ? { x: +L.x.toFixed(2), v: +L.v.toFixed(3), phase: L.phase } : null, view: { main: ui.main, focus: ui.focus, radio: ui.radio, scenery3d: !!(window.Scenery3D && Scenery3D.active()), mode }
   }; return st;
 }
 function restoreScene(st) {
@@ -759,7 +767,7 @@ function mapPick(kind, r) {
 function closePicker() { if (picker) { picker.el.remove(); document.removeEventListener('mousedown', picker.out, true); picker = null; } }
 // màu nhuộm chữ trong danh sách thả (chỉ chữ; mục đang chọn thì phát sáng và đèn cùng màu): độ khó theo mức, tuyến theo màu tuyến (khác màu mác tàu), chuyến theo màu mác tàu
 const DIFF_COL = { easy: '#4cd68a', normal: '#ffd24a', hard: '#ff5a5a', expert: '#b78cff' };      // Dễ xanh lá · Thường vàng · Khó đỏ · Chuyên gia tím
-const LINE_COL = { tsk: '#1153af', 'tsk~ky': '#FF69B4', toh: '#41934c', jts: '#f58d79', hok: '#800080', nks: '#E50012', yam: '#f36221', aki: '#ED4399' };      // màu tuyến như bản đồ toàn quốc (natmap SEGS): Tokaido-San'yo lấy Tokaido, Kyushu màu riêng, Tohoku-Hokkaido lấy Tohoku
+const LINE_COL = { tsk: '#1153af', 'tsk~ky': '#FF69B4', toh: '#41934c', jts: '#f58d79', hok: '#800080', nks: '#E50012', yam: '#f36221', aki: '#ED4399', 'tsk~dy': '#ffd24a', 'toh~ei': '#4fc3f7', 'jts~ei': '#4fc3f7', 'hok~ei': '#4fc3f7', 'aki~ei': '#4fc3f7', 'yam~ei': '#4fc3f7' };      // màu tuyến như bản đồ toàn quốc (natmap SEGS): Tokaido-San'yo lấy Tokaido, Kyushu màu riêng, Tohoku-Hokkaido lấy Tohoku
 function onDark(hex, bg) {      // giữ sắc độ, chỉ nâng độ sáng tới khi đủ tương phản trên nền tối của danh sách (≥ 5,2:1)
   const n = parseInt(hex.slice(1), 16); let r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
   const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0, s = 0, l = (mx + mn) / 2; const d = mx - mn;
@@ -796,7 +804,7 @@ function openPicker(sel, po) {      // po: { rect, width } khi mở từ ô vẽ
   const out = e => { if (!el.contains(e.target) && e.target !== sel) closePicker(); }; document.addEventListener('mousedown', out, true); picker = { el, out, sel };
   const ci = opts.findIndex(o => o.value === sel.value); hl = Math.max(0, ci); render(); inp.focus();
 }
-for (const id of ['line', 'dir', 'vehSel', 'train', 'from', 'to', 'via', 'diff', 'weather', 'scenery']) { const sel = $(id); sel.addEventListener('mousedown', e => { e.preventDefault(); sel._md = performance.now(); if (picker && picker.sel === sel) closePicker(); else openPicker(sel); }); sel.addEventListener('click', e => { e.preventDefault(); if (!sel._md || performance.now() - sel._md > 800) { if (!(picker && picker.sel === sel)) openPicker(sel); } }); sel.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); openPicker(sel); } }); }
+for (const id of ['line', 'dir', 'vehSel', 'train', 'from', 'to', 'diff', 'weather']) { const sel = $(id); sel.addEventListener('mousedown', e => { e.preventDefault(); sel._md = performance.now(); if (picker && picker.sel === sel) closePicker(); else openPicker(sel); }); sel.addEventListener('click', e => { e.preventDefault(); if (!sel._md || performance.now() - sel._md > 800) { if (!(picker && picker.sel === sel)) openPicker(sel); } }); sel.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); openPicker(sel); } }); }
 // ---- chế độ
 function setMode(m) {
   mode = m; closeModal();
@@ -811,7 +819,7 @@ function setMode(m) {
 $('tabDrive').onclick = () => { if (mode === 'drive') return; if (tutLessonActive || !W) { tutorialRun = false; tutLessonActive = false; setMode('drive'); startDrive(); } else setMode('drive'); };
 $('tabTut').onclick = () => { if (mode === 'tutorial') return; if (tutLessonActive && W) { setMode('tutorial'); return; } const done = Object.assign({}, (Store.get().tutorial || {}), Tutorial.S.done), i = Tutorial.LESSONS.findIndex(l => !done[l.id]); startLesson(i < 0 ? 0 : i); }; $('tabProf').onclick = () => setMode('profile');
 // ---- lưu cài đặt
-const S = Store.get().settings; $('vol').value = S.vol; $('snd').checked = S.snd; $('scenery').value = S.scenery === 'lite' ? 'lite' : S.scenery === 'three' ? 'three' : 'full'; window.SCENERY = $('scenery').value; $('scenery').onchange = () => { window.SCENERY = $('scenery').value; Store.setting('scenery', window.SCENERY); if (window.Strips) Strips.clear(); }; $('glow').checked = !!S.glow; window.GLOW = !!S.glow; $('glow').onchange = () => { window.GLOW = $('glow').checked; Store.setting('glow', window.GLOW); if (window.Strips) Strips.clear(); }; $('diff').value = S.diff || 'normal';
+const S = Store.get().settings; $('vol').value = S.vol; $('snd').checked = S.snd; $('glow').checked = !!S.glow; window.GLOW = !!S.glow; $('glow').onchange = () => { window.GLOW = $('glow').checked; Store.setting('glow', window.GLOW); if (window.Strips) Strips.clear(); }; $('diff').value = S.diff || 'normal';
 function setVolFromX(px) { if (!volRect) return; const v = Math.max(0, Math.min(100, Math.round((px - volRect[0] - 10) / (volRect[2] - 20) * 100))); $('vol').value = v; $('vol').oninput && $('vol').oninput(); if (!$('snd').checked && v > 0) soundSet(true); }
 function soundSet(on) { $('snd').checked = on; $('snd').onchange && $('snd').onchange(); }
 function sndUpd() { AUD.setVolume(+$('vol').value / 100, $('snd').checked); Store.setting('vol', +$('vol').value); Store.setting('snd', $('snd').checked); }
@@ -825,7 +833,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) focus
 addEventListener('pointerdown', () => AUD.unlock()); addEventListener('keydown', () => AUD.unlock(), true);
 
 // ---- bắt đầu chuyến
-function curRecipe() { newSeed(); return { via: legsExtra.slice(), leg: 0, lineId: lineId(), recIdx: +$('train').value, from: +$('from').value, to: +$('to').value, diff: $('diff').value, weather: realOn ? 'real' : $('weather').value, seed: +$('seed').value || 1, lead: true, events: true, veh: $('vehSel').value || undefined, real: realOn && realSnap ? realSnap : undefined, free: $('free').checked || $('dev').checked || undefined, dev: $('dev').checked || undefined }; }
+function curRecipe() { newSeed(); return { via: [], leg: 0, lineId: lineId(), recIdx: +$('train').value, from: +$('from').value, to: +$('to').value, diff: $('diff').value, weather: realOn ? 'real' : $('weather').value, seed: +$('seed').value || 1, lead: true, events: true, veh: $('vehSel').value || undefined, real: realOn && realSnap ? realSnap : undefined, free: $('free').checked || $('dev').checked || undefined, dev: $('dev').checked || undefined }; }
 function startDrive(r, opts) {
   simAcc = 0;
   opts = opts || {}; r = r || curRecipe(); const L = LINES[r.lineId], rec0 = r.rec || L.trains[r.recIdx], rec = r.veh && /^(E5|E7)$/.test(rec0.v) && Sim.VEH[r.veh] ? Object.assign({}, rec0, { v: r.veh, retro: 1 }) : rec0, trip = Sim.INSPECT[rec.v] ? Sim.makeMission(r.lineId, [r.from, r.to].concat(r.via || []), rec.v, r.leg || 0, r.carryT0) : Sim.makeTrip(r.lineId, rec, r.from, r.to);
@@ -837,7 +845,7 @@ function startDrive(r, opts) {
   HOME = null; recTainted = false; T = W.player; auto = false; window.__W = W; window.__T = T; recipe = r; tickCount = 0; recActs = []; ptr = 0; finalized = false; endT = null; endSince = null; endInfo = null; endPage = 0;
   replaying = opts.replay || null; if (replaying) scale = 4; else if (scale > 16 || !r.free) scale = 1;      // chế độ chấm điểm: luôn ×1
   if (!tutorialRun) tutLessonActive = false;
-  W.say('info', _t('Chuyến {0} ({1}) · {2} → {3} · {4} · tải khách {5}%', trip.label, T.veh.name, _s(L.stations[trip.M[0].i]), _s(L.stations[trip.M[trip.M.length - 1].i]), Sim.DIFF[r.diff].name, Math.round(W.load * 100)) + (W.lead ? _t(' · tàu trước: {0}', W.leadLabel) : _t(' · không có tàu trước')) + (rec.mir ? _t(' · lịch ước tính (đối xứng)') : ''));
+  W.say('info', _t('Chuyến {0} ({1}) · {2} → {3} · {4} · tải khách {5}%', trip.label, _vn(T.veh.name), _s(L.stations[trip.M[0].i]), _s(L.stations[trip.M[trip.M.length - 1].i]), Sim.DIFF[r.diff].name, Math.round(W.load * 100)) + (W.lead ? _t(' · tàu trước: {0}', W.leadLabel) : _t(' · không có tàu trước')) + (rec.mir ? _t(' · lịch ước tính (đối xứng)') : ''));
   W.say('info', replaying ? _t('ĐANG XEM LẠI chuyến đã ghi (không điều khiển được). Nhấn Esc để tạm dừng, 1/2/3 để đổi tốc độ, R để thoát.') : W.mission ? _t('Tàu kiểm tra không chở khách, không cần đóng cửa: hạ cần phanh về N (phím S) rồi kéo cần ga (phím ↓) để chạy. Phím K để đánh dấu lỗi.') : _t('Trưởng tàu sẽ đóng cửa sau khoảng 10 giây. Khi các toa chuyển xanh, hạ cần phanh về N (phím S) rồi kéo cần ga (phím ↓) để khởi hành.'));
   AUD.reset(W); return true;
 }
@@ -1204,7 +1212,7 @@ const M = (function () {
   el.querySelectorAll('.scr').forEach(e => { scr[e.id.slice(2)] = e; });
   const A = $('mSetA'), B = $('mSetB'), C = $('mSetC');
   for (const id of ['line', 'dir', 'train']) A.appendChild($(id).parentElement);
-  A.appendChild($('vehBox')); A.appendChild($('from').parentElement); A.appendChild($('to').parentElement); A.appendChild($('legBox'));
+  A.appendChild($('vehBox')); A.appendChild($('from').parentElement); A.appendChild($('to').parentElement);
   B.appendChild($('driveOpts')); $('mStartHold').appendChild($('start'));
   // logo ở màn hình chính: chữ theo ngôn ngữ (Tân Cán Tuyến / SHINKANSEN / 新幹線); vẽ nét rồi đổ màu, viền sáng, 16 vệt gió chạy ngược (từ phải sang trái); mỗi lần về màn hình chính vẽ lại
   // làn tàu ở màn hình chính: đoàn N700S 16 toa (đầu mũi trái, đuôi mũi phải) chạy từ phải sang trái; 5 logo JR dán trên cửa sổ toa 8 (giữa đoàn); tàu vào ga, dừng đúng chỗ 5 logo (giữa màn hình) 5 giây rồi đi khỏi; lặp 33 giây một vòng
@@ -1252,7 +1260,7 @@ const M = (function () {
   const LNAME = { en: 'English', ja: '日本語', vi: 'Tiếng Việt' };
   const lrow = document.createElement('div'); lrow.className = 'lrow';
   lrow.innerHTML = '<span>' + _t('Ngôn ngữ') + '</span><div class="lang"><button type="button" id="langBtn" aria-haspopup="listbox"></button><div class="llist" id="langList" role="listbox" style="display:none"></div></div>';
-  const set2 = document.createElement('div'); set2.className = 'set2'; set2.appendChild(lrow); set2.appendChild($('scenery').parentElement); const gc = document.createElement('div'); gc.className = 'gcell'; gc.innerHTML = '<button type="button" class="gbtn" id="glowBtn" title="' + _t('Quầng sáng mạnh quanh cửa sổ ban đêm. Nặng hơn, có thể giật trên máy yếu') + '"><i class="lamp"></i><span>' + _t('Glow đèn đêm (nặng)') + '</span></button>'; set2.appendChild(gc); const gb = gc.firstChild, glowSync = () => gb.classList.toggle('on', $('glow').checked); gb.onclick = () => { $('glow').checked = !$('glow').checked; $('glow').dispatchEvent(new Event('change')); glowSync(); }; glowSync(); C.insertBefore(set2, C.firstChild);
+  const set2 = document.createElement('div'); set2.className = 'set2'; set2.appendChild(lrow); const gc = document.createElement('div'); gc.className = 'gcell'; gc.innerHTML = '<button type="button" class="gbtn" id="glowBtn" title="' + _t('Quầng sáng mạnh quanh cửa sổ ban đêm. Nặng hơn, có thể giật trên máy yếu') + '"><i class="lamp"></i><span>' + _t('Glow đèn đêm (nặng)') + '</span></button>'; set2.appendChild(gc); const gb = gc.firstChild, glowSync = () => gb.classList.toggle('on', $('glow').checked); gb.onclick = () => { $('glow').checked = !$('glow').checked; $('glow').dispatchEvent(new Event('change')); glowSync(); }; glowSync(); C.insertBefore(set2, C.firstChild);
   const langBtn = $('langBtn'), langList = $('langList'), langRow = l => '<span class="flag">' + FLAG[l] + '</span><span class="nm">' + LNAME[l] + '</span>';
   langBtn.innerHTML = langRow(I18N.lang) + '<span class="cv">▾</span>';
   I18N.LANGS.forEach(l => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'option'); b.className = l === I18N.lang ? 'cur' : ''; b.dataset.l = l; b.innerHTML = langRow(l); langList.appendChild(b); });

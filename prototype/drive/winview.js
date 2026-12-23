@@ -53,7 +53,7 @@
     const el0 = Math.max(0, sCam - 800), elT = LAY.elevTable(L, S, W.dir, el0, 1800, 10);
     const elAt = s => { const q = clamp((s - el0) / 10, 0, elT.length - 1.001), i = Math.floor(q); return elT[i] + (elT[i + 1] - elT[i]) * (q - i); };
     // nút giao Takasaki (junction xb): cao độ ray của tuyến kia và của đường Hokuriku lên so với đường ta
-    const XBK0 = 105.9, xbQ = S.xbOf(W), xbOn = xbQ >= 0; let elAtO = null; if (xbOn) { const Lo = S.lineOf(W.lineId === 'jts' ? 'hok' : 'jts'), tO = LAY.elevTable(Lo, S, W.dir, S.sOfKm(S.kmOfS(el0, W.dir, L.kmEnd), W.dir, Lo.kmEnd), 1800, 10); elAtO = s => elAt(s); const unused = s => { const q = clamp((s - el0) / 10, 0, tO.length - 1.001), i = Math.floor(q); return tO[i] + (tO[i + 1] - tO[i]) * (q - i); }; }
+    const XBK0 = 109.52, xbQ = S.xbOf(W), xbOn = xbQ >= 0; let elAtO = null; if (xbOn) { const Lo = S.lineOf(W.lineId === 'jts' ? 'hok' : 'jts'), tO = LAY.elevTable(Lo, S, W.dir, S.sOfKm(S.kmOfS(el0, W.dir, L.kmEnd), W.dir, Lo.kmEnd), 1800, 10); elAtO = s => elAt(s); const unused = s => { const q = clamp((s - el0) / 10, 0, tO.length - 1.001), i = Math.floor(q); return tO[i] + (tO[i + 1] - tO[i]) * (q - i); }; }
 
     // ---- các ga gần
     const sts = [];
@@ -93,7 +93,7 @@
     if (root.Sky) { const bk = biomeAt(sCam); root.Sky.fog(ctx, { x: ox0 - 160, w: ow + 320, top: oy0, hy, cx, az: LAY.bearingAt(L, S, W.dir, T.x) + (side > 0 ? -90 : 90), ppd: f * Math.PI / 180, hour, day, rain, k: bk === 'mountain' ? 1 : bk === 'urban' ? 0.3 : 0.7, now }); }
 
     // ---- cảnh gần (e 9–60 m) vẽ từng vật ở ĐÚNG độ sâu; cảnh xa (e 60–320 m) là tranh OSM ở độ sâu ~110 m
-    const sgn = side > 0 ? 1 : -1, so = { WD, lid: W.lineId, dir: W.dir, kmEnd: L.kmEnd, dO: wdOurs, t: lit, layers: [1], lite: root.SCENERY === 'lite' };
+    const sgn = side > 0 ? 1 : -1, so = { WD, lid: W.lineId, dir: W.dir, kmEnd: L.kmEnd, dO: wdOurs, t: lit, layers: [1] };
     const lvl = wdOn && root.Strips && !so.lite ? root.Strips.prepare(so, sAt(ox0, 110) - 20, sAt(ox1, 110) + 20, [sgn]) : Math.max(0, Math.min(3, Math.round(lit * 3)));
     const clsAt = (s, e) => wdOn ? String.fromCharCode(WD.landG(W.lineId, W.dir, L.kmEnd, s, sgn * e, wdOurs) || 0) : '';
     const gcol = (s, e) => CLS[clsAt(s, e)] || null;
@@ -127,6 +127,17 @@
     // ---- nền đường: khe cắt / mái taluy, tường chắn, dàn cầu thép, cột điện, cầu vượt đường bộ, mốc km, hộp thiết bị
     items.push({ d: 6, fn: () => { for (let x = ox0 - 8; x < ox1 + 8; x += 6) { const s = sAt(x + 3, 6), k = Math.floor(s / 300), cut = biomeAt(s) === 'mountain' && hs(k * 7.3, 1) < 0.45 && struct(s) === 'g' && !tunAt(s);
         if (!cut) continue; const hgt = 3 + 4 * hs(k, 5), y1 = Y(0, 5.2), y0 = Y(hgt, 5.2); ctx.fillStyle = mixc([20, 24, 20], [112, 96, 78], lit * 0.9); ctx.fillRect(x, y0, 6.6, y1 - y0 + 4); ctx.fillStyle = mixc([14, 30, 18], [58, 96, 52], lit); ctx.fillRect(x, y0 - 2, 6.6, 7 + 8 * hs(Math.floor(s / 9), 3)); } } });
+    items.push({ d: 7, fn: () => {      // kè bê tông khung ô quanh cửa hầm (hai bên cửa là đồi rừng, tunnel-kinds.js): mái dốc đào 130 m trước/sau cửa, cao dần 3 -> 22 m
+      const sA = sAt(ox0 - 30, 7) - 140, sB = sAt(ox1 + 30, 7) + 140, ps = []; let pv = tunAt(Math.floor(sA / 10) * 10);
+      for (let s = Math.floor(sA / 10) * 10 + 10; s <= sB; s += 10) { const cur = tunAt(s); if (cur !== pv) ps.push([s - 5, cur ? 1 : -1]); pv = cur; }
+      const cF = mixc([38, 42, 46], [154, 158, 152], lit * (1 - wx * 0.3)), cB = mixc([52, 56, 60], [206, 208, 204], lit * (1 - wx * 0.3));
+      for (const [sp, dn] of ps) { if (!S.tunnelConcreteAt(L, km(sp))) continue;
+        const sa = dn > 0 ? sp - 130 : sp, sb = dn > 0 ? sp : sp + 130, hAt = q => 3 + 19 * Math.pow(Math.max(0, 1 - Math.abs(q - sp) / 130), 0.8);
+        for (let q = Math.ceil(sa / 5) * 5; q < sb; q += 5) { if (tunAt(q + 2.5)) continue; const q1 = q + 5, xa = X(q, 7), xb = X(q1, 7), yb0 = Y(-elAt(q), 7), yb1 = Y(-elAt(q1), 7), yt0 = Y(hAt(q), 7), yt1 = Y(hAt(q1), 7);
+          if (Math.max(xa, xb) < ox0 - 10 || Math.min(xa, xb) > ox1 + 10) continue;
+          ctx.fillStyle = cF; ctx.beginPath(); ctx.moveTo(xa, yb0); ctx.lineTo(xb, yb1); ctx.lineTo(xb, yt1); ctx.lineTo(xa, yt0); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = cB; ctx.lineWidth = Math.max(0.8, 0.12 * f / 7); ctx.beginPath(); ctx.moveTo(xa, yb0); ctx.lineTo(xa, yt0);
+          for (const g of [0.25, 0.5, 0.75]) { ctx.moveTo(xa, yb0 + (yt0 - yb0) * g); ctx.lineTo(xb, yb1 + (yt1 - yb1) * g); } ctx.stroke(); } } } });
     items.push({ d: 2.7, fn: () => { for (let x = ox0 - 8; x < ox1 + 8; x += 8) { const s = sAt(x + 4, 2.7), kind = struct(s), b = biomeAt(s); if (!((kind === 'v' || kind === 'b') && b === 'urban') || hs(Math.floor(s / 400), 9) < 0.12 || tunAt(s)) continue;
         const y1 = Y(0.15, 2.7), y0 = Y(2.1, 2.7); ctx.fillStyle = mixc([30, 34, 38], [196, 200, 204], lit); ctx.fillRect(x, y0, 8.6, y1 - y0); ctx.fillStyle = mixc([20, 24, 28], [150, 156, 160], lit); ctx.fillRect(x, y0, 8.6, 5); } } });
     // hàng rào thép trên nền đất (cao 3,6 m, cọc mỗi 5 m), mắt lưới mờ; phía ngoài của đường ta (cách tim 4,9 m); cửa sổ nhìn sang phía đường ngược chiều thì ở xa hơn 4,3 m; không vẽ ở hầm/cầu/gần ga và ở chỗ hở đường ngang (Sim.fenceAt)

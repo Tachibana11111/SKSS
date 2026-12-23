@@ -45,8 +45,9 @@
   I18N.romKey = s => { const k = root.STATION_KANA && root.STATION_KANA[s.jp] || '', h = k ? I18N.romaji(k) : ''; return [s.en, s.jp || '', k, h, h ? I18N.romKun(h) : ''].join('|'); };      // các trường cách nhau '|' để so khớp từng trường (không dính chữ giữa hai trường)
   I18N.ln = L => (I18N.lang === 'ja' && L.meta && L.meta.pa) ? L.meta.pa + '新幹線' : L.name;
   // tên chuyến: tiếng Nhật dùng tên kana (のぞみ1号), ngôn ngữ khác giữ 'Nozomi 1'
-  const JAT = { Nozomi: 'のぞみ', Hikari: 'ひかり', Kodama: 'こだま', Mizuho: 'みずほ', Sakura: 'さくら', Tsubame: 'つばめ', Kamome: 'かもめ', Hayabusa: 'はやぶさ', Hayate: 'はやて', Yamabiko: 'やまびこ', Nasuno: 'なすの', Komachi: 'こまち', Tsubasa: 'つばさ', Toki: 'とき', Tanigawa: 'たにがわ', Asama: 'あさま', Kagayaki: 'かがやき', Hakutaka: 'はくたか', Tsurugi: 'つるぎ' }, JAX = { 'Doctor Yellow': 'ドクターイエロー' };
+  const JAT = { Nozomi: 'のぞみ', Hikari: 'ひかり', Kodama: 'こだま', Mizuho: 'みずほ', Sakura: 'さくら', Tsubame: 'つばめ', Kamome: 'かもめ', Hayabusa: 'はやぶさ', Hayate: 'はやて', Yamabiko: 'やまびこ', Nasuno: 'なすの', Komachi: 'こまち', Tsubasa: 'つばさ', Toki: 'とき', Tanigawa: 'たにがわ', Asama: 'あさま', Kagayaki: 'かがやき', Hakutaka: 'はくたか', Tsurugi: 'つるぎ' }, JAX = { 'Doctor Yellow': 'ドクターイエロー', 'East i': 'イーストアイ' };
   I18N.tl = (t, n) => { if (I18N.lang === 'ja') { if (JAT[t]) return JAT[t] + n + '号'; if (JAX[t]) return JAX[t] + ' ' + n; } return t + ' ' + n; };
+  I18N.vn = n => I18N.lang === 'ja' ? String(n).replace('Doctor Yellow', 'ドクターイエロー').replace('East i', 'イーストアイ') : n;      // tên đoàn tàu (923 Doctor Yellow, E926 East i): tiếng Nhật dùng katakana
   I18N.tn = t => (I18N.lang === 'ja' && (JAT[t] || JAX[t])) || t;      // chỉ tên loại tàu (không số hiệu): のぞみ / Nozomi
-  root.I18N = I18N; root._t = I18N.t; root._tl = I18N.tl; root._tn = I18N.tn; root._s = I18N.stn; root._sk = I18N.stk; root._ln = I18N.ln;
+  root.I18N = I18N; root._t = I18N.t; root._tl = I18N.tl; root._tn = I18N.tn; root._vn = I18N.vn; root._s = I18N.stn; root._sk = I18N.stk; root._ln = I18N.ln;
 })(typeof window !== 'undefined' ? window : globalThis);

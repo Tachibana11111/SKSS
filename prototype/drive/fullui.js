@@ -118,7 +118,7 @@ function drawTopBar(blink) {
   const pt = Sim.plannedTime(T), delay = W.t - pt, M = T.M;
   // logo tuyến bên trái hai dòng chữ (cao 44 px phủ cả hai dòng; đoàn ghép: hai logo; tàu kiểm tra: không có); cả hai dòng dời sang phải theo số logo
   let lgx = 16; for (const k of Sim.logosOf(W, T)) { const im = logoImg(k); if (im.complete) { try { ctx.drawImage(im, lgx, 7, 44, 44); } catch (e) { } } lgx += 50; }
-  txt(Sim.hudLabel(W, T) + ' · ' + T.veh.name + ' · ' + hhmm(W.trip.t0 + W.t), lgx, 24, '#fff', 'bold 17px system-ui');
+  txt(Sim.hudLabel(W, T) + ' · ' + _vn(T.veh.name) + ' · ' + hhmm(W.trip.t0 + W.t), lgx, 24, '#fff', 'bold 17px system-ui');
   txt(Sim.svcName(W.line, W.trip && W.trip.rec) + ' · ' + Sim.DIFF[W.diffKey].name + ' · ' + Sim.WEATHER[W.weatherKind] + (replaying ? _t(' · XEM LẠI') : '') + (paused ? _t(' · TẠM DỪNG') : ''), lgx, 45, '#8aa0b5', '12px system-ui');
   // thanh hành trình (mockup docs/mockups/route_strip.html, 24/11/2026): hai đầu mút cố định là ga đầu và ga cuối của chuyến (đổi khi kết thúc sớm), con trỏ tròn đứng giữa; ga dừng/thông qua và sự kiện trôi qua con trỏ theo khoảng cách thật,
   // tầm nhìn nửa thanh ±25 km. Tàu đứng ở ga đầu: đầu mút trái ngay dưới con trỏ (thanh chỉ còn nửa phải); chạy thì đầu mút lùi sang trái tới chỗ cố định. Ga cuối: đầu mút phải tiến về con trỏ khi tàu tới gần, xoá phần đường sau nó.
@@ -221,7 +221,7 @@ function tileBtn(x, y, s, icon, label, key, on, color, fn) {
 function drawMissionPanel(x, y, w, h) {
   const Ms = W.mission, S = Sim, kmh = T.v * 3.6, band = S.INSPECT[Ms.veh].band, now = performance.now(), keys = Ms.keys;
   ctx.fillStyle = 'rgba(8,12,18,.84)'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 10); ctx.fill(); ctx.strokeStyle = '#3b516a'; ctx.lineWidth = 1.5; ctx.stroke();
-  txt(_t('KIỂM TRA · ') + S.INSPECT[Ms.veh].name + (Ms.count > 1 ? _t(' · chặng {0}/{1}', Ms.leg + 1, Ms.count) : ''), x + 14, y + 24, '#ffd24a', 'bold 15px system-ui');
+  txt(_t('KIỂM TRA · ') + _vn(S.INSPECT[Ms.veh].name) + (Ms.count > 1 ? _t(' · chặng {0}/{1}', Ms.leg + 1, Ms.count) : ''), x + 14, y + 24, '#ffd24a', 'bold 15px system-ui');
   button(x + w - 118, y + 8, 106, 26, _t('Đánh dấu (K)'), () => doAct('mark'), now - (Ms.markedAt || 0) < 400, '#c9a227');
   // thanh tốc độ với dải đo hợp lệ
   const bx = x + 14, by = y + 46, bw = w - 28, vmax = 300, px = v => bx + bw * Math.min(v, vmax) / vmax; ctx.fillStyle = '#1b2530'; ctx.fillRect(bx, by, bw, 10);
@@ -252,6 +252,8 @@ function drawFull() {
   const PY = DASH_Y + 14, PH = FH - PY - 14;
   btns = []; curOX = 0; tileSlots = 1; ctx.clearRect(0, 0, FW, FH); ctx.fillStyle = '#0b0f14'; ctx.fillRect(0, 0, FW, FH);
   if (!W) { txt(_t('Mở menu chính để chọn chuyến, hoặc vào Học lái.'), FW / 2, FH / 2, '#8aa0b5', '24px system-ui', 'center'); return; }
+  // tên hầm hiển thị: tiếng Nhật giữ chữ Hán; tiếng Anh/Việt "Hakkoda (八甲田)", "Shiroishi No. 2 (第2白石)"; hầm chưa có romaji (cách đọc chưa chắc) hiện chữ Hán
+  const tunnelLabel = nm => { if (window.I18N && window.I18N.lang === 'ja') return nm; const m = /^第(\d+)(.+)$/.exec(nm), base = (m ? m[2] : nm).replace(/[（(].*$/, ''), rom = window.TUNNEL_ROM && window.TUNNEL_ROM[base]; return rom ? rom + (m ? ' No. ' + m[1] : '') + ' (' + (m ? '第' + m[1] : '') + base + ')' : nm; };      // 上野(上野地下駅): bỏ phần trong ngoặc khi tra romaji
   const blink = Math.floor(performance.now() / 400) % 2 === 0, M = T.M, j = T.phase === 'dwell' ? T.k : Sim.nextTarget(T), d = M[j].s - T.x, pend = W.pending.filter(m => !m.done).length;
   // ---- khung chính + hai khung phụ: khung thứ nhất nằm trong bảng điều khiển (bên trái đồng hồ tốc độ), khung thứ hai ở góc trên phải
   drawViewIn(ui.main, MAIN_R[0], MAIN_R[1], MAIN_R[2], MAIN_R[3]);
@@ -268,6 +270,7 @@ function drawFull() {
     const nm = M[j].name;
     if (T.phase === 'run') { lines.push(nm + '  ·  ' + (d >= 0 ? _t('còn ') + (d >= 1000 ? (d / 1000).toFixed(2) + ' km' : Math.round(d) + ' m') + _t(' tới vạch') : _t('QUÁ VẠCH ') + (-d).toFixed(1) + ' m')); cols.push(Math.abs(d) < 60 ? '#fff' : '#dbe6f2'); barFrac = clamp01(1 - d / 1500);
       { const ps = M.find((m, q) => q !== j && !m.stop && (x => x > -500 && x < T.veh.len + 100)(T.x - (m.sOrig !== undefined ? m.sOrig : m.s))); if (ps) { lines.push(_t('Đang thông qua ga {0}', ps.name)); cols.push('#ffd88a'); } }      // đầu tàu cách ga thông qua < 500 m trước đến hết thân tàu qua ga
+      { const tn = Sim.tunnelAt(W, T.x, T.veh.len); if (tn && tn.name) { const ln = tn.len >= 1000 ? (tn.len / 1000).toFixed(1) + ' km' : Math.round(tn.len) + ' m'; lines.push(_t('Đang thông qua hầm {0} (dài {1})', tunnelLabel(tn.name), ln)); cols.push('#9fc3ff'); } }      // có phần thân tàu trong một hầm có tên (kể cả hầm rất ngắn; hầm chưa có tên thì không hiện): tên hầm (tên Nhật theo bảng 西川紀明) và chiều dài
       if (W.diff.hint >= 1 && d > 0 && d < 9000) { const left = d - T.v * T.v / (2 * 0.55); lines.push(left > 30 ? _t('Gợi ý: bắt đầu phanh sau ~') + Math.round(left) + ' m' + (W.diff.hint >= 2 && T.v > 1 ? _t(' · nấc cần B') + Math.max(1, Math.min(7, Math.ceil(T.v * T.v / (2 * Math.max(d, 1)) / 0.75 * 7))) : '') : _t('Gợi ý: PHANH ngay')); cols.push(left > 30 ? '#9fc3ff' : '#ff8a4a'); }
       const tz = Sim.turnoutZones(T).find(z => z.s1 > T.x); if (tz) { lines.push(T.x < tz.s0 ? _t('Ghi {0} km/h sau {1} m', Math.round(tz.v * 3.6), Math.round(tz.s0 - T.x)) : _t('Đang qua ghi · ≤ ') + Math.round(tz.v * 3.6) + ' km/h'); cols.push('#ffc247'); } }
     else if (T.phase === 'dwell') { const e = -d; lines.push(nm + _t('  ·  LỆCH VẠCH ') + (e >= 0 ? '+' : '') + e.toFixed(2) + ' m'); cols.push('#fff');

@@ -3,7 +3,7 @@
 // Chiều lên: s' = kmEnd·1000 − s, bên trái/phải đảo, đường ta là đường ray chiều lên (lệch ADJ so với đường xuống).
 // Nếu không có dữ liệu (hoặc mở bằng file://) thì mọi hàm vẽ bỏ qua êm: bản đồ nhỏ dùng nền cũ.
 (function (root) {
-  const CH = 4000, SHARE = { jts: ['toh', 30300], hok: ['jts', 105000], yam: ['toh', 255100], aki: ['toh', 496500] }, ADJ = -4.3;
+  const CH = 4000, SHARE = { jts: ['toh', 31300], hok: ['jts', 108620], yam: ['toh', 255100], aki: ['toh', 496500] }, ADJ = -4.3;
   const cache = new Map(), have = {};                // 'lid/k' -> {b, a, r, w, x} | null (không có) | 'loading'
   const srcOf = (lid, s) => { for (;;) { const sh = SHARE[lid]; if (sh && s < sh[1]) lid = sh[0]; else return lid; } };
 

@@ -36,16 +36,16 @@
     tsk: {
       pa: '東海道・山陽・九州', atc: 'NS', defVeh: 'N700', flipDown: true, snow: [[385, 405, 120, _t('tuyết Sekigahara')], [405, 462, 170, _t('tuyết Maibara–Otsu')]],
       limits: [[0, 6.8, 110], [6.8, 90, 270], [90, 515.4, 285], [515.4, 1069.1, 300], [1069.1, 1325.9, 260]],
-      tunnels: [[97.5, 105.5, 'Tanna'], [549.9, 566.1, 'Rokko']],
+      tunnels: [],      // hầm lấy từ dữ liệu thật (L.struct, tên ở phần tử thứ 4): xem tools/build_struct.py
       biomes: [[0, 42, 'urban'], [70, 112, 'mountain'], [335, 352, 'urban'], [360, 372, 'urban'], [384, 420, 'mountain'], [452, 470, 'mountain'], [470, 520, 'urban'],
                [520, 560, 'urban'], [560, 700, 'mountain'], [660, 690, 'urban'], [820, 830, 'urban'], [870, 1060, 'mountain'], [1060, 1075, 'urban'], [1180, 1325.9, 'mountain']],
       grade: [[0, 515.4, 8, 20], [515.4, 1069.1, 9, 18], [1069.1, 1325.9, 13, 35]]   // [km0, km1, điển hình ‰, tối đa ‰]; hình dạng giả lập, tối đa theo docs/02
     },
     toh: {
       pa: '東北・北海道', atc: 'DS', defVeh: 'E5', flipDown: false, junctions: [{ km: 32.58, side: -1, branch: true, R: 4000, len: 1.5, to: 'Joetsu / Hokuriku', fk: { a0: 4.3, x0: -8.6, zb1: 338, code: '3-4-1o' } }, { km: 256.1, side: -1, branch: true, R: 1500, len: 1.2, to: 'Yamagata', fk: { a0: 15, x0: -19.3, zb1: 600 } }, { km: 498.5, side: -1, branch: true, one: true, R: 1500, len: 1.2, to: 'Akita' }], coupleMini: { maxKm: 496.5, p: 0.4, mini: 'E6' }, snow: [[330, 400, 230, _t('tuyết Sendai–Morioka')], [520, 674, 200, _t('tuyết Morioka–Shin-Aomori')]],
-      limits: [[0, 31.3, 110], [31.3, 109, 275], [109, 496.5, 320], [496.5, 703.8, 260], [703.8, 715.9, 140], [715.9, 769.8, 160], [769.8, 786.3, 140], [786.3, 823.7, 260]],   // Hokkaido: đoạn dùng chung ray ba với tàu hàng (Shin-Nakaoguni–Kikonai) 140 km/h ngoài hầm, 160 km/h trong hầm Seikan [N]
-      tunnels: [[533, 559, 'Iwate-Ichinohe'], [641, 667, 'Hakkoda'], [715.9, 769.8, 'Seikan']],
-      biomes: [[0, 36, 'urban'], [100, 112, 'urban'], [320, 330, 'urban'], [490, 500, 'urban'], [520, 565, 'mountain'], [636, 674.9, 'mountain'], [674.9, 715, 'mountain'], [769.8, 823.7, 'field']],
+      limits: [[0, 31.3, 110], [31.3, 109, 275], [109, 496.5, 320], [496.5, 703.8, 260], [703.8, 719.6, 140], [719.6, 773.5, 160], [773.5, 786.3, 140], [786.3, 823.7, 260]],   // Hokkaido: đoạn dùng chung ray ba với tàu hàng (Shin-Nakaoguni–Kikonai) 140 km/h ngoài hầm, 160 km/h trong hầm Seikan [N]
+      tunnels: [],
+      biomes: [[0, 36, 'urban'], [100, 112, 'urban'], [320, 330, 'urban'], [490, 500, 'urban'], [520, 565, 'mountain'], [636, 674.9, 'mountain'], [674.9, 715, 'mountain'], [773.5, 823.7, 'field']],
       grade: [[0, 36, 15, 25], [36, 674.9, 7, 15], [674.9, 823.7, 8, 20.8]],
       refuges: [732.9, 755.9],     // 竜飛定点 (km 58.0 từ Shin-Aomori) và 吉岡定点 (81.0) trong hầm Seikan [N]
       // điểm cứu hộ trong hầm Seikan (cũ: 竜飛海底駅/吉岡海底駅; 2 sân ga bên, 2 đường; sân ga đã dỡ/rút ngắn khi đóng ga 3/2014). Toạ độ: Wikipedia JA (bài 竜飛定点, 吉岡定点), là điểm trên mặt đất gần nhất [N, hai nguồn lệch ≤ 80 m]; độ sâu [N]; km thực = km các ga + 営業キロ giữa các ga (19,5 / 23,0 / 32,3) [N, khớp refuges]
@@ -80,11 +80,11 @@
               { km: 572.1, dir: 'down', text: _t('Tại Omagari tàu đổi chiều chạy (switchback): từ đây tới Akita ghế quay ngược chiều. (Mô hình giữ nguyên hướng nhìn.)') }]
     },
     jts: {
-      pa: '上越', atc: 'DS', defVeh: 'E7', flipDown: false, junctions: [{ km: 31.58, side: -1, line: 'toh', shared: true, fk: { a0: 4.3, x0: -8.6, zb1: 338, code: '3-4-1o' } }, { km: 107.0, side: -1, branch: true, R: 4000, len: 1.5, to: 'Hokuriku', xb: true }], snow: [[151, 272, 200, _t('tuyết Jomo-Kogen–Nagaoka')]],
-      limits: [[0, 30.3, 110], [30.3, 113, 275], [113, 127.9, 260], [127.9, 333.9, 275]],       // hầm Nakayama có cong R=1.500 m: trang Wikipedia JP ghi 160 km/h (số cũ); lịch 2026 chạy nhanh hơn nhiều nên dùng 260 km/h [I]
-      tunnels: [[113, 127.9, 'Nakayama'], [164, 186.2, 'Oshimizu']],
-      biomes: [[0, 36, 'urban'], [60, 70, 'urban'], [100, 112, 'urban'], [112, 262, 'mountain'], [262, 275, 'urban'], [318, 333.9, 'urban']],
-      grade: [[0, 36, 15, 25], [36, 333.9, 8, 15]]
+      pa: '上越', atc: 'DS', defVeh: 'E7', flipDown: false, junctions: [{ km: 32.58, side: -1, line: 'toh', shared: true, fk: { a0: 4.3, x0: -8.6, zb1: 338, code: '3-4-1o' } }, { km: 110.62, side: -1, branch: true, R: 4000, len: 1.5, to: 'Hokuriku', xb: true }], snow: [[149.9, 246.6, 200, _t('tuyết Jomo-Kogen–Nagaoka')]],
+      limits: [[0, 31.3, 110], [31.3, 133.2, 275], [133.2, 148.0, 260], [148.0, 300.81, 275]],       // hầm Nakayama có cong R=1.500 m: trang Wikipedia JP ghi 160 km/h (số cũ); lịch 2026 chạy nhanh hơn nhiều nên dùng 260 km/h [I]
+      tunnels: [],      // hầm lấy từ dữ liệu thật (L.struct, tên ở phần tử thứ 4): xem tools/build_struct.py
+      biomes: [[0, 37.4, 'urban'], [62.9, 73.2, 'urban'], [103.5, 114.9, 'urban'], [114.9, 238.4, 'mountain'], [238.4, 249.6, 'urban'], [288.1, 300.81, 'urban']],
+      grade: [[0, 37.4, 15, 25], [37.4, 300.81, 8, 15]]
     },
     nks: {
       pa: '西九州', atc: 'KS', defVeh: 'N700S-6', flipDown: true, snow: [],
@@ -94,12 +94,12 @@
       grade: [[0, 66.0, 12, 30]]
     },
     hok: {
-      pa: '北陸', atc: 'DS', defVeh: 'E7', flipDown: true, junctions: [{ km: 31.58, side: -1, line: 'toh', shared: true, fk: { a0: 4.3, x0: -8.6, zb1: 338, code: '3-4-1o' } }, { km: 107.0, side: -1, line: 'jts', shared: true, xb: true }], snow: [[140, 300, 200, _t('tuyết Karuizawa–Joetsu-Myoko')], [300, 575.6, 180, _t('tuyết Itoigawa–Tsuruga')]],
-      limits: [[0, 30.3, 110], [30.3, 105, 275], [105, 575.6, 260]],
-      tunnels: [[254, 276.2, 'Iiyama'], [284, 295, 'Kubiki']],
-      biomes: [[0, 36, 'urban'], [60, 70, 'urban'], [100, 112, 'urban'], [120, 160, 'mountain'], [218, 228, 'urban'], [240, 335, 'mountain'], [386, 398, 'urban'], [445, 458, 'urban'], [575.6 - 10, 575.6, 'urban']],
-      grade: [[0, 36, 15, 25], [36, 105, 8, 15], [105, 147, 20, 30], [147, 575.6, 9, 15]],
-      freq: [{ km: 149.5, len: 90, hz: [50, 60], label: '新軽井沢SP' }, { km: 293.5, len: 90, hz: [60, 50], label: '新高田SP' }, { km: 322, len: 90, hz: [50, 60], label: '新糸魚川SP' }]   // [N: SP của Wikipedia JP; km và chiều dài là I]
+      pa: '北陸', atc: 'DS', defVeh: 'E7', flipDown: true, junctions: [{ km: 32.58, side: -1, line: 'toh', shared: true, fk: { a0: 4.3, x0: -8.6, zb1: 338, code: '3-4-1o' } }, { km: 110.62, side: -1, line: 'jts', shared: true, xb: true }], snow: [[143.6, 303.6, 200, _t('tuyết Karuizawa–Joetsu-Myoko')], [303.6, 579.2, 180, _t('tuyết Itoigawa–Tsuruga')]],
+      limits: [[0, 31.3, 110], [31.3, 108.62, 275], [108.62, 579.2, 260]],
+      tunnels: [],
+      biomes: [[0, 37.4, 'urban'], [62.9, 73.2, 'urban'], [103.5, 115.6, 'urban'], [123.6, 163.6, 'mountain'], [221.6, 231.6, 'urban'], [243.6, 338.6, 'mountain'], [389.6, 401.6, 'urban'], [448.6, 461.6, 'urban'], [579.2 - 10, 579.2, 'urban']],
+      grade: [[0, 37.4, 15, 25], [37.4, 108.62, 8, 15], [108.62, 150.6, 20, 30], [150.6, 579.2, 9, 15]],
+      freq: [{ km: 153.1, len: 90, hz: [50, 60], label: '新軽井沢SP' }, { km: 297.1, len: 90, hz: [60, 50], label: '新高田SP' }, { km: 325.6, len: 90, hz: [50, 60], label: '新糸魚川SP' }]   // [N: SP của Wikipedia JP; km và chiều dài là I]
     }
   };
   const lineData = id => (root.LINES || {})[id];
@@ -122,7 +122,7 @@
         for (const [a, b, R] of L.curves || []) if (a >= L.meta.curveFrom) { const v = Math.floor(3.6 * Math.sqrt(L.meta.curveA * R) / 5) * 5; if (v < 125) extra.push([a, b, Math.max(40, v)]); }
         L.meta.limits = L.meta.limits.concat(extra);
       }
-      if (L.struct) { const named = L.meta.tunnels; L.meta.tunnels = L.struct.filter(g => g[2] === 't').map(g => { const n = named.find(t => t[0] === g[0] && t[1] === g[1]); return n ? n : [g[0], g[1]]; }); }   // mọi hầm (kể cả hầm sinh theo tỷ lệ) [I]
+      if (L.struct) { const named = L.meta.tunnels; L.meta.tunnels = L.struct.filter(g => g[2] === 't').map(g => { const n = named.find(t => t[0] === g[0] && t[1] === g[1]); return n ? n : g[3] ? [g[0], g[1], g[3]] : [g[0], g[1]]; }); }   // mọi hầm (kể cả hầm sinh theo tỷ lệ) [I]
     } return L; }
   // kết cấu nền (g đất / v cầu cạn / b cầu / t hầm) và đường cong tại km; cong: {R, sg} hoặc null
   // tra cứu theo khoảng km: dựng một lần chỉ mục đã sắp xếp (nếu các khoảng không chồng nhau) rồi tìm nhị phân; kết quả giống hệt duyệt tuần tự. Các hàm này được gọi hàng nghìn lần mỗi khung ở góc nhìn cửa sổ hành khách.
@@ -132,7 +132,7 @@
   // ---- Giá đỡ dây điện trên cao (cabview.js, scene.js): kiểu giá theo kết cấu và bối cảnh, chất liệu cột đổi theo từng đoạn 6 km, kiểu treo dây theo tuyến. Nguồn và nhãn: docs/12 mục "Giá đỡ dây điện".
   // Không bao giờ có cột đứng giữa hai đường (supportColumns): hai cột ở hai mép ngoài hoặc một cột bên (đường đơn).
   const SUP_POLES = { tsk: ['steel', 'steel', 'conc'], toh: ['steel', 'conc', 'conc'], jts: ['conc', 'steel', 'pipe'], hok: ['conc', 'pipe', 'conc'], nks: ['conc', 'pipe', 'steel'], yam: ['steel', 'conc'], aki: ['steel', 'conc'] };
-  const SUP_SIMPLE_FROM = { toh: 496.5, yam: 256.1, aki: 498.5, hok: 107.0 };      // km từ đó dùng simple catenary (trước đó là compound nặng chung với tuyến cha); jts luôn compound, nks luôn simple
+  const SUP_SIMPLE_FROM = { toh: 496.5, yam: 256.1, aki: 498.5, hok: 110.62 };      // km từ đó dùng simple catenary (trước đó là compound nặng chung với tuyến cha); jts luôn compound, nks luôn simple
   function wireAt(L, id, km) {
     if (id === 'tsk') { if (L._hkKm === undefined) { const h = L.stations.find(x => x.en === 'Hakata'); L._hkKm = h ? h.km : null; } return L._hkKm !== null && km > L._hkKm + 0.3 ? 'simple' : 'compound'; }      // Tokaido/Sanyo: compound nặng; Kyushu (sau Hakata): simple
     if (id === 'jts') return 'compound'; if (id === 'nks') return 'simple';
@@ -198,6 +198,43 @@
   function staticLimit(W, T, s) { const km = kmOfS(s, W.dir, W.line.kmEnd); return Math.min(limitKm(W.line, km) / 3.6, T.veh.vmax); }
   function staticBoundaries(W, T) {   // [s bắt đầu đoạn, tốc độ] theo chiều chạy
     const out = []; for (const [a, b, lv] of W.line.meta.limits) { const sa = sOfKm(a, W.dir, W.line.kmEnd), sb = sOfKm(b, W.dir, W.line.kmEnd); out.push([Math.min(sa, sb), Math.min(lv / 3.6, T.veh.vmax)]); } return out;
+  }
+  // hầm có phần thân tàu đang nằm trong (đầu tàu ở x, thân dài len): trả {name, len, lo, hi} hoặc null; tính mọi hầm, không phân biệt dài ngắn (theo yêu cầu 14/12/2026). Mảng hầm theo chiều chạy dựng một lần mỗi (tuyến, chiều) [I]
+  function tunnelAt(W, x, len) {
+    const m = W.line.meta, key = '_tunNm' + W.dir; let c = m[key]; if (!c || c.src !== m.tunnels) { c = m[key] = { src: m.tunnels, a: m.tunnels.map(([k0, k1, nm]) => { const p = sOfKm(k0, W.dir, W.line.kmEnd), q = sOfKm(k1, W.dir, W.line.kmEnd); return { lo: Math.min(p, q), hi: Math.max(p, q), name: nm || '' }; }).sort((p, q) => p.lo - q.lo) }; }
+    const a = c.a; let lo = 0, hi = a.length - 1, r = -1; while (lo <= hi) { const mid = (lo + hi) >> 1; if (a[mid].lo <= x) { r = mid; lo = mid + 1; } else hi = mid - 1; }
+    if (r < 0 || a[r].hi < x - (len || 0)) return null; const t = a[r]; return { name: t.name, len: t.hi - t.lo, lo: t.lo, hi: t.hi };
+  }
+  // loại cửa hầm theo mật độ nhà OSM (tools/tunnel_kinds.js -> tunnel-kinds.js): 'u' đô thị (mặt toà nhà, đèn trần), 'h' đồi có nhà, 'm' núi/ruộng; hầm không có trong bảng: theo biome như cũ [I]
+  function tunnelKindAt(L, km, strict) {
+    const T = (typeof window !== 'undefined' ? window : globalThis).TUNNEL_KIND, a = T && T[L.id];
+    if (a) for (const r of a) if (km >= r[0] - 0.001 && km <= r[1] + 0.001) return r[2];
+    return strict ? null : biomeAt(L, km) === 'urban' ? 'u' : 'm';
+  }
+  function tunnelForestAt(L, km) {      // tỷ lệ rừng quanh hầm (0–1, OSM) của hầm có trong tunnel-kinds.js; không có: 0,5
+    const T = (typeof window !== 'undefined' ? window : globalThis).TUNNEL_KIND, a = T && T[L.id];
+    if (a) for (const r of a) if (km >= r[0] - 0.001 && km <= r[1] + 0.001 && r[4] != null) return r[4];
+    return 0.5;
+  }
+  function tunnelConcreteAt(L, km) {      // cửa hầm gần km nhất có kè bê tông chống sạt mái dốc (hai bên cửa là đồi rừng, OSM; tunnel-kinds.js phần tử 6, 7) [I]
+    const T = (typeof window !== 'undefined' ? window : globalThis).TUNNEL_KIND, a = T && T[L.id];
+    if (a) for (const r of a) if (km >= r[0] - 0.003 && km <= r[1] + 0.003) return !!(Math.abs(km - r[0]) <= Math.abs(km - r[1]) ? r[5] : r[6]);
+    return false;
+  }
+  function tunnelWallAt(L, km) {      // cửa hầm kiểu tường chắn đứng + cửa tròn: hầm núi/đồi (m, h) cách mọi ga > 1,5 km, trừ cửa ra thẳng đất trống (có dữ liệu OSM mà rừng < 30 % và không có kè) [I]
+    const k = tunnelKindAt(L, km); if (k !== 'm' && k !== 'h') return false;
+    const t = L.meta.tunnels.find(q => km >= q[0] - 0.003 && km <= q[1] + 0.003); if (!t) return false;
+    const nearA = Math.abs(km - t[0]) <= Math.abs(km - t[1]), kp = nearA ? t[0] : t[1];
+    if (!L.stations.every(s => Math.abs(s.km - kp) > 1.5)) return false;
+    const T = (typeof window !== 'undefined' ? window : globalThis).TUNNEL_KIND, a = T && T[L.id], r = a && a.find(x => km >= x[0] - 0.003 && km <= x[1] + 0.003);
+    return !(r && r[4] != null && r[4] < 0.3 && !(nearA ? r[5] : r[6]));
+  }
+  // các khoảng hầm LIỀN MẠCH (km): hầm cách nhau ≤ 1 m (kể cả khít 0 m như 第1上野 / 上野(上野地下駅) / 第2上野) gộp thành một, để không hiện cửa ra/vào giả giữa hai hầm; tên hầm vẫn đổi theo vị trí (tunnelAt)
+  function tunnelSpans(L) {
+    const m = L.meta; if (m._tunSp && m._tunSpSrc === m.tunnels) return m._tunSp;
+    const a = m.tunnels.map(t => [t[0], t[1]]).sort((p, q) => p[0] - q[0]), out = [];
+    for (const [x, y] of a) { const l = out[out.length - 1]; if (l && x <= l[1] + 0.001) l[1] = Math.max(l[1], y); else out.push([x, y]); }
+    m._tunSpSrc = m.tunnels; return (m._tunSp = out);
   }
   function inTunnel(W, x) {      // khoảng s của các hầm theo chiều chạy, gộp chồng và sắp xếp một lần cho mỗi (tuyến, chiều)
     const m = W.line.meta, key = '_tunIv' + W.dir; let c = m[key]; if (!c || c.src !== m.tunnels) { const iv = m.tunnels.map(([k0, k1]) => { const a = sOfKm(k0, W.dir, W.line.kmEnd), b = sOfKm(k1, W.dir, W.line.kmEnd); return [Math.min(a, b), Math.max(a, b)]; }).sort((p, q) => p[0] - q[0]), mg = []; for (const v of iv) { const l = mg[mg.length - 1]; if (l && v[0] <= l[1]) l[1] = Math.max(l[1], v[1]); else mg.push(v.slice()); } c = m[key] = { src: m.tunnels, iv: mg }; }
@@ -650,6 +687,7 @@
     const W = T.W, hold = T.holds[T.k];
     if (hold != null && W.t < hold) return _t('Đang giữ tàu theo lệnh điều độ (còn {0} s)', Math.ceil(hold - W.t));
     const gz = T.ghost ? null : gateZone(T); if (gz) return _t('Giữ tàu: {0} phía trước (còn {1} s)', gz.label, Math.ceil(gz.tB - W.t));
+    if (W.mission && T === W.player) { const m = T.M[T.k]; if (m && m.stop && T.k > 0 && T.k < T.M.length - 1 && m.dep != null && W.t < m.dep) return _t('Đường đơn: chờ tàu ngược chiều qua đoạn phía trước, rời ga lúc {0} (còn {1} s)', todS(W.trip.t0 + m.dep), Math.ceil(m.dep - W.t)); }      // điểm chờ của tàu kiểm tra ở ga tránh (inspectPlan): giữ tàu tới giờ kế hoạch
     { const jb = joinBlock(T); if (jb) return jb; }
     { const ow = swWait(W, T); if (ow) return ow; }      // hai tàu ngược chiều gặp nhau tại Omagari: tàu nào tới trước chờ tàu kia vào ga (tối đa 20 phút sau giờ đi)
     if (T === W.player && !T.isLead && !T.foreign && !T.ghost && root.NatCat && root.NatCat.singleBusy) { const sb = root.NatCat.singleBusy(W, T); if (sb && T.sbSince == null) T.sbSince = W.t; if (sb) return _t('Đường đơn: chờ {0} (ngược chiều) qua đoạn phía trước rồi mới được rời ga', sb); }
@@ -672,7 +710,11 @@
     const W = T.W;
     if (T.phase !== 'dwell' || T.v > 0.05) return false;
     const blk = T.k > 0 ? departBlock(T) : (T === W.player ? departBlock(T, true) : null);      // ga xuất phát của người chơi: chỉ lệnh giữ tàu, vùng giữ tàu và mất điện (không đụng ghép/tách toa)
-    if (blk) { if (!silent && !T.isLead && W.t - (T.lastBlockMsg || -99) > (blk === T.lastBlockTxt ? 30 : 6)) { W.say('warn', blk); T.lastBlockMsg = W.t; T.lastBlockTxt = blk; } return false; }      // cùng một lý do (không đổi chữ) chỉ nhắc 30 s một lần
+    if (blk) {      // điện đàm: MỘT dòng cho mỗi lý do giữ tàu (giờ của dòng là giờ hiện tại, chữ có sẵn số giây còn lại lúc đó), không đếm giây lại; chỉ nhắc lại khi đổi lý do hoặc thời gian giữ bị kéo dài thêm > 20 s
+      if (!silent && !T.isLead) { const key = blk.replace(/\d+/g, '#'), mm = /(\d+) s\b/.exec(blk), end = mm ? W.t + (+mm[1]) : null;
+        if (key !== T.lastBlockKey || (end != null && T.lastBlockEnd != null && end > T.lastBlockEnd + 20)) { W.say('warn', blk); T.lastBlockKey = key; T.lastBlockEnd = end; } }
+      return false; }
+    T.lastBlockKey = null; T.lastBlockEnd = null;
     if (T.waitFor) T.waitFor = null;
     if (W.sw && W.sw.ph === 'A') swFlip(T);
     if (T === W.player && !T.ghost && root.NatCat && root.NatCat.playerClaim) root.NatCat.playerClaim(W, T);
@@ -1249,6 +1291,59 @@
   function retimeInspect(L) {
     for (const rec of L.trains) { if (!INSPECT[rec.v]) continue; const f = rec.s.find(e => e[2] != null); if (!f) continue; const sh = lastTermArr(L, rec.d) - f[2]; if (!sh) continue; for (const e of rec.s) { if (e[1] != null) e[1] += sh; if (e[2] != null) e[2] += sh; } }
   }
+  // Giờ xuất phát SỚM NHẤT của tàu kiểm tra trên đoạn ga đi → ga đến (16/12/2026) [I]: tàu kiểm tra chạy không dừng, tốc độ = min(hạn chế tuyến, tốc độ tối đa của tàu), tăng tốc 0,6 m/s²,
+  // và tại MỌI ga của đoạn phải tới sau chuyến khách muộn nhất cùng chiều qua ga đó ít nhất INSPECT_HEADWAY (5 phút; giờ rời ga với ga đỗ, giờ nội suy với ga thông qua). Chuyến khách chỉ ảnh hưởng các ga nằm trong đoạn nó chạy.
+  const INSPECT_HEADWAY = 300;
+  function outAt(L, rec, i) { const e = trainSeq(rec).find(x => x.i === i && x.stop); return e ? (e.dep != null ? e.dep : e.arr) : timeAt(L, rec, i); }
+  // đoạn đầu của Joetsu/Hokuriku/Yamagata/Akita đi chung đường với tuyến cha (khớp world.js SHARE): chuyến khách của tuyến cha trên đoạn chung cũng phải nằm trong tính toán
+  const SHARE_PARENT = { jts: ['toh', 31.3], hok: ['jts', 108.62], yam: ['toh', 255.1], aki: ['toh', 496.5] };
+  function lastPassAt(L, dir, i) {      // giờ muộn nhất một chuyến khách (không phải tàu kiểm tra) cùng chiều qua ga i, kể cả chuyến của tuyến cha trên đoạn dùng chung; nhớ theo (tuyến, chiều)
+    const c = L._lastPass || (L._lastPass = {}), a = c[dir] || (c[dir] = []); if (a[i] !== undefined) return a[i];
+    let last = -1; for (const r of L.trains) { if (INSPECT[r.v] || r.d !== dir) continue; const x = outAt(L, r, i); if (x != null && x > last) last = x; }
+    const par = SHARE_PARENT[L.id]; if (par && L.stations[i].km < par[1] + 0.01) { const P = lineOf(par[0]), j = P.stations.findIndex(s => s.jp === L.stations[i].jp); if (j >= 0) last = Math.max(last, lastPassAt(P, dir, j)); }
+    return (a[i] = last);
+  }
+  function inspectProfile(L, vehKey, fromI, toI) {      // thời gian chạy không dừng (s) từ ga đi tới từng ga: v = min(hạn chế tuyến, tốc độ tối đa của tàu), tăng tốc 0,6 m/s²
+    const step = toI > fromI ? 1 : -1, vmax = VEH[vehKey].vmax, tt = {}; let t = 0, v0 = 0; tt[fromI] = 0;
+    for (let i = fromI + step; i !== toI + step; i += step) { const a = L.stations[i - step].km, bk = L.stations[i].km, n = Math.max(1, Math.round(Math.abs(bk - a) / 0.1)), dx = (bk - a) / n;
+      for (let k = 0; k < n; k++) { const vl = Math.min(limitKm(L, a + dx * (k + 0.5)) / 3.6, vmax), ds = Math.abs(dx) * 1000, vv = Math.min(vl, Math.sqrt(v0 * v0 + 2 * 0.6 * ds)); t += ds / Math.max(1, (vv + v0) / 2); v0 = vv; } tt[i] = t; }
+    return { tt };
+  }
+  function inspectEarliest(L, vehKey, fromI, toI) {
+    if (!INSPECT[vehKey] || fromI === toI) return null;
+    const dir = toI > fromI ? 'down' : 'up', step = dir === 'down' ? 1 : -1, vmax = VEH[vehKey].vmax;
+    let t0 = -Infinity, t = 0, v0 = 0; const tt = {};
+    for (let i = fromI; ; i += step) {
+      if (i !== fromI) { const a = L.stations[i - step].km, bk = L.stations[i].km, n = Math.max(1, Math.round(Math.abs(bk - a) / 0.1)), dx = (bk - a) / n;
+        for (let k = 0; k < n; k++) { const vl = Math.min(limitKm(L, a + dx * (k + 0.5)) / 3.6, vmax), ds = Math.abs(dx) * 1000, vv = Math.min(vl, Math.sqrt(v0 * v0 + 2 * 0.6 * ds)); t += ds / Math.max(1, (vv + v0) / 2); v0 = vv; } }
+      tt[i] = t; const last = lastPassAt(L, dir, i);
+      if (last >= 0) t0 = Math.max(t0, last + INSPECT_HEADWAY - t);
+      if (i === toI) break;
+    }
+    if (t0 === -Infinity) return lastTermArr(L, dir);
+    return Math.ceil(t0 / 60) * 60;
+  }
+  // Kế hoạch tàu kiểm tra trên ĐƯỜNG ĐƠN (tuyến mini): đi tới đầu mỗi khối (giữa hai ga tránh / biên đoạn đơn); nếu khối đó sẽ bị chuyến khách NGƯỢC chiều chiếm trong lúc ta đi qua (giãn 2 phút) thì DỪNG CHỜ ở ga đầu khối (thêm 60 s cho hãm/tăng tốc), tới khi hết xung đột.
+  // Trả { t0, waits: [{ i, arr, dep }] }: chờ ngay ở ga xuất phát thì lùi t0; còn lại là các điểm dừng trong lịch nhiệm vụ.
+  function inspectPlan(L, vehKey, fromI, toI) {
+    let t0 = inspectEarliest(L, vehKey, fromI, toI); if (t0 == null) return { t0: null, waits: [] };
+    if (!L.single || !L.single.length) return { t0, waits: [] };
+    const dir = toI > fromI ? 'down' : 'up', P = inspectProfile(L, vehKey, fromI, toI), lo = Math.min(fromI, toI), hi = Math.max(fromI, toI), waits = [];
+    const bl = singleBlocks(L).filter(q => Math.min(q.ia, q.ib) >= lo && Math.max(q.ia, q.ib) <= hi).sort((x, y) => dir === 'down' ? x.ia - y.ia : y.ib - x.ib); let delay = 0;
+    for (const q of bl) { const A = dir === 'down' ? q.ia : q.ib, B = dir === 'down' ? q.ib : q.ia, d = P.tt[B] - P.tt[A], clash = x => q.occ.some(([od, a, c]) => od !== dir && x < c + 120 && x + d > a - 120);
+      const base = t0 + P.tt[A] + delay; let w = 0; while (clash(base + w) && w < 10800) w += 30;
+      if (w > 0) { if (A === fromI) { t0 += w; } else { w += 60; waits.push({ i: A, arr: Math.round(base), dep: Math.round(base + w) }); delay += w; } } }
+    return { t0, waits };
+  }
+  // các khối đường đơn của tuyến (giữa hai ga tránh `loop === 1` hoặc biên đoạn đơn) kèm khoảng thời gian mỗi chuyến khách chiếm khối: [chiều, giờ rời ga đầu khối, giờ tới ga cuối khối]; nhớ theo tuyến
+  function singleBlocks(L) {
+    if (L._sblk) return L._sblk; const out = [], idx = km => L.stations.findIndex(s => Math.abs(s.km - km) < 0.05), inAt = (r, i) => { const e = trainSeq(r).find(x => x.i === i && x.stop); return e ? (e.arr != null ? e.arr : e.dep) : timeAt(L, r, i); };
+    for (const [a, c] of L.single) { const pts = [a].concat(L.stations.filter(s => s.loop === 1 && s.km > a + 0.05 && s.km < c - 0.05).map(s => s.km), [c]);
+      for (let k = 0; k < pts.length - 1; k++) { const ia = idx(pts[k]), ib = idx(pts[k + 1]); if (ia < 0 || ib < 0) continue; const occ = [];
+        for (const r of L.trains) { if (INSPECT[r.v]) continue; const t1 = r.d === 'down' ? outAt(L, r, ia) : outAt(L, r, ib), t2 = r.d === 'down' ? inAt(r, ib) : inAt(r, ia); if (t1 != null && t2 != null) occ.push([r.d, t1, t2]); }
+        out.push({ ia, ib, occ }); } }
+    return (L._sblk = out);
+  }
   function inspectWindow(L, lo, hi, dir) {
     const first = {}, last = {};
     for (const rec of L.trains) { if (INSPECT[rec.v]) continue; for (let i = lo; i <= hi; i++) { const t = timeAt(L, rec, i); if (t == null) continue; if (first[i] === undefined || t < first[i]) first[i] = t; if (last[i] === undefined || t > last[i]) last[i] = t; } }
@@ -1258,9 +1353,9 @@
   function makeMission(lineId, a, b, c, d, e) {
     const stations = Array.isArray(a) ? a : [a, b], vehKey = Array.isArray(a) ? b : c, leg = Array.isArray(a) ? (c || 0) : 0, carry = Array.isArray(a) ? d : null;
     const L = lineOf(lineId), fromI = stations[leg], toI = stations[leg + 1], count = stations.length - 1; if (!INSPECT[vehKey] || toI === undefined || fromI === toI || !L.stations[fromI] || !L.stations[toI]) return null;
-    const dir = toI > fromI ? 'down' : 'up', step = dir === 'down' ? 1 : -1, lo = Math.min(fromI, toI), hi = Math.max(fromI, toI), win = inspectWindow(L, lo, hi, dir), t0 = leg > 0 && carry ? ceil5(carry) : win.t0;
+    const dir = toI > fromI ? 'down' : 'up', step = dir === 'down' ? 1 : -1, lo = Math.min(fromI, toI), hi = Math.max(fromI, toI), win = inspectWindow(L, lo, hi, dir), plan = leg > 0 && carry ? { t0: ceil5(carry), waits: [] } : inspectPlan(L, vehKey, fromI, toI), t0 = plan.t0, waitAt = Object.fromEntries(plan.waits.map(w => [w.i, w])), waitTot = plan.waits.reduce((a, w) => a + (w.dep - w.arr), 0);
     const km = i => L.stations[i].km, distM = Math.abs(km(toI) - km(fromI)) * 1000, s = [];
-    for (let i = fromI; i !== toI + step; i += step) s.push(i === fromI ? [i, null, t0, 0] : i === toI ? [i, t0 + Math.round(distM / (190 / 3.6)) + 180, null, 0] : [i, null, null, 1]);
+    for (let i = fromI; i !== toI + step; i += step) s.push(i === fromI ? [i, null, t0, 0] : i === toI ? [i, t0 + Math.round(distM / (190 / 3.6)) + 180 + waitTot, null, 0] : waitAt[i] ? [i, waitAt[i].arr, waitAt[i].dep, 0] : [i, null, null, 1]);
     const rec = { t: INSPECT[vehKey].name, n: _t('nhiệm vụ'), d: dir, v: vehKey, s, src: 'M', mir: 0 }, trip = makeTrip(lineId, rec, fromI, toI);
     if (!trip) return null; trip.mission = { veh: vehKey, win, lo, hi, leg, count, stations }; trip.label = _t('{0} · nhiệm vụ {1} → {2}', rec.t, _s(L.stations[fromI]), _s(L.stations[toI])) + (count > 1 ? _t(' · chặng {0}/{1}', leg + 1, count) : ''); return trip;
   }
@@ -1344,8 +1439,8 @@
     termPicks(W, L, M, opts.seed || 1); omiPicks(W, L, M, trip);
     W.load = opts.load != null ? opts.load : 0.45 + W.rnd() * 0.55;
     W.player = newTrain(M, W, { veh: trip.rec.v, label: trip.label, load: W.load, cp: trip.rec.cp });
-    W.passers = trip.mission ? {} : passers(L, W.catalog, { ...trip, M });
-    if (trip.mission) { opts.lead = false; opts.events = false; W.mission = initMission(W, trip, opts.seed || 1); }
+    W.passers = passers(L, W.catalog, { ...trip, M });      // nhiệm vụ kiểm tra cũng có tàu ngược chiều (xuất phát sớm hơn chuyến khách cuối)
+    if (trip.mission) { opts.events = false; W.mission = initMission(W, trip, opts.seed || 1); }
     { const P = W.player; if (P.cp && !P.cp.done && P.cp.kind === 'join') { const j = M.findIndex(m => m.i === P.cp.i), pv = VEH['E5'];      // đoàn Tohoku chờ sẵn ở ga: ta dừng cách đuôi nó 2,5 m
         if (j >= 0) { M[j].sOrig = M[j].s; M[j].s -= pv.len + COUPLE_GAP; if (!joinState(W, P)) W.parked.push({ key: 'E5', front: M[j].sOrig, kind: 'wait', i: P.cp.i }); } } }
     { const P = W.player; if (P.cp && P.cp.done && P.cp.kind === 'split' && M[0].i === P.cp.i) W.parked.push({ key: 'E5', front: M[0].s - P.veh.len - COUPLE_GAP, kind: 'left' }); }      // xuất phát đúng ga tách: phần Tohoku còn đứng ở sân ga phía sau
@@ -1372,7 +1467,8 @@
           Ld.started = true; Ld.phase = 'run'; Ld.door = 'closed'; Ld.x = LM[0].s; Ld.v = Math.min(limitKm(L, kmOfS(Ld.x, trip.dir, L.kmEnd)) / 3.6, Ld.veh.vmax, Math.sqrt(2 * G.aATC * 0.7 * Math.max(ds - 300, 0))); }
       }
     }
-    if (opts.events === false) { W.weatherKind = 'clear'; W.opposing = []; } else { if (!trip.mission) W.oppCat = buildOppCat(W, trip); genEvents(W, M, rnd); if (!trip.mission && root.NatCat) root.NatCat.init(W); }
+    if (opts.events === false) { W.weatherKind = 'clear'; W.opposing = []; if (trip.mission) W.oppCat = buildOppCat(W, trip); } else {      // nhiệm vụ kiểm tra: có tàu ngược chiều và vật cản (mọi đoàn đi trước trong danh mục toàn quốc, không chỉ một tàu dẫn đầu) nhưng không có sự kiện ngẫu nhiên
+ if (!trip.mission) W.oppCat = buildOppCat(W, trip); genEvents(W, M, rnd); if (!trip.mission && root.NatCat) root.NatCat.init(W); }
     W.t = W.lead ? W.leadStartT - 5 : 0;
     prerun(W);
     if (W.mission) { const P = W.player; P.door = 'closed'; P.started = true; W.running = true; }      // tàu kiểm tra: không có hành khách nên không cần mở/đóng cửa, kéo cần là chạy
@@ -1828,7 +1924,7 @@
   const svcIsJa = () => !!(root.I18N && root.I18N.lang === 'ja');
   const svcName = (L, rec) => { const s = svcOf(L, rec); return svcIsJa() ? s.ja : s.en; };      // tên hiển thị theo ngôn ngữ đang dùng (góc trên bên trái, PA, bảng giờ tàu)
   const svcTitle = k => svcIsJa() ? SVC[k][1] + '新幹線' : SVC[k][0];      // tên theo mã (ô chọn tuyến "Kyushu Shinkansen")
-  const api = { stationWall, footbridgeN, svcKey, svcOf, svcName, svcTitle, CORP, corpAt, corpOfTrip, corpFrom, omiPicks, toggleReverse, swSync, swFlip, swIdx, swWait, fkOf, fkLanes, fkFollows, fkOwnOpp, trunkLanes, runJn, runCfg, runLane, runStep, leadDelta, runBefore, branchDeltas, branchLane0, ownPair, supportAt, supportColumns, supportPlan, wireAt, slabAt, fenceAt, FENCE_H, FENCE_OFF, FENCE_XGAP, mapX, joinState, joinBlock, joinGate, joinGeom, coupleOf, onShared, labelAt, vehAt, dupHidden, hudLabel, miniPairOf, injectQuake, logosOf, LOGO_OF, passersAt, passDur, oppThruDur, oppThruZ, refreshOpposing, ATCN, INSPECT, SENSORS, makeMission, toggleMeasure, markDefect, measureQ, oppKey, trunkOff, xbOf, xbLanes, xbBprof, XB_ZB1, tAtKm, shareInfo, pickForeign, COUPLE_GAP, singleW, singleEff, oppHidden: (W, T) => singleEff(W, T.x) > 0.25, G, VEH, DIFF, WEATHER, LINE_META, NOTCH_MIN, NOTCH_MAX, notchName, rng, sOfKm, kmOfS, lineOf, biomeAt, gradeAt, gradeKm, inTunnel, structAt, curveAt, lampOn, needsLight, cycleLamp, toggleATC, atcMove, atcGo, ATC_NAMES, turnoutZones, divertsAt, sharesPlatformLane, switchPoints, stationDiverts, trainSeq, timeAt, makeTrip, fillPlan, catalogOf, pickLead, passers,
+  const api = { tunnelAt, tunnelKindAt, tunnelForestAt, tunnelConcreteAt, tunnelSpans, tunnelWallAt, inspectStart: (L, dir) => lastTermArr(L, dir), inspectEarliest, inspectPlan, INSPECT_HEADWAY, stationWall, footbridgeN, svcKey, svcOf, svcName, svcTitle, CORP, corpAt, corpOfTrip, corpFrom, omiPicks, toggleReverse, swSync, swFlip, swIdx, swWait, fkOf, fkLanes, fkFollows, fkOwnOpp, trunkLanes, runJn, runCfg, runLane, runStep, leadDelta, runBefore, branchDeltas, branchLane0, ownPair, supportAt, supportColumns, supportPlan, wireAt, slabAt, fenceAt, FENCE_H, FENCE_OFF, FENCE_XGAP, mapX, joinState, joinBlock, joinGate, joinGeom, coupleOf, onShared, labelAt, vehAt, dupHidden, hudLabel, miniPairOf, injectQuake, logosOf, LOGO_OF, passersAt, passDur, oppThruDur, oppThruZ, refreshOpposing, ATCN, INSPECT, SENSORS, makeMission, toggleMeasure, markDefect, measureQ, oppKey, trunkOff, xbOf, xbLanes, xbBprof, XB_ZB1, tAtKm, shareInfo, pickForeign, COUPLE_GAP, singleW, singleEff, oppHidden: (W, T) => singleEff(W, T.x) > 0.25, G, VEH, DIFF, WEATHER, LINE_META, NOTCH_MIN, NOTCH_MAX, notchName, rng, sOfKm, kmOfS, lineOf, biomeAt, gradeAt, gradeKm, inTunnel, structAt, curveAt, lampOn, needsLight, cycleLamp, toggleATC, atcMove, atcGo, ATC_NAMES, turnoutZones, divertsAt, sharesPlatformLane, switchPoints, stationDiverts, trainSeq, timeAt, makeTrip, fillPlan, catalogOf, pickLead, passers,
     createWorld, spawnAt, fgnEvent, createNetwork, inject, netTick, netScore, dispatch: D_, tick, step, allowedSpeed, plannedTime, autopilot, autoDepart, captainDoor, autoExtras, nextTarget, score, fmtT, allTrains, massOf, resistOf, tractiveOf,
     setPower, setBrake, dmTouch, dmAck, coast, toggleCS, adjustCS, toggleWiper, honk, confirmATC, requestClose, ackOldest, announcePA, answerDecision, departBlock, departNow, handleCmd };
   if (typeof module !== 'undefined') module.exports = api; else root.Sim = api;

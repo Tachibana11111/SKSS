@@ -77,7 +77,7 @@
     const fkQ = S.fkOf(W, T.x), fkOn = fkQ >= 0, fkL = z => S.fkLanes(W, T.x + z), fkFollow = S.fkFollows(W, T.x), fkZJ = fkOn ? S.sOfKm(L.meta.junctions[fkQ].km, W.dir, L.kmEnd) - T.x : 0, fkOm = fkOn, shr = z => !fkOm || (W.dir === 'down' ? z <= fkZJ : z >= fkZJ);      // fkOm: ngã rẽ có ga rìa (Omiya, Fukushima); shr: phía bốn đường còn song song (tới chỗ ray bắt đầu uốn cong): dùng giá lưới và cổng chung; qua đó mỗi tuyến một cổng riêng
     if (S.runCfg(W) || fkFollow) { const off0 = c.off; c.off = z => off0(z) + S.runStep(W, T.x + z); }      // ngã rẽ Akita chiều lên: vật thể trước ngã rẽ (khung đường mini) lệch ADJ so với khung đường chính Tohoku
     // nút giao Takasaki (junction xb, docs/16): đường Hokuriku lên đi theo đường nhánh dưới của ga rồi chui dưới cầu cạn Joetsu; đường của tuyến kia lệch cao độ so với đường ta theo dữ liệu cầu/nền của hai tuyến
-    const XBK0 = 105.9, xbQ = S.xbOf(W), xbOn = xbQ >= 0, xbL = z => S.xbLanes(W, T.x + z), xbReal = W.dir;
+    const XBK0 = 109.52, xbQ = S.xbOf(W), xbOn = xbQ >= 0, xbL = z => S.xbLanes(W, T.x + z), xbReal = W.dir;
     const xbZJ = xbOn ? S.sOfKm(L.meta.junctions[xbQ].km, W.dir, L.kmEnd) - T.x : 0, xbZC = xbOn ? S.sOfKm(XBK0, W.dir, L.kmEnd) - T.x : 0, xbTail = z => xbOn && (W.dir === 'down' ? z > xbZC : z < xbZC);      // xbZJ: vị trí ngã rẽ; xbZC: từ đây ra phía đông đường nhánh dưới do nút giao vẽ (không phải đường ga)
     let elvO = null; if (xbOn) { const Lo = S.lineOf(W.lineId === 'jts' ? 'hok' : 'jts'); elvO = LAY.elevTable(Lo, S, W.dir, S.sOfKm(S.kmOfS(T.x, W.dir, L.kmEnd), W.dir, Lo.kmEnd), ZF, STEP); }
     // đường Hokuriku lên (B): từ cầu cạn ga (9 m) hạ dần (~23‰) trong 300 m để chui dưới cầu Joetsu, rồi giữ ở mặt đất (2 m) tới khi đường xuống hạ kịp; Hokuriku xuống (A) còn trên cầu cạn tới mép cầu (struct hok)
@@ -134,7 +134,7 @@
     // tường đứng dọc theo chiều dài ở X(z), từ Y0 đến Y1
     const wall = (xf, Y0f, Y1f, z0, z1, fill) => { const zs = zsteps(Math.max(z0, zMin), Math.min(z1, zLim)); if (zs.length < 2) return; const Y0 = typeof Y0f === 'function' ? Y0f : () => Y0f, Y1 = typeof Y1f === 'function' ? Y1f : () => Y1f; ctx.fillStyle = fill; ctx.beginPath(); zs.forEach((z, k) => { const p = P(xf(z), Y1(z), z); k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); for (let k = zs.length - 1; k >= 0; k--) { const p = P(xf(zs[k]), Y0(zs[k]), zs[k]); ctx.lineTo(p[0], p[1]); } ctx.closePath(); ctx.fill(); };
     const fadeA = Z => clamp(1.15 - Z / fogZ, 0.12, 1);
-    const km = z => S.kmOfS(T.x + z, W.dir, L.kmEnd), biomeAt = z => S.biomeAt(L, km(z));
+    const km = z => S.kmOfS(T.x + z, W.dir, L.kmEnd), biomeAt = z => S.biomeAt(L, km(z)), kindAt = z => S.tunnelKindAt(L, km(z));
     // cảnh thật OpenStreetMap (world.js) nếu đã có dữ liệu tại đây: toà nhà đúng vị trí, rừng/ruộng/nước theo lớp phủ đất; không thì phong cảnh sinh ngẫu nhiên theo vùng
     const WD = root.World, wdOurs = W.dir === 'up' ? -4.3 : 0, wdOn = !!(WD && WD.has(W.lineId, W.dir, L.kmEnd, T.x));
     const landCls = (z, e) => { const sd = WD.toSD(W.dir, L.kmEnd, T.x, z, e, wdOurs); return WD.landAt(W.lineId, sd[0], sd[1]); };
@@ -142,11 +142,12 @@
     const rgbOf = s => s.match(/\d+/g).map(Number);
 
     // trạng thái hầm: zExit = khoảng cách tới cửa ra khi đang ở trong hầm; zLim = chân trời vẽ hiện tại (trong hầm cắt ở cửa ra, phần ngoài hầm vẽ riêng trong khung cửa ra)
-    let zExit = null; for (const [k0, k1] of L.meta.tunnels) { const a = S.sOfKm(k0, W.dir, L.kmEnd), b = S.sOfKm(k1, W.dir, L.kmEnd), lo = Math.min(a, b), hi = Math.max(a, b); if (T.x >= lo && T.x <= hi) zExit = hi - T.x; }
+    let zExit = null; for (const [k0, k1] of S.tunnelSpans(L)) { const a = S.sOfKm(k0, W.dir, L.kmEnd), b = S.sOfKm(k1, W.dir, L.kmEnd), lo = Math.min(a, b), hi = Math.max(a, b); if (T.x >= lo && T.x <= hi) zExit = hi - T.x; }
     let zLim = zExit !== null ? zExit : ZF, zMin = ZN, sink = null;
     // cửa hầm sắp tới (khi đang ở ngoài hầm): cắt mọi thứ ở mặt cửa hầm; phần bên trong hầm vẽ riêng qua khung cửa
-    let entryZ = null, entryEnd = ZF; if (zExit === null) for (const [k0, k1] of L.meta.tunnels) { const a = S.sOfKm(k0, W.dir, L.kmEnd), b = S.sOfKm(k1, W.dir, L.kmEnd), z = Math.min(a, b) - T.x; if (z > ZN && z < ZF && (entryZ === null || z < entryZ)) { entryZ = z; entryEnd = Math.max(a, b) - T.x; } }
+    let entryZ = null, entryEnd = ZF; if (zExit === null) for (const [k0, k1] of S.tunnelSpans(L)) { const a = S.sOfKm(k0, W.dir, L.kmEnd), b = S.sOfKm(k1, W.dir, L.kmEnd), z = Math.min(a, b) - T.x; if (z > ZN && z < ZF && (entryZ === null || z < entryZ)) { entryZ = z; entryEnd = Math.max(a, b) - T.x; } }
     if (entryZ !== null) zLim = entryZ;
+    let entry2 = null, entry2End = ZF; if (zExit !== null) for (const [k0, k1] of S.tunnelSpans(L)) { const a = S.sOfKm(k0, W.dir, L.kmEnd), b = S.sOfKm(k1, W.dir, L.kmEnd), z = Math.min(a, b) - T.x; if (z > zExit + 0.5 && z < ZF && (entry2 === null || z < entry2)) { entry2 = z; entry2End = Math.max(a, b) - T.x; } }      // dang o trong ham: cua ham ke tiep (hai ham lien nhau) hien ra trong khung cua ra
     const top = mixc([6, 12, 24], [92, 160, 224], day), hor = root.Sky ? root.Sky.horStr(hour) : mixc([14, 24, 42], [183, 214, 240], day);
     let gb = biomeAt(60);
     if (wdOn) { const cl = [landCls(60, 40), landCls(60, -40), landCls(150, 60)].map(x => String.fromCharCode(x || 0)); const ct = k => cl.filter(x => k.includes(x) && x !== ' ').length; if (ct('hci') >= 2) gb = 'urban'; else if (ct('fsepw') >= 2) gb = 'mountain'; else if (ct('aog') >= 1) gb = 'field'; }
@@ -191,7 +192,7 @@
     if (zExit === null) backdrop();
     // ---- dải tranh phong cảnh OSM hai bên (strips.js): thay các khối nhà 3D rời rạc; chỉ vẽ khi đã có dữ liệu và không ở trong hầm
     const useStrips = wdOn && !!root.Strips;
-    if (zExit === null && useStrips && !S3on) root.Strips.draw(ctx, { WD, lid: W.lineId, dir: W.dir, kmEnd: L.kmEnd, dO: wdOurs, Tx: T.x, c, el: elAt, CAMH, MIR, f: c.f, px, pw, zStart: 4, zEnd: 3000, lite: root.SCENERY === 'lite' || !!R.tile, tile: !!R.tile, edge: (side, z) => side > 0 ? Math.max(xr(z), 0) : Math.max(-xl(z), 0),
+    if (zExit === null && useStrips && !S3on) root.Strips.draw(ctx, { WD, lid: W.lineId, dir: W.dir, kmEnd: L.kmEnd, dO: wdOurs, Tx: T.x, c, el: elAt, CAMH, MIR, f: c.f, px, pw, zStart: 4, zEnd: 3000, lite: !!R.tile, tile: !!R.tile, edge: (side, z) => side > 0 ? Math.max(xr(z), 0) : Math.max(-xl(z), 0),
       tunnel: z => S.structAt(L, km(z)) === 't', alpha: z => fadeA(z), t: day * (1 - wx * 0.4) });
 
     // ---- cầu (sông bên dưới) và cầu cạn: bản mặt cầu bê tông rộng ra theo sân ga, lan can và gờ bệ
@@ -315,7 +316,8 @@
       for (const q of sts) for (const t of q.st.tracks) { if (t.main || t.in0 === undefined) continue; const za = q.d - t.in0, zb = q.d + t.out0 + t.len; if (z >= za && z <= zb) add(LAY.trackX(t, T.x + z, q.m.s)); }
       r = [lo - 2.7, hi + 2.7]; spanMemo.set(key, r); return r; };
     const openingPoly = () => { if (zExit === null || zExit <= ZN) return null; const z = zExit, near = sts.filter(q => Math.abs(q.d - z) < 150 && q.st.extent), wide = near.length ? [Math.min(...near.map(q => q.st.extent[0])) - 0.8, Math.max(...near.map(q => q.st.extent[1])) + 0.8] : null, pts = [];
-      { const [x0, x1] = wide || tunSpan(z), h = wide ? 8.0 : 6.6, r = wide ? 1.4 : 1.6; pts.push(P(x1, 0, z)); for (let i = 0; i <= 6; i++) { const a = Math.PI / 2 * i / 6; pts.push(P(x1 - r + Math.cos(a) * r, h - r + Math.sin(a) * r, z)); } for (let i = 0; i <= 6; i++) { const a = Math.PI / 2 + Math.PI / 2 * i / 6; pts.push(P(x0 + r + Math.cos(a) * r, h - r + Math.sin(a) * r, z)); } pts.push(P(x0, 0, z)); }
+      if (!wide && S.tunnelWallAt(L, km(z))) { const [x0, x1] = tunSpan(z), xc = (x0 + x1) / 2, a0 = Math.asin(-3 / 5.5); for (let i = 0; i <= 28; i++) { const a = a0 + (Math.PI - 2 * a0) * i / 28; pts.push(P(xc + Math.cos(a) * 5.5, 3 + Math.sin(a) * 5.5, z)); } }      // cua ra tron nhu cua vao (tuong chan + cua tron)
+      else { const [x0, x1] = wide || tunSpan(z), h = wide ? 8.0 : 6.6, r = wide ? 1.4 : 1.6; pts.push(P(x1, 0, z)); for (let i = 0; i <= 6; i++) { const a = Math.PI / 2 * i / 6; pts.push(P(x1 - r + Math.cos(a) * r, h - r + Math.sin(a) * r, z)); } for (let i = 0; i <= 6; i++) { const a = Math.PI / 2 + Math.PI / 2 * i / 6; pts.push(P(x0 + r + Math.cos(a) * r, h - r + Math.sin(a) * r, z)); } pts.push(P(x0, 0, z)); }
       return pts; };
     const polyPath = pts => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); };
     const outItems = [];
@@ -327,11 +329,15 @@
       const tw = ctx.createLinearGradient(0, py, 0, py + ph); tw.addColorStop(0, '#2a3038'); tw.addColorStop(0.5, '#0c0f13'); tw.addColorStop(1, '#1a1f26'); ctx.fillStyle = tw;
       const op = openingPoly(); ctx.beginPath(); ctx.rect(px - 60, py - 60, pw + 120, ph + 120); if (op) op.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.fill('evenodd');
       // vỏ hầm: hai vách thẳng đứng, vát góc, trần; chia theo khoảng cách để xa thì tối dần
-      { const zE = Math.min(zExit, 900), bands = [[ZN, 40, 1], [40, 120, 0.72], [120, 300, 0.5], [300, zE, 0.34]], xl = z => tunSpan(z)[0], xr = z => tunSpan(z)[1], lit = 0.5 + 0.5 * Math.max(night, 0.4), hasL = z => biomeAt(z) === 'urban' || sts.some(q => Math.abs(z - q.d) < 600);
+      { const zE = Math.min(zExit, 900), bands = [[ZN, 40, 1], [40, 120, 0.72], [120, 300, 0.5], [300, zE, 0.34]], xl = z => tunSpan(z)[0], xr = z => tunSpan(z)[1], lit = 0.5 + 0.5 * Math.max(night, 0.4), hasL = z => kindAt(z) === 'u' || sts.some(q => Math.abs(z - q.d) < 600),
+          circ = !sts.some(q => Math.abs(q.d - zExit) < 150) && S.tunnelWallAt(L, km(zExit)), a0c = Math.asin(-3 / 5.5),      // circ: long ham mat cat tron R 5,5 m (cung kieu cua tron), thay hop chu nhat
+          tube = (za, zb, g) => { const zs = zsteps(za, zb); for (let k = zs.length - 2; k >= 0; k--) { const z0 = zs[k], z1 = zs[k + 1], s0_ = tunSpan(z0), s1_ = tunSpan(z1), c0 = (s0_[0] + s0_[1]) / 2, c1 = (s1_[0] + s1_[1]) / 2;
+            for (let j = 0; j < 12; j++) { const aa = a0c + (Math.PI - 2 * a0c) * j / 12, ab = a0c + (Math.PI - 2 * a0c) * (j + 1) / 12, lv = Math.round(g - 4 + 12 * Math.abs(Math.cos((aa + ab) / 2)));
+              quad(P(c0 + Math.cos(aa) * 5.5, 3 + Math.sin(aa) * 5.5, z0), P(c0 + Math.cos(ab) * 5.5, 3 + Math.sin(ab) * 5.5, z0), P(c1 + Math.cos(ab) * 5.5, 3 + Math.sin(ab) * 5.5, z1), P(c1 + Math.cos(aa) * 5.5, 3 + Math.sin(aa) * 5.5, z1), 'rgb(' + lv + ',' + (lv + 3) + ',' + (lv + 7) + ')'); } } };
         for (const [b0, b1, f] of bands) { if (b0 >= zE) break; const a = Math.max(b0, zMin), e = Math.min(b1, zE), g = Math.round(60 * f * lit);
-          wall(xl, 0, 4.8, a, e, 'rgb(' + (g + 6) + ',' + (g + 9) + ',' + (g + 13) + ')'); wall(xr, 0, 4.8, a, e, 'rgb(' + (g + 6) + ',' + (g + 9) + ',' + (g + 13) + ')');
+          if (circ) tube(a, e, g); else { wall(xl, 0, 4.8, a, e, 'rgb(' + (g + 6) + ',' + (g + 9) + ',' + (g + 13) + ')'); wall(xr, 0, 4.8, a, e, 'rgb(' + (g + 6) + ',' + (g + 9) + ',' + (g + 13) + ')');
           strip(z => xl(z), z => xl(z) + 1.5, 6.3, a, e, 'rgb(' + (g + 2) + ',' + (g + 4) + ',' + (g + 7) + ')'); strip(z => xr(z) - 1.5, z => xr(z), 6.3, a, e, 'rgb(' + (g + 2) + ',' + (g + 4) + ',' + (g + 7) + ')');
-          strip(z => xl(z) + 1.5, z => xr(z) - 1.5, 6.3, a, e, 'rgb(' + (g - 4) + ',' + (g - 2) + ',' + (g + 1) + ')'); }
+          strip(z => xl(z) + 1.5, z => xr(z) - 1.5, 6.3, a, e, 'rgb(' + (g - 4) + ',' + (g - 2) + ',' + (g + 1) + ')'); }}
         for (const side of [0, 1]) for (let k = Math.ceil((T.x + ZN) / 18), z = k * 18 - T.x; z < Math.min(420, zExit); k++, z = k * 18 - T.x) { if (!hasL(z)) continue; const X = side ? xr(z) - 0.15 : xl(z) + 0.15, a = P(X, 4.3, z), r = Math.max(1.2, 0.16 * c.f / z), gl = ctx.createRadialGradient(a[0], a[1], 0, a[0], a[1], r * 5); gl.addColorStop(0, 'rgba(255,236,170,.95)'); gl.addColorStop(0.35, 'rgba(255,230,160,.35)'); gl.addColorStop(1, 'rgba(255,236,170,0)'); ctx.fillStyle = gl; ctx.fillRect(a[0] - r * 5, a[1] - r * 5, r * 10, r * 10); }
         // điểm cứu hộ (定点) trong hầm Seikan: hai sân ga hẹp sát hai vách (cũ là ga ngầm 竜飛/吉岡), đèn thoát hiểm xanh mỗi 12 m và biển tên treo ở hai đầu [I: dài 260 m, cao 1 m, rộng 1,3 m; độ dài thật không có nguồn]
         for (const rf of L.meta.refugeInfo || []) { const zc = S.sOfKm(rf.km, W.dir, L.kmEnd) - T.x, za = Math.max(zc - 130, ZN), ze = Math.min(zc + 130, zE); if (ze <= za) continue; const gg = Math.round(64 * lit);
@@ -780,7 +786,16 @@
     // phong cảnh bên ngoài hầm, nhìn qua cửa ra (vẽ sau cùng nhưng chỉ trong khung cửa ra, đè lên tường hầm tối)
     if (zExit !== null && outItems.length) { const op = openingPoly(); if (op) { ctx.save(); polyPath(op); ctx.clip(); outItems.sort((a, b) => b.z - a.z); for (const it of outItems) it.fn(); ctx.restore(); } }
     // ---- vẽ các vật theo thứ tự xa → gần
+    if (!S3on && entryZ !== null && kindAt(entryZ) !== 'u' && S.tunnelConcreteAt(L, km(entryZ))) {      // ke be tong khung o chong sat mai doc: hai mai doc dao truoc cua ham (130 m), cao dan 3 -> 22 m; ve tung doan 5 m, xa truoc
+      const ent = entryZ, cF = mixc([38, 42, 46], [158, 161, 156], day * (1 - wx * 0.3)), cB = mixc([52, 56, 60], [208, 210, 206], day * (1 - wx * 0.3)), hAt = z => 3 + 19 * Math.pow(Math.max(0, 1 - (ent - z) / 130), 0.8);
+      for (let z1 = Math.ceil(Math.max(ZN + 3, ent - 130) / 5) * 5 + 5; z1 <= ent + 0.01 && z1 < ZF; z1 += 5) { const z0 = z1 - 5, h0 = hAt(z0), h1 = hAt(z1);
+        items.push({ z: z1, fn: () => { const lw = Math.max(0.8, 0.12 * c.f / z1); for (const sg of [-1, 1]) {
+          const g0 = -elAt(z0), g1 = -elAt(z1), xo0 = 9 + (h0 - g0) / 1.1, xo1 = 9 + (h1 - g1) / 1.1, A = PG(sg * 9, 0, z0), B = PG(sg * 9, 0, z1), C = P(sg * xo1, h1, z1), D = P(sg * xo0, h0, z0);
+          quad(A, B, C, D, cF); ctx.strokeStyle = cB; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(D[0], D[1]); ctx.moveTo(B[0], B[1]); ctx.lineTo(C[0], C[1]);
+          for (const f of [0.25, 0.5, 0.75]) { const a = [A[0] + (D[0] - A[0]) * f, A[1] + (D[1] - A[1]) * f], b = [B[0] + (C[0] - B[0]) * f, B[1] + (C[1] - B[1]) * f]; ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+          ctx.stroke(); } } }); } }
     items.sort((a, b) => b.z - a.z);
+    if (zExit !== null && zExit > ZN) { const op = openingPoly(); if (op) { ctx.save(); polyPath(op); ctx.clip(); const zl0 = zLim; zLim = ZF; for (const it of items) { if (it.z > zExit && it.z <= ZF) it.fn(); } zLim = zl0; ctx.restore(); } }      // nhin ra cua ra: cot dien, day, cot moc... nam ngoai cua ham van ve (truoc day bi cat o zExit nen thieu nhieu thu)
     for (const it of items) { if (it.z < ZN || it.z > zLim) continue; it.fn(); }
     if (zExit === null && skyO) root.Sky.compose(ctx, skyO);      // nhóm 3: màu môi trường, nắng mặt trước / ngược sáng, tia nắng xuyên mây (chồng lên toàn cảnh, không đụng dữ liệu)
     if (root.GLOW && !S3on && night > 0.15 && ctx.filter !== undefined) {      // glow manh ban dem cho canh 2D (tuy chon, mac dinh tat): loc phan rat sang (cua so den) o 1/4 do phan giai, lam mo 3 lop o canvas nho roi phong to cong chong len; chi tu duong chan troi tro len de ray/da dam khong toa
@@ -793,11 +808,15 @@
       ctx.restore(); }
 
     // ---- cửa hầm phía trước: mặt cửa (toà nhà ở đô thị / sườn đồi), khung cửa chữ nhật hoặc vòm, nhìn thấy ray, đèn trần và sân ga ngầm bên trong
-    if (entryZ !== null) {
-      const ent = entryZ, urbanEnt = biomeAt(ent) === 'urban', stIn = sts.filter(q => q.d > ent - 50 && q.d < ent + 700), wide = urbanEnt || stIn.length > 0;
+    if (entryZ !== null || entry2 !== null) {
+      const inTun = entryZ === null, opX = inTun ? openingPoly() : null, ent = inTun ? entry2 : entryZ, entEnd = inTun ? entry2End : entryEnd;
+      if (inTun) { if (opX) { ctx.save(); polyPath(opX); ctx.clip(); } }
+      if (!inTun || opX) {
+      const urbanEnt = kindAt(ent) === 'u', stIn = sts.filter(q => q.d > ent - 50 && q.d < ent + 700), wide = urbanEnt || stIn.length > 0, wallEnt = !urbanEnt && !stIn.length && S.tunnelWallAt(L, km(ent));      // wallEnt: cua ham nui ruong ru xa ga (tuong chan be tong dung + cua tron)
       const ex0 = Math.min(Math.min(0, ADJ) - 3.6, ...stIn.map(q => q.st.extent[0] - 0.8)), ex1 = Math.max(Math.max(0, ADJ) + 3.6, ...stIn.map(q => q.st.extent[1] + 0.8)), xc0 = (ex0 + ex1) / 2, hw = (ex1 - ex0) / 2;
       const poly = [], hOpen = wide ? 8.0 : 7.4, rOpen = wide ? 1.4 : 1.8;      // cửa hầm: ô chữ nhật bo góc (không còn vòm tròn)
       for (const [x, y] of [[ex1, 0], [ex1, hOpen - rOpen]]) poly.push(P(x, y, ent)); for (let i = 1; i <= 6; i++) { const a = Math.PI / 2 * i / 6; poly.push(P(ex1 - rOpen + Math.cos(a) * rOpen, hOpen - rOpen + Math.sin(a) * rOpen, ent)); } for (let i = 0; i <= 6; i++) { const a = Math.PI / 2 + Math.PI / 2 * i / 6; poly.push(P(ex0 + rOpen + Math.cos(a) * rOpen, hOpen - rOpen + Math.sin(a) * rOpen, ent)); } poly.push(P(ex0, 0, ent));
+      if (wallEnt) { poly.length = 0; const a0 = Math.asin(-3 / 5.5); for (let i = 0; i <= 28; i++) { const a = a0 + (Math.PI - 2 * a0) * i / 28; poly.push(P(xc0 + Math.cos(a) * 5.5, 3 + Math.sin(a) * 5.5, ent)); } }      // cua tron R 5,5 m, tam cao 3 m tren mat ray (phan duoi mat ray bi nen che)
       // mặt cửa
       if (urbanEnt || stIn.length) {          // toà nhà bê tông nhiều tầng có cửa sổ, ban công, mái, biển hiệu; cửa hầm là ô chữ nhật ở tầng trệt
         const f3 = S3on && root.Scenery3D.hasFacade && root.Scenery3D.hasFacade(T.x + ent);      // mặt toà nhà đã dựng bằng 3D thì không vẽ bản 2D
@@ -811,21 +830,48 @@
         }
         // biển ga / khung viền quanh cửa
         quad(P(ex0 - 1.2, hOpen, ent), P(ex1 + 1.2, hOpen, ent), P(ex1 + 1.2, hOpen + 1.4, ent), P(ex0 - 1.2, hOpen + 1.4, ent), mixc([30, 40, 52], [150, 158, 170], day * (1 - wx * 0.3)));
-      } else {                                // sườn đồi: gò xanh quanh cửa vòm
-        const hc = mixc([14, 24, 18], [52, 84, 56], day * (1 - wx * 0.3)), hl = P(xc0 - hw, 0, ent), hr = P(xc0 + hw, 0, ent), ht = P(xc0, 8.0, ent), ww = Math.abs(hr[0] - hl[0]), hhh = hl[1] - ht[1];
+      } else if (wallEnt) {          // tuong chan be tong dung rong 18 m cao 11,8 m, vanh cua be tong, canh tuong trai; mat truoc chia o bang khe noi
+        const dk = day * (1 - wx * 0.3), wc = mixc([34, 36, 40], [182, 180, 172], dk), wl = mixc([26, 28, 32], [150, 148, 142], dk), wt = mixc([40, 42, 46], [206, 204, 196], dk), WL = xc0 - 9, WR = xc0 + 9, WH = 11.8;
+        if (!S3on) { const ht2 = P(xc0, 34, ent), hl2 = P(xc0 - 14, 0, ent), hr2 = P(xc0 + 14, 0, ent); ctx.fillStyle = mixc([14, 30, 20], [34, 70, 40], dk); ctx.beginPath(); ctx.ellipse(ht2[0], hl2[1], Math.abs(hr2[0] - hl2[0]) * 2.4, hl2[1] - ht2[1], 0, Math.PI, 0); ctx.closePath(); ctx.fill(); }
+        quad(P(WL, 0, ent), P(WR, 0, ent), P(WR, WH, ent), P(WL, WH, ent), wc);
+        ctx.strokeStyle = wl; ctx.lineWidth = Math.max(0.8, 0.07 * c.f / ent); ctx.beginPath();
+        for (let i = 1; i < 6; i++) { const a = P(WL + 18 * i / 6, 0, ent), b = P(WL + 18 * i / 6, WH, ent); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+        for (let j = 1; j < 4; j++) { const a = P(WL, WH * j / 4, ent), b = P(WR, WH * j / 4, ent); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); } ctx.stroke();
+        quad(P(WL - 0.4, WH, ent), P(WR + 0.4, WH, ent), P(WR + 0.4, WH + 0.5, ent), P(WL - 0.4, WH + 0.5, ent), wt);
+        { const a0 = Math.asin(-3 / 6.05); ctx.fillStyle = wl; ctx.beginPath(); for (let i = 0; i <= 28; i++) { const a = a0 + (Math.PI - 2 * a0) * i / 28, q = P(xc0 + Math.cos(a) * 6.05, 3 + Math.sin(a) * 6.05, ent); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); } ctx.closePath(); ctx.fill(); }
+      } else {                                      // sườn đồi: gò xanh quanh cửa vòm
+        const khh = kindAt(ent) === 'h', kfo = khh ? S.tunnelForestAt(L, km(ent)) : 0.5, hc = mixc([14, 24, 18], [52 + (1 - kfo) * 40, 84 + (1 - kfo) * 16, 56 - (1 - kfo) * 8], day * (1 - wx * 0.3)), hl = P(xc0 - hw, 0, ent), hr = P(xc0 + hw, 0, ent), ht = P(xc0, khh ? 10 + 20 * kfo : 8.0, ent), ww = Math.abs(hr[0] - hl[0]), hhh = hl[1] - ht[1];
         if (!S3on) { ctx.fillStyle = hc; ctx.beginPath(); ctx.ellipse(ht[0], hl[1], ww * 2.4, hhh * 1.9, 0, Math.PI, 0); ctx.closePath(); ctx.fill(); }
+        if (!S3on && khh) {          // doi thap co nha (tunnel-kinds.js, nha tu OSM): nha mem tren do doi sau cua ham, ve tu xa den gan
+          const rxm = 12 * hw, hsl = (dz, x) => Math.min(10 + 20 * kfo, 4 + 0.5 * dz) * Math.sqrt(Math.max(0, 1 - (x / rxm) * (x / rxm))), bl = [], rk = Math.floor((T.x + ent) / 10);
+          if (wdOn) WD.collect(W.lineId, W.dir, L.kmEnd, T.x + ent + 6, T.x + ent + 220, -rxm * 0.95, rxm * 0.95, wdOurs, (sg, e, bw, ds, hh, ty, lev, tone) => { if (bl.length < 110) bl.push([sg - T.x, e, Math.max(4, Math.min(bw, 16)), Math.max(4, Math.min(ds, 16)), Math.min(hh, 9), tone]); });
+          else for (let i = 0; i < 22; i++) bl.push([ent + 8 + hash(rk * 3 + i * 5) * 200, (hash(rk + i * 7) - 0.5) * 1.8 * rxm, 7 + hash(i + rk) * 6, 7 + hash(i * 3 + rk) * 5, 5 + hash(i * 11 + rk) * 3, hash(i * 13 + rk)]);
+          bl.sort((p1, q1) => q1[0] - p1[0]);
+          for (const [z, x, w, d, h, tone] of bl) { const y0 = hsl(z - ent, x) - 0.3; if (y0 < 2.5) continue; const zf = z - d / 2, rh = 1.6 + tone * 1.2;
+            const wc = mixc([30 + tone * 14, 32 + tone * 12, 38 + tone * 10], [176 + tone * 50, 170 + tone * 44, 160 + tone * 40], day * (1 - wx * 0.3)), rc = mixc([14, 16, 20 + tone * 8], [70 + tone * 30, 66 + tone * 24, 74 + tone * 20], day * (1 - wx * 0.3));
+            quad(P(x - w / 2, y0, zf), P(x + w / 2, y0, zf), P(x + w / 2, y0 + h, zf), P(x - w / 2, y0 + h, zf), wc);
+            quad(P(x - w / 2 - 0.4, y0 + h, zf), P(x + w / 2 + 0.4, y0 + h, zf), P(x + 0.25, y0 + h + rh, zf), P(x - 0.25, y0 + h + rh, zf), rc);
+            if (night > 0.35 && tone < 0.5) quad(P(x - w * 0.2, y0 + h * 0.35, zf), P(x + w * 0.2, y0 + h * 0.35, zf), P(x + w * 0.2, y0 + h * 0.7, zf), P(x - w * 0.2, y0 + h * 0.7, zf), 'rgba(255,224,130,.9)'); } }
+        if (!S3on && S.tunnelConcreteAt(L, km(ent))) {          // ke be tong chong sat mai doc: hai canh tuong be tong khung o luoi o hai ben cua ham (hai ben cua la doi nui)
+          const cc = mixc([40, 44, 48], [178, 180, 176], day * (1 - wx * 0.3)), cl = mixc([26, 30, 34], [136, 138, 136], day * (1 - wx * 0.3)), ht0 = hOpen + 3.2, ho = 4;
+          for (const sg of [-1, 1]) { const xi = sg < 0 ? xc0 - hw - 1 : xc0 + hw + 1, xo = xi + sg * 15;
+            quad(P(xi, 0, ent), P(xo, 0, ent), P(xo, ho, ent), P(xi, ht0, ent), cc);
+            for (let r = 1; r <= 3; r++) { const f = r / 4; quad(P(xi, ht0 * f, ent), P(xo, ho * f, ent), P(xo, ho * f + 0.25, ent), P(xi, ht0 * f + 0.25, ent), cl); }
+            for (let g = 1; g <= 3; g++) { const gx = g / 4, x0 = xi + sg * 15 * gx, y1 = ht0 + (ho - ht0) * gx; quad(P(x0, 0, ent), P(x0 + 0.25, 0, ent), P(x0 + 0.25, y1, ent), P(x0, y1, ent), cl); } } }
         { const hw2 = hw + 1.0, h2 = hOpen + 1.0, r2 = rOpen + 0.8; ctx.fillStyle = '#707a86'; ctx.beginPath(); const q0 = P(xc0 + hw2, 0, ent); ctx.moveTo(q0[0], q0[1]); const q1 = P(xc0 + hw2, h2 - r2, ent); ctx.lineTo(q1[0], q1[1]); for (let i = 1; i <= 6; i++) { const a = Math.PI / 2 * i / 6, q = P(xc0 + hw2 - r2 + Math.cos(a) * r2, h2 - r2 + Math.sin(a) * r2, ent); ctx.lineTo(q[0], q[1]); } for (let i = 0; i <= 6; i++) { const a = Math.PI / 2 + Math.PI / 2 * i / 6, q = P(xc0 - hw2 + r2 + Math.cos(a) * r2, h2 - r2 + Math.sin(a) * r2, ent); ctx.lineTo(q[0], q[1]); } const q2 = P(xc0 - hw2, 0, ent); ctx.lineTo(q2[0], q2[1]); ctx.closePath(); ctx.fill(); }
       }
       // bên trong cửa
       ctx.save(); ctx.beginPath(); poly.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.clip();
       const ig = ctx.createLinearGradient(0, py, 0, py + ph); ig.addColorStop(0, '#1c2128'); ig.addColorStop(0.5, '#0a0d11'); ig.addColorStop(1, '#161b22'); ctx.fillStyle = ig; ctx.fillRect(px - 60, py - 60, pw + 120, ph + 120);
-      const zEndIn = Math.min(ZF, entryEnd, ent + 900);
-      for (const sgn of [-1, 1]) for (let k = Math.ceil((T.x + ent) / 18), z = k * 18 - T.x; z < Math.min(ent + 500, zEndIn); k++, z = k * 18 - T.x) { if (biomeAt(z) !== 'urban' && !sts.some(q => Math.abs(z - q.d) < 600)) continue; const a = P(sgn * 2.9, 6.3, z), r = Math.max(1.2, 0.18 * c.f / z), gl = ctx.createRadialGradient(a[0], a[1], 0, a[0], a[1], r * 4); gl.addColorStop(0, 'rgba(255,236,170,.9)'); gl.addColorStop(1, 'rgba(255,236,170,0)'); ctx.fillStyle = gl; ctx.fillRect(a[0] - r * 4, a[1] - r * 4, r * 8, r * 8); }
+      const zEndIn = Math.min(ZF, entEnd, ent + 900);
+      for (const sgn of [-1, 1]) for (let k = Math.ceil((T.x + ent) / 18), z = k * 18 - T.x; z < Math.min(ent + 500, zEndIn); k++, z = k * 18 - T.x) { if (kindAt(z) !== 'u' && !sts.some(q => Math.abs(z - q.d) < 600)) continue; const a = P(sgn * 2.9, 6.3, z), r = Math.max(1.2, 0.18 * c.f / z), gl = ctx.createRadialGradient(a[0], a[1], 0, a[0], a[1], r * 4); gl.addColorStop(0, 'rgba(255,236,170,.9)'); gl.addColorStop(1, 'rgba(255,236,170,0)'); ctx.fillStyle = gl; ctx.fillRect(a[0] - r * 4, a[1] - r * 4, r * 8, r * 8); }
       zMin = ent; zLim = zEndIn; drawTracks(ent); ctx.strokeStyle = 'rgba(40,52,66,.9)'; ctx.lineWidth = 1.2; wire(() => 0, ent, zLim); wire(oppAt, ent, zLim);
       sink = []; drawStations(); sink.sort((a, b) => b.z - a.z); for (const it of sink) if (it.z >= zMin && it.z <= zLim) it.fn();
       zMin = ZN; zLim = ZF; sink = items; ctx.restore();
       // viền khung cửa
       ctx.strokeStyle = mixc([40, 46, 56], [150, 156, 166], day * (1 - wx * 0.3)); ctx.lineWidth = Math.max(2, 0.45 * c.f / ent); ctx.beginPath(); poly.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.stroke();
+      }
+      if (inTun && opX) ctx.restore();
     }
     ctx.restore();                                  // hết phần nghiêng theo đường cong
 

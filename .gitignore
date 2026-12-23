@@ -4,6 +4,8 @@ node_modules/
 .claude/
 # tài nguyên có giấy phép NC/ND hoặc chỉ dùng cá nhân: không đưa vào repo (xem prototype/drive/assets/NGUON.md và docs/data/README.md)
 docs/data/raw-pdf/
+# dữ liệu hầm và km thực của 西川紀明 (tanukiacademy.com): chỉ dùng cá nhân, không đưa vào repo
+docs/data/tanuki/
 prototype/drive/assets/*.webp
 prototype/drive/assets/jreast_e4_pink_large.png
 prototype/drive/_*

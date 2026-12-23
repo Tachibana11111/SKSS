@@ -206,3 +206,16 @@ Soak test là công cụ kiểm tra bất biến, không phải nguồn dữ li�
 | Cửa sổ khoét lỗ thật trên tường đặc; kính nhạt ban ngày, ấm sáng ban đêm | **[I]** | yêu cầu của người dùng; độ trong suốt/màu là chọn của game |
 | Trụ cầu cạn mỗi 30 m, cắt ngoài hình chiếu mặt cầu | **[I]** | số đo (cột 1,4×2,4 m, hai cột cách mép 1,6 m) là chọn của game, không đối chiếu số đo thật |
 | Biển tên ga treo song song, đáy 3,8 m, dài 4 m, mỗi sân ga một biển đối xứng | **[I]** | kích thước và kiểu treo do người dùng chốt theo ảnh biển JR Central; màu tuyến/công ty theo km là suy đoán; mặt sau đảo ga kề là suy luận hợp lý |
+
+## Km thực Joetsu/Hokuriku và hầm thật (14/12/2026)
+| Cơ chế | Nhãn | Ghi chú |
+|---|---|---|
+| Km ga Joetsu, Hokuriku theo km thực (西川紀明) | **[N]** | Khớp bảng của tác giả; Tsuruga 579,20 có thể đổi. Đoạn Tokyo–Omiya dùng km Tohoku (3,6 / 31,3) để hai tuyến chung đường |
+| Vị trí, chiều dài, tên từng hầm | **[N]** | Bảng hầm của 西川紀明 (cập nhật 2018–2022); tên giữ tiếng Nhật; mọi hầm thật đều có trong kết cấu và HUD báo hết, kể cả hầm ngắn |
+| Cửa hầm sát ga dời ra cách sân ga 10 m (Shin-Kobe, Atami, Shinagawa, Odawara, Shin-Shimonoseki, Annaka-Haruna, Sakudaira, Iiyama) | **[I]** | Ga giữ km; hầm thật bị cắt ngắn tới ~300 m (神戸) để không chồng lên sân ga km ± 420 m; hầm 長峯 (154 m) dời nguyên khối ~200 m. Lệch dữ liệu 西川紀明 chủ ý; chưa đối chiếu ảnh/sơ đồ thật |
+| Loại cửa hầm (đô thị / đồi có nhà / núi) | **[D]** mật độ nhà, **[I]** ngưỡng | Đếm nhà OSM quanh từng hầm (`tools/tunnel_kinds.js`); ngưỡng 100 và 60 nhà/km là chọn tay. Độ cao đồi [I] (OSM không có địa hình) |
+| Hokuriku Kanazawa–Tsuruga | **[I]** | Bảng chỉ tới Kanazawa; đoạn sau vẫn hầm sinh theo tỷ lệ |
+| Mốc km phụ của Joetsu/Hokuriku (giới hạn tốc độ, tuyết, cảnh quan, dốc, đoạn cách điện, nút giao Takasaki) | **[I]** | Dời theo km mới bằng nội suy giữa các ga; Nakayama 260 km/h phủ đúng hầm thật |
+| Seikan 719,63–773,48 km, giới hạn 160 km/h phủ đúng hầm | **[N]** vị trí, **[I]** mức tốc độ | Trước: 715,9–769,8 |
+| Dòng HUD "Đang thông qua hầm" | **[I]** | Hiện khi có phần thân tàu trong một hầm có tên (không lọc theo chiều dài); hầm chưa có tên không hiện |
+| Romaji tên hầm | **[N]** 28 tên (Wikipedia tiếng Anh), **[I]** còn lại | Xem docs/11; tên không chắc đọc thế nào không có romaji |

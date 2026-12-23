@@ -22,7 +22,7 @@
     const len = T.veh.len, zOff = -len / 2;      // tâm đoàn tàu (zOff so với đầu tàu) ở giữa khung
     const km = z => S.kmOfS(T.x + z, W.dir, L.kmEnd);
     const heading = LAY.bearingAt(L, S, W.dir, T.x);
-    const XBK0 = 105.9, xbQ = S.xbOf(W), xbOn = xbQ >= 0, xbL = z => S.xbLanes(W, T.x + z), xbReal = W.dir;
+    const XBK0 = 109.52, xbQ = S.xbOf(W), xbOn = xbQ >= 0, xbL = z => S.xbLanes(W, T.x + z), xbReal = W.dir;
     const xbZJ = xbOn ? S.sOfKm(L.meta.junctions[xbQ].km, W.dir, L.kmEnd) - T.x : 0, xbZC = xbOn ? S.sOfKm(XBK0, W.dir, L.kmEnd) - T.x : 0;
     const fkQ = S.fkOf(W, T.x), fkOn = fkQ >= 0, fkL = z => S.fkLanes(W, T.x + z), fkFollow = S.fkFollows(W, T.x), fkZJ = fkOn ? S.sOfKm(L.meta.junctions[fkQ].km, W.dir, L.kmEnd) - T.x : 0;      // ngã rẽ Yamagata ở Fukushima (như cabview)
     const sts = []; M.forEach((m0, i) => { const gs = m0.sOrig !== undefined ? m0.sOrig : m0.s, m = gs === m0.s ? m0 : Object.assign({}, m0, { s: gs }), d = gs - T.x, dm = m0.s - T.x; if (d < -(xbOn && L.stations[m0.i].lay === LAY.TKS ? 3300 : LAY.isFk(L.stations[m0.i].lay) ? 2300 : L.stations[m0.i].lay === LAY.OMA ? 3000 : 1300) || d > 1900) return; const key = W.lineId + ':' + m.i + ':' + W.dir + (W.termPick && W.termPick[m.i] !== undefined ? ':t' + W.termPick[m.i] : ''); const st = cache[key] || (cache[key] = LAY.station(L.stations[m.i].lay || '2-2-0', W.dir, LAY.pickOf(L.stations[m.i], m.i, W))); sts.push({ m, i, d, dm, st, stopHere: !!(m.stop || T.forced === i || (i === T.k && T.phase !== 'end')) }); });

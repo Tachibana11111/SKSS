@@ -21,12 +21,18 @@ TOH = [('東京','Tokyo',0.0,0),('上野','Ueno',3.6,0),('大宮','Omiya',31.3,0
  ('一ノ関','Ichinoseki',406.3,1),('水沢江刺','Mizusawa-Esashi',431.3,0),('北上','Kitakami',448.6,1),('新花巻','Shin-Hanamaki',463.1,0),('盛岡','Morioka',496.5,0),('いわて沼宮内','Iwate-Numakunai',527.6,0),
  ('二戸','Ninohe',562.2,0),('八戸','Hachinohe',593.1,0),('七戸十和田','Shichinohe-Towada',629.2,0),('新青森','Shin-Aomori',674.9,0),
  ('奥津軽いまべつ','Okutsugaru-Imabetsu',713.4,1),('木古内','Kikonai',788.2,1),('新函館北斗','Shin-Hakodate-Hokuto',823.7,0)]   # Hokkaido: km = 674.9 + 営業キロ từ Shin-Aomori (38.5 / 113.3 / 148.8) [N]
-JTS = [('東京','Tokyo',0.0,0),('上野','Ueno',3.6,0),('大宮','Omiya',30.3,0),('熊谷','Kumagaya',64.7,1),('本庄早稲田','Honjo-Waseda',86.0,1),('高崎','Takasaki',105.0,1),('上毛高原','Jomo-Kogen',151.6,1),
- ('越後湯沢','Echigo-Yuzawa',199.2,1),('浦佐','Urasa',228.9,1),('長岡','Nagaoka',270.6,1),('燕三条','Tsubame-Sanjo',293.8,1),('新潟','Niigata',333.9,0)]    # 営業キロ từ Tokyo [N: Wikipedia JP 上越新幹線 tra 22/10/2026]
-HOK = [('東京','Tokyo',0.0,0),('上野','Ueno',3.6,0),('大宮','Omiya',30.3,0),('熊谷','Kumagaya',64.7,1),('本庄早稲田','Honjo-Waseda',86.0,1),('高崎','Takasaki',105.0,1),('安中榛名','Annaka-Haruna',123.5,0),
- ('軽井沢','Karuizawa',146.8,0),('佐久平','Sakudaira',164.4,0),('上田','Ueda',189.2,0),('長野','Nagano',222.4,0),('飯山','Iiyama',252.3,0),('上越妙高','Joetsu-Myoko',281.9,0),('糸魚川','Itoigawa',318.9,0),
- ('黒部宇奈月温泉','Kurobe-Unazuki-Onsen',358.1,0),('富山','Toyama',391.9,0),('新高岡','Shin-Takaoka',410.8,0),('金沢','Kanazawa',450.5,0),('小松','Komatsu',477.6,0),('加賀温泉','Kagaonsen',492.1,1),
- ('芦原温泉','Awara-Onsen',508.4,0),('福井','Fukui',526.4,0),('越前たけふ','Echizen-Takefu',545.4,1),('敦賀','Tsuruga',575.6,0)]                         # 営業キロ từ Tokyo [N: Wikipedia JP 北陸新幹線]
+# Joetsu và Hokuriku: km thực (実キロ) theo bảng 西川紀明 (tanukiacademy.com/Shinkansen/appendix4.html và appendix5.html, đối soát 14/12/2026) [N]. Trước đây dùng 営業キロ (Echigo-Yuzawa 199,2 thay vì 182,7; Niigata 333,9 thay vì 300,8).
+# Đoạn Tokyo–Omiya dùng đúng km của tuyến Tohoku (Ueno 3,6; Omiya 31,3) vì hai tuyến chung đường; Joetsu cộng km "từ Omiya", Hokuriku cộng km "từ Takasaki" trong bảng.
+OMI_KM = 31.3
+JTS_FROM_OMIYA = [('熊谷','Kumagaya',36.63,1),('本庄早稲田','Honjo-Waseda',57.73,1),('高崎','Takasaki',77.32,1),('上毛高原','Jomo-Kogen',119.13,1),('越後湯沢','Echigo-Yuzawa',151.37,1),('浦佐','Urasa',180.96,1),
+ ('長岡','Nagaoka',213.83,1),('燕三条','Tsubame-Sanjo',237.38,1),('新潟','Niigata',269.51,0)]
+TAK_KM = round(OMI_KM + 77.32, 2)      # Takasaki (Joetsu): 108,62
+HOK_FROM_TAKASAKI = [('安中榛名','Annaka-Haruna',18.51,0),('軽井沢','Karuizawa',41.81,0),('佐久平','Sakudaira',59.40,0),('上田','Ueda',84.20,0),('長野','Nagano',117.40,0),('飯山','Iiyama',147.33,0),('上越妙高','Joetsu-Myoko',176.89,0),('糸魚川','Itoigawa',213.88,0),
+ ('黒部宇奈月温泉','Kurobe-Unazuki-Onsen',253.14,0),('富山','Toyama',286.92,0),('新高岡','Shin-Takaoka',305.81,0),('金沢','Kanazawa',345.43,0),('小松','Komatsu',372.59,0),('加賀温泉','Kagaonsen',387.12,1),
+ ('芦原温泉','Awara-Onsen',403.43,0),('福井','Fukui',421.41,0),('越前たけふ','Echizen-Takefu',440.43,1),('敦賀','Tsuruga',470.58,0)]      # Echizen-Takefu = 南越(仮称) 440,43; Tsuruga: tanuki ghi "km sẽ đổi"
+_HEAD = [('東京','Tokyo',0.0,0),('上野','Ueno',3.6,0),('大宮','Omiya',OMI_KM,0)]
+JTS = _HEAD + [(jp, en, round(OMI_KM + d, 2), lp) for jp, en, d, lp in JTS_FROM_OMIYA]
+HOK = _HEAD + [('熊谷','Kumagaya',round(OMI_KM + 36.63, 2),1),('本庄早稲田','Honjo-Waseda',round(OMI_KM + 57.73, 2),1),('高崎','Takasaki',TAK_KM,1)] + [(jp, en, round(TAK_KM + d, 2), lp) for jp, en, d, lp in HOK_FROM_TAKASAKI]
 
 def build_stations(lst):
     out = [dict(jp=a, en=b, km=c, loop=d) for a, b, c, d in lst]
@@ -408,12 +414,18 @@ def synth_run(line, names, t0, vavg, dwell=180):
         if k < len(names) - 1 and k > 0: t += dwell
         raw.append((j, None if k == 0 else a, t if k < len(names) - 1 else None, False)); prev = j
     return raw
-INSPECT = [('tsk', 'T4', 'Doctor Yellow', '9001', ['東京', '名古屋', '新大阪'], 10 * 60, 215), ('tsk', 'T4', 'Doctor Yellow', '9002', ['新大阪', '名古屋', '東京'], 23 * 3600 + 40 * 60, 215),
-           ('toh', 'E926', 'East i', '9101', ['東京', '宇都宮', '仙台', '盛岡'], 20 * 60, 190), ('toh', 'E926', 'East i', '9102', ['盛岡', '仙台', '宇都宮', '東京'], 23 * 3600 + 35 * 60, 190),
-           ('jts', 'E926', 'East i', '9103', ['東京', '高崎', '新潟'], 30 * 60, 190), ('hok', 'E926', 'East i', '9104', ['東京', '長野', '金沢'], 30 * 60, 190)]
-for line, veh, typ, no, names, t0, vv in INSPECT:
-    seq = make_seq(line, synth_run(line, names, t0, vv))
-    if seq: d_ = 'down' if seq[-1][0] > seq[0][0] else 'up'; trains[line][(typ, no, d_)] = dict(t=typ, n=no, d=d_, v=veh, s=seq, src='I', mir=0)
+# 16/12/2026: tàu kiểm tra thành "tuyến" riêng trong ô chọn tuyến (Doctor Yellow: Tokaido–Sanyo–Kyushu; East i: Tohoku–Hokkaido, Akita, Yamagata, Joetsu, Hokuriku; Nishi-Kyushu không có), chạy CẢ HAI chiều.
+# Mỗi (tuyến, chiều) một bản ghi dừng ở MỌI ga hành khách (bỏ tín hiệu trường, mã bố cục '0-…') để thanh trượt ga đi / ga đến chọn trên các ga hành khách; giờ chỉ là ước tính [I] (giờ thật dựng lúc chạy: retimeInspect).
+INSPECT = [('tsk', 'T4', 'Doctor Yellow', 9001), ('toh', 'E926', 'East i', 9101), ('jts', 'E926', 'East i', 9103), ('hok', 'E926', 'East i', 9105), ('aki', 'E926', 'East i', 9107), ('yam', 'E926', 'East i', 9109)]
+for line, veh, typ, no0 in INSPECT:
+    names = [x['jp'] for x in LINES[line]['stations'] if not str(x.get('lay', '')).startswith('0-')]
+    if line in ('yam', 'aki'):      # hai tuyến mini: chỉ lấy các ga mà tàu khách của tuyến đó đỗ (Tsubasa / Komachi, kể cả đoạn chung Tohoku), không lấy ga tàu khách chạy suốt
+        stopset = {e[0] for t in trains[line].values() if t.get('v') not in ('T4', 'E926') for e in t['s'] if not e[3]}
+        names = [x['jp'] for i, x in enumerate(LINES[line]['stations']) if i in stopset and not str(x.get('lay', '')).startswith('0-')]
+    vv = 215 if veh == 'T4' else 190
+    for k, (nm, t0) in enumerate([(names, 20 * 60), (names[::-1], 23 * 3600 + 35 * 60)]):
+        seq = make_seq(line, synth_run(line, nm, t0, vv, dwell=0))
+        if seq: d_ = 'down' if seq[-1][0] > seq[0][0] else 'up'; trains[line][(typ, str(no0 + k), d_)] = dict(t=typ, n=str(no0 + k), d=d_, v=veh, s=seq, src='I', mir=0)
 # chiều lên cho các chuyến Sanyo-Kyushu nội tuyến chỉ có chiều xuống: tạo bản đối xứng, đánh dấu mir=1
 # bỏ chuyến trùng chỗ (chuyến ◆ chỉ chạy một số ngày được xếp cùng giờ với chuyến định kỳ): cùng ga đầu và giờ khởi hành ±60 s, hoặc cùng ga cuối và giờ đến ±60 s -> giữ chuyến có số hiệu nhỏ hơn
 def _no(t): return int(t['n']) if t['n'].isdigit() else 10**6

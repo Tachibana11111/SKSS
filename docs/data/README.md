@@ -42,3 +42,7 @@ Dữ liệu có bản quyền của JR West và Kotsu Shimbunsha; **chỉ dùng 
 
 ## Ghi chú sửa dữ liệu (2026-11)
 - **Tsubame 334 (chiều lên) và 333 (chiều xuống, đối xứng ước tính):** bảng PDF JR Kyushu có một ga bị gõ nhầm giờ (23:12 thay vì 20:12); bộ sinh từng cộng thêm 24 giờ cho các ga sau. Đã thay giờ lệch bằng trung điểm hai ga kề **[I]** (không đối chiếu nguồn). `tools/build_lines.py` nay kiểm tra giờ trước khi ghi và dừng nếu sai (giờ không giảm, hai ga liền nhau ≤ 3 giờ, ≤ 28:00, không trùng chuyến).
+
+## Hầm và km thực (2026-12-14)
+- **Nguồn:** 西川紀明, [tanukiacademy.com/Shinkansen](https://www.tanukiacademy.com/Shinkansen/): bảng hầm từng tuyến và km thực các ga. Tệp lấy về nằm ở `docs/data/tanuki/` (**không đưa vào repo**, đã bỏ qua trong `.gitignore`); `tools/build_struct.py` đọc `tanuki_tunnels.json` để dựng hầm cho tsk, toh, jts, hok (Hokuriku chỉ tới Kanazawa; Kanazawa–Tsuruga vẫn sinh theo tỷ lệ [I]). Cột km đầu hầm của Joetsu tính từ Omiya, của Hokuriku từ Takasaki. Ghi công ở màn hình ghi công của game và README.
+- **km ga Joetsu, Hokuriku:** đổi từ 営業キロ sang km thực của bảng này (Niigata 333,9 → 300,81; Tsuruga 575,6 → 579,20, tác giả ghi km Tsuruga sẽ đổi).
