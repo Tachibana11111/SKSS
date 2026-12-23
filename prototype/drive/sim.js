@@ -170,7 +170,8 @@
     if (m === 1 || (m === 2 && !o.inSt)) {
       const arms = m === 1 ? [[Math.abs(xa - gx[0]) <= Math.abs(xb - gx[0]) ? xa : xb, gx[0]]] : [[lo, gx[0]], [hi, gx[1]]];
       return { type: 'cant', m, cols: arms.map(a => a[0]), arms, posts, singles, drops, lanes: gx }; }
-    if (m === 2 && gap <= SUP_GABLE_MAX) { posts.push({ xm: (gx[0] + gx[1]) / 2, xa: gx[0], xb: gx[1] }); return { type: 'gable', m, cols: [lo, hi], arms: [], posts, singles, drops, lanes: gx }; }
+    // o.throat: cổ ga hai đầu (trong vùng ga nhưng ngoài phạm vi sân ga) luôn dùng xà dàn đan lưới (17/12/2026, người dùng chốt); hai thanh thép góc tù chỉ còn trong phạm vi sân ga
+    if (m === 2 && gap <= SUP_GABLE_MAX && !o.throat) { posts.push({ xm: (gx[0] + gx[1]) / 2, xa: gx[0], xb: gx[1] }); return { type: 'gable', m, cols: [lo, hi], arms: [], posts, singles, drops, lanes: gx }; }
     pairUp(false); return { type: 'truss', m, cols: [lo, hi], arms: [], posts, singles, drops, lanes: gx };
   }
   // Đoạn đường trên nền đất (kết cấu 'g'; không phải cầu cạn, cầu, hầm, ga): tấm bê tông dưới ray và hàng rào thép hai bên, cách cột giá đỡ 1 m về phía ngoài, hở ở đường ngang (chỉ Yamagata, Akita). [I: quy ước thiết kế của game, không phải dữ liệu từng đoạn]

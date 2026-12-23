@@ -58,6 +58,7 @@ Bố cục do người dùng phác và chốt (mockup `docs/mockups/catenary_sup
 | Ngoài ga, đường đơn, ga đơn đường, vùng ghi còn ≤ 2 đường riêng biệt | `cant`: mỗi đường một cột bên ở phía ngoài + tay đòn (tay trên mảnh treo chuỗi sứ đứng, tay dưới thon có thanh chống chéo và móc rủ xuống dây dẫn điện) |
 | Ga đường đôi, hai đường kề nhau (≤ 6 m) | `gable`: hai thanh thép góc tù úp ngược như mái nhà (không phải mái che ga) giữa hai cột ngoài, một bộ treo đôi ở đỉnh |
 | Ga/vùng ghi từ 3 đường riêng biệt, hoặc đường đôi tách qua sân ga đảo | `truss`: một xà dàn đan lưới giữa hai cột ngoài, **không cột giữa**; mỗi cặp làn kề nhau (4–6 m) một bộ treo đôi, làn lẻ một bộ một bên, làn còn đang tách (< 4 m) treo riêng |
+| **Cổ ga hai đầu** (trong vùng ga nhưng ngoài phạm vi sân ga, 17/12/2026, người dùng chốt) | luôn `truss` (kể cả đường đôi hai đường kề nhau); `gable` chỉ còn trong phạm vi sân ga (`o.throat` trong `Sim.supportPlan`, `onPlat` trong `cabview.js`) |
 | Hầm | `tunnel`: không cột, bộ treo đôi (làn lẻ: một trụ) cắm thẳng vào trần hầm |
 
 - **Bộ treo đôi**: hộp xám ở xà, trụ thả xuống giữa hai đường, thanh ngang đỡ bằng hai thanh chéo chữ V, hai móc rủ xuống dây dẫn điện, chuỗi sứ nằm ngang ở một bên trụ.
