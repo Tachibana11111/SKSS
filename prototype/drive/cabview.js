@@ -6,7 +6,7 @@
   // wiper pair (mockup docs/mockups/wiper_pair.html): two short arms, pivots at BOTH sides of the glass bottom, turning in opposite directions; each carries a vertical blade at its tip.
   // arm L = 0.639 of glass height, swing +-61 deg (+ = folded inward: both blades parallel at the centre with a 2g gap; - = fully spread), blade 0.633 of height, g = 0.0139 of height; pivot offset P = L*sin(61) + g
   function wiperPose(pw, ph, now) { const A = 61 * Math.PI / 180, L = ph * 0.639, g = ph * 0.0139, P = L * Math.sin(A) + g, th = A * Math.cos(now / 333), cx = pw / 2, ey = ph - L * Math.cos(th); return { B: ph * 0.633, bl: [{ px: cx - P, ex: cx - P + L * Math.sin(th), ey }, { px: cx + P, ex: cx + P - L * Math.sin(th), ey }] }; }
-  const POLE_SP = 50, CAMH = 2.4, GAUGE = 1.435, MIR = -1, ADJ = -4.3, ADJ0 = -4.3, PEDGE = 1.75, PH = 1.25, ZN = 3.5, ZF = 2600, STEP = 10;
+  const POLE_SP = 50, CAMH = 2.8, GAUGE = 1.435, MIR = -1, ADJ = -4.3, ADJ0 = -4.3, PEDGE = 1.75, PH = 1.25, ZN = 3.5, ZF = 2600, STEP = 10;
   const clamp = (a, lo, hi) => Math.max(lo, Math.min(hi, a));
   const lerp = (a, b, t) => a + (b - a) * t;
   const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };

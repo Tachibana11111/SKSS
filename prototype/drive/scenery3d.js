@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
   const S3 = { ready: false, failed: false, loading: false, err: null };
-  const CH = 300, LOOK = 3300, BACK = 400, FAR_BLK = 5000, FAR_AHEAD = 14000, TAB = 262, CAMH = 2.4, ZF = 2600, STEP = 10;
+  const CH = 300, LOOK = 3300, BACK = 400, FAR_BLK = 5000, FAR_AHEAD = 14000, TAB = 262, CAMH = 2.8, ZF = 2600, STEP = 10;
   const SEA = { tsk: [[76, 94], [140, 153], [248.5, 257.5]] };
   let MATBS = [], BS = [], BL = null, BLg = null, bloomK = 0, T = null, R = null, scene = null, cam = null, hemi = null, sun = null, MAT = null, MATF = null, M3 = null, SUNV = null;
   const U = { uOff: { value: new Float32Array(TAB) }, uEl: { value: new Float32Array(TAB) }, uShiftX: { value: 0 }, uSnow: { value: 0 }, uZMin: { value: -1e9 } };

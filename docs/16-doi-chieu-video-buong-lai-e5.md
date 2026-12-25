@@ -57,7 +57,7 @@ Số liệu do người dùng chốt sau khi xem mockup (`docs/mockups/camera_bu
 | Thông số | Trước | Sau | Nơi sửa |
 |---|---|---|---|
 | Chân trời khung buồng lái | 40 % chiều cao | 69 % (tính trên chiều cao kính, tương đương 55 % trên khung video có dải bảng điều khiển) | `cabview.js` (`c.hy`) |
-| Cao độ camera | 2,9 m | 2,4 m | `CAMH` trong `cabview.js` và `scenery3d.js` |
+| Cao độ camera | 2,9 m | 2,8 m (đã thử 2,4 m và 3,0 m, chốt 24/12/2026) | `CAMH` trong `cabview.js` và `scenery3d.js` |
 | Góc nhìn ngang (tính cho khung 16:9 cùng chiều cao; tiêu cự theo chiều cao khung) | khoảng 57° | 45° lúc chậm, nới dần từ 40 km/h tới 67° ở 320 km/h (hiệu ứng tốc độ kiểu FOV) | `cabview.js` (`fovD`, `c.f`) |
 | Khoảng cột điện | 50 m | 50 m, giữ nguyên (đã thử 35 m rồi trả lại; cảm giác nhanh tạo bằng hiệu ứng, không đổi khoảng cột). Hằng số `POLE_SP` | `cabview.js` (vòng lặp `gantry`, nhịp dây treo) |
 | Cột tay đòn đơn (ngoài ga) | cao 8,5 m | 10 m | `cabview.js` (`colTop`, bóng cột `hc`) |
