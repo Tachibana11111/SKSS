@@ -228,17 +228,22 @@ function drawMissionPanel(x, y, w, h) {
   ctx.fillStyle = 'rgba(76,214,138,.55)'; ctx.fillRect(px(band[0]), by, px(band[1]) - px(band[0]), 10); ctx.fillStyle = '#fff'; ctx.fillRect(px(kmh) - 2, by - 3, 4, 16);
   const inBand = kmh >= band[0] && kmh <= band[1] + 1; txt(_t('{0} km/h · dải đo {1}–{2}', Math.round(kmh), band[0], band[1]), bx, by + 28, !Ms.measure ? '#8aa0b5' : inBand ? '#4cd68a' : '#ffc247', '12px system-ui'); txt(Math.abs(T.a) < 0.25 ? _t('êm') : _t('giật: phép đo giảm'), bx + bw, by + 28, Math.abs(T.a) < 0.25 ? '#4cd68a' : '#ffc247', '12px system-ui', 'right');
   // đồ thị từng cảm biến: 1,5 km gần nhất, gờ ở chỗ lỗi
-  const gy0 = y + 88, rh = 52, gw = w - 28 - 118;
-  keys.forEach((k, i) => { const sn = S.SENSORS[k], yy = gy0 + i * rh, a = Ms.rec[k], q = S.measureQ(T, k), cell = Math.max(0, Math.min(Ms.n - 1, Math.floor((T.x - Ms.s0) / 100))), cov = Ms.cov[k].reduce((p, c) => p + c, 0) / Math.max(1, Ms.n);
-    txt(sn.name, x + 14, yy + 12, q > 0.3 ? '#fff' : '#7a8ea5', 'bold 12px system-ui'); ctx.fillStyle = q > 0.3 ? '#4cd68a' : '#3b4a5c'; ctx.beginPath(); ctx.arc(x + 108, yy + 8, 4, 0, 7); ctx.fill();
+  // nhiều hơn 5 cảm biến (East i có 8): chia đôi, nửa đầu ở bảng này, nửa sau ở bảng thứ hai bên phải màn hình (cột giữa là hộp HUD và ô lệch giờ)
+  const gy0 = y + 88, rh = 52, nL = keys.length > 5 ? Math.ceil(keys.length / 2) : keys.length;
+  const sensorRow = (k, i, x, w, gy0) => { const gw = w - 28 - 118, sn = S.SENSORS[k], yy = gy0 + i * rh, a = Ms.rec[k], q = S.measureQ(T, k), cell = Math.max(0, Math.min(Ms.n - 1, Math.floor((T.x - Ms.s0) / 100))), cov = Ms.cov[k].reduce((p, c) => p + c, 0) / Math.max(1, Ms.n);
+    txt(sn.name, x + 28, yy + 12,q > 0.3 ? '#fff' : '#7a8ea5', 'bold 12px system-ui'); ctx.fillStyle = q > 0.3 ? '#4cd68a' : '#3b4a5c'; ctx.beginPath(); ctx.arc(x + 20, yy + 8, 4, 0, 7); ctx.fill();      // chấm trạng thái nằm bên trái tên (tên mỗi ngôn ngữ dài khác nhau nên không đặt bên phải)
     const gx = x + 14, gy = yy + 18, gh = 28; ctx.fillStyle = '#10161e'; ctx.fillRect(gx, gy, gw, gh); ctx.strokeStyle = '#243447'; ctx.beginPath(); ctx.moveTo(gx, gy + gh / 2); ctx.lineTo(gx + gw, gy + gh / 2); ctx.stroke();
     const sA = T.x - 1500, last = a.length ? a[a.length - 1] : null; ctx.strokeStyle = q > 0.3 ? '#4aa3ff' : '#4a5a6c'; ctx.lineWidth = 1.3; ctx.beginPath(); let pen = false;
     for (const p of a) { if (p.s < sA) continue; const X = gx + (p.s - sA) / 1500 * gw; if (p.v == null) { pen = false; continue; } const Y = gy + gh / 2 - Math.max(-1, Math.min(1, p.v / (sn.amp * 2))) * gh / 2; if (!pen) { ctx.moveTo(X, Y); pen = true; } else ctx.lineTo(X, Y); } ctx.stroke();
     for (const d of Ms.defects) { if (!d.marked || d.s < sA || d.s > T.x) continue; const X = gx + (d.s - sA) / 1500 * gw; ctx.fillStyle = '#ffd24a'; ctx.fillRect(X - 1, gy, 2, gh); }
     const cur = last && last.v != null && T.x - last.s < 30 ? last.v : null; txt(cur == null ? '—' : (cur >= 0 ? '+' : '') + cur.toFixed(sn.unit === 'm/s²' ? 2 : 1) + ' ' + sn.unit, x + w - 14, yy + 12, cur != null && Math.abs(cur) > sn.amp * 0.9 ? '#ff7a7a' : '#c8d4e2', '12px system-ui', 'right');
-    txt(_t('phủ ') + Math.round(cov * 100) + '%', x + w - 14, yy + 34, '#7a8ea5', '11px system-ui', 'right'); ctx.fillStyle = '#1b2530'; ctx.fillRect(x + w - 104, yy + 38, 90, 5); ctx.fillStyle = '#4cd68a'; ctx.fillRect(x + w - 104, yy + 38, 90 * Math.min(1, cov), 5); });
+    txt(_t('phủ ') + Math.round(cov * 100) + '%', x + w - 14, yy + 34, '#7a8ea5', '11px system-ui', 'right'); ctx.fillStyle = '#1b2530'; ctx.fillRect(x + w - 104, yy + 38, 90, 5); ctx.fillStyle = '#4cd68a'; ctx.fillRect(x + w - 104, yy + 38, 90 * Math.min(1, cov), 5); };
+  keys.slice(0, nL).forEach((k, i) => sensorRow(k, i, x, w, gy0));
+  if (keys.length > nL) { const x2 = FW - 16 - 496, w2 = 496, n2 = keys.length - nL, h2 = 22 + n2 * rh + 12;      // bảng thứ hai: các cảm biến còn lại
+    ctx.fillStyle = 'rgba(8,12,18,.84)'; ctx.beginPath(); ctx.roundRect(x2, y, w2, h2, 10); ctx.fill(); ctx.strokeStyle = '#3b516a'; ctx.lineWidth = 1.5; ctx.stroke();
+    keys.slice(nL).forEach((k, i) => sensorRow(k, i, x2, w2, y + 14)); }
   // bản ghi toàn tuyến: độ phủ trung bình từng ô 100 m, ghim vàng = lỗi đã đánh dấu, vạch trắng = vị trí tàu
-  const ry = gy0 + keys.length * rh + 6, rw = w - 28; ctx.fillStyle = '#10161e'; ctx.fillRect(x + 14, ry, rw, 18);
+  const ry = gy0 + nL * rh + 6, rw = w - 28; ctx.fillStyle = '#10161e'; ctx.fillRect(x + 14, ry, rw, 18);
   for (let px_ = 0; px_ < rw; px_++) { const c0 = Math.floor(px_ / rw * Ms.n), c1 = Math.max(c0 + 1, Math.floor((px_ + 1) / rw * Ms.n)); let s = 0, m = 0; for (let c = c0; c < c1 && c < Ms.n; c++) { for (const k of keys) s += Ms.cov[k][c]; m += keys.length; } s = m ? s / m : 0; if (s > 0.02) { ctx.fillStyle = `rgba(76,214,138,${0.25 + 0.75 * s})`; ctx.fillRect(x + 14 + px_, ry, 1, 18); } }      // mỗi cột điểm ảnh lấy trung bình các ô 100 m rơi vào cột đó (tuyến dài hơn số điểm ảnh)
   for (const d of Ms.defects) if (d.marked) { ctx.fillStyle = '#ffd24a'; ctx.fillRect(x + 14 + (d.s - Ms.s0) / (Ms.s1 - Ms.s0) * rw - 1, ry - 3, 3, 24); }
   ctx.fillStyle = '#fff'; ctx.fillRect(x + 14 + Math.max(0, Math.min(1, (T.x - Ms.s0) / (Ms.s1 - Ms.s0))) * rw - 1, ry - 4, 3, 26);
@@ -264,7 +269,7 @@ function drawFull() {
   if (!ui.nat && ui.focus) drawNatTile();
   // ---- điện đàm
   if (!ui.focus && ui.radio) drawRadioFull(16, 72, 496, 340);
-  if (W.mission && !ui.focus && !ui.radio) drawMissionPanel(16, 72, 520, 450);
+  if (W.mission && !ui.focus && !ui.radio) { const nk = W.mission.keys.length, nL = nk > 5 ? Math.ceil(nk / 2) : nk; drawMissionPanel(16, 72, 520, 450 + (nL - 5) * 52); }      // bảng cao theo số hàng cảm biến của nửa trái
   // ---- hộp HUD giữa phía trên
   { const lines = [], cols = []; let barFrac = null;
     const nm = M[j].name;

@@ -1277,12 +1277,16 @@
   }
   // ---- Nhiệm vụ kiểm tra tự do: 923 Doctor Yellow (T4) và E926 East i. Không có ga dừng cố định: chọn ga đầu/ga cuối bất kỳ trên tuyến, chạy vào đêm giữa chuyến khách cuối và chuyến khách đầu ngày.
   // Số liệu thiết bị là mô phỏng [I]: chỉ đúng về loại phép đo, không đúng về giá trị.
-  const INSPECT = { T4: { name: 'Doctor Yellow', band: [160, 270], sensors: ['track', 'wire', 'signal', 'radio', 'ride'] }, E926: { name: 'East i', band: [140, 275], sensors: ['track', 'wire', 'signal', 'radio', 'contact'] } };      // mỗi tàu một bộ cảm biến [I]
+  const INSPECT = { T4: { name: 'Doctor Yellow', band: [160, 270], sensors: ['track', 'axle', 'wire', 'volt', 'signal', 'radio', 'ber', 'noise', 'ride'] }, E926: { name: 'East i', band: [140, 275], sensors: ['track', 'axle', 'wire', 'volt', 'signal', 'radio', 'ber', 'noise', 'contact'] } };      // mỗi tàu một bộ cảm biến [I]; East i: 9 phép đo theo mục 車内および周辺機器 của trang Wikipedia tiếng Nhật về E926 [N] (toa 3 đo 軸重・横圧, toa 5 đo 電車線電圧・電車電流, toa 1 đo ピット誤り率); Doctor Yellow cũng 9 (thay lực tiếp xúc cần vẹt bằng dao động toa) [I]
   const SENSORS = {
     track: { name: _t('Hình học ray'), unit: 'mm', vlo: 120, bad: [_t('cao thấp (高低) lệch'), _t('hướng (通り) lệch'), _t('khổ ray (軌間) lệch'), _t('vênh (水準) lệch')], amp: 7 },
-    wire: { name: _t('Dây điện'), unit: 'mm', vlo: 100, bad: [_t('dây chùng'), _t('dây lệch ngang (偏位)'), _t('giá treo lỏng'), _t('độ cao dây lệch')], amp: 40 },
-    signal: { name: _t('Tín hiệu ATC'), unit: 'dB', vlo: 100, bad: [_t('mã ATC yếu'), _t('mã ATC sai'), _t('vòng ray nhiễu')], amp: 6 },
+    axle: { name: _t('Tải trục · lực ngang'), unit: 'kN', vlo: 120, bad: [_t('lực ngang (横圧) vượt ngưỡng'), _t('tải trục (軸重) lệch')], amp: 9 },
+    wire: { name: _t('Dây điện'), unit: 'mm', vlo: 100, bad: [_t('dây chùng'), _t('dây lệch ngang (偏位)'), _t('giá treo lỏng'), _t('độ cao dây lệch'), _t('mòn dây tiếp xúc'), _t('khe hở dây trên không quá hẹp'), _t('chồng lấp dây (オーバーラップ) lỗi'), _t('cầu nối dây (渡り線) lỗi')], amp: 40 },
+    volt: { name: _t('Điện áp · dòng dây'), unit: 'kV', vlo: 80, bad: [_t('điện áp tụt cục bộ'), _t('dòng đột biến làm sụt áp'), _t('điện áp dây cao bất thường')], amp: 2.2 },
+    signal: { name: _t('Tín hiệu ATC'), unit: 'dB', vlo: 100, bad: [_t('mã ATC yếu'), _t('mã ATC sai'), _t('vòng ray nhiễu'), _t('transponder không đọc được'), _t('số hiệu chuyến (列番) sai'), _t('lệch vị trí phát hiện')], amp: 6 },
     radio: { name: _t('Vô tuyến'), unit: 'dB', vlo: 40, bad: [_t('mất sóng vô tuyến tàu'), _t('nhiễu rò sóng (LCX)')], amp: 8 },
+    noise: { name: _t('Tiếng ồn'), unit: 'dB', vlo: 100, bad: [_t('ồn dội trong hầm vượt ngưỡng'), _t('ồn kết cấu trên cầu cạn vượt ngưỡng'), _t('tiếng rít bánh xe ở đường cong'), _t('ồn bất thường ở đoạn này')], amp: 6 },      // lỗi tiếng ồn chỉ đặt ở hầm, cầu cạn/cầu, đường cong (initMission) [I]
+    ber: { name: _t('Lỗi bit vô tuyến'), unit: '%', vlo: 40, bad: [_t('tỷ lệ lỗi bit (ピット誤り率) cao'), _t('trạm gốc yếu')], amp: 3 },
     ride: { name: _t('Dao động toa'), unit: 'm/s²', vlo: 80, bad: [_t('rung ngang vượt ngưỡng'), _t('rung dọc vượt ngưỡng')], amp: 0.25 },
     contact: { name: _t('Lực tiếp xúc cần vẹt'), unit: 'N', vlo: 100, bad: [_t('lực tiếp xúc thấp (cần vẹt bật nảy)'), _t('điểm cứng trên dây (hard spot)'), _t('lực tiếp xúc quá cao')], amp: 35 } };
   const MCELL = 100, MBUF = 600;     // ô phủ 100 m; chừa 10 phút trước chuyến khách đầu ngày [I]
@@ -1364,8 +1368,13 @@
     const M = W.player.M, s0 = M[0].s, s1 = M[M.length - 1].s, n = Math.ceil((s1 - s0) / MCELL) + 1, r = rng((seed || 1) * 313 + 7), keys = INSPECT[trip.mission.veh].sensors.slice(), cov = {}, defects = [];
     for (const k of keys) cov[k] = new Float32Array(n);
     const cnt = Math.max(4, Math.round((s1 - s0) / 1000 / 22 * (0.8 + r() * 0.4)));      // khoảng 1 lỗi mỗi 22 km, chia cho các cảm biến
-    for (let q = 0, tries = 0; q < cnt && tries < 400; tries++) { const s = s0 + 900 + r() * Math.max(1, s1 - s0 - 1800); if (defects.some(d => Math.abs(d.s - s) < 900)) continue; q++;
-      const k = keys[Math.floor(r() * keys.length)], sev = 1 + Math.floor(r() * 3), lab = SENSORS[k].bad[Math.floor(r() * SENSORS[k].bad.length)]; defects.push({ sensor: k, s, sev, label: lab, val: +(SENSORS[k].amp * (0.9 + sev * 0.7)).toFixed(2), seen: false, missed: false, marked: false, passed: false }); }
+    // đoạn ồn (theo s): hầm, cầu cạn, cầu (L.struct) và đường cong (L.curves); lỗi tiếng ồn chỉ rơi vào đây, nhãn lỗi theo loại đoạn [I]
+    const noisy = []; if (keys.includes('noise')) { const ln = W.line, add = (a, b, kind) => { const p = sOfKm(a, W.dir, ln.kmEnd), q2 = sOfKm(b, W.dir, ln.kmEnd), lo = Math.max(Math.min(p, q2), s0 + 900), hi = Math.min(Math.max(p, q2), s1 - 900); if (hi - lo > 100) noisy.push([lo, hi, kind]); };
+      for (const g of ln.struct || []) if (g[2] === 't') add(g[0], g[1], 0); else if (g[2] === 'v' || g[2] === 'b') add(g[0], g[1], 1); for (const c of ln.curves || []) add(c[0], c[1], 2); }
+    for (let q = 0, tries = 0; q < cnt && tries < 400; tries++) { let s = s0 + 900 + r() * Math.max(1, s1 - s0 - 1800); const k = keys[Math.floor(r() * keys.length)]; let kind = 3;
+      if (k === 'noise' && noisy.length) { const iv = noisy[Math.floor(r() * noisy.length)]; s = iv[0] + r() * (iv[1] - iv[0]); kind = iv[2]; }
+      if (defects.some(d => Math.abs(d.s - s) < 900)) continue; q++;
+      const sev = 1 + Math.floor(r() * 3), lab = SENSORS[k].bad[k === 'noise' ? kind : Math.floor(r() * SENSORS[k].bad.length)]; defects.push({ sensor: k, s, sev, label: lab, val: +(SENSORS[k].amp * (0.9 + sev * 0.7)).toFixed(2), seen: false, missed: false, marked: false, passed: false }); }
     defects.sort((a, b) => a.s - b.s);
     return { keys, leg: trip.mission.leg, count: trip.mission.count, t0: trip.t0, veh: trip.mission.veh, win: trip.mission.win, lo: trip.mission.lo, hi: trip.mission.hi, s0, s1, n, cov, defects, measure: false, rec: Object.fromEntries(keys.map(k => [k, []])), lastRecS: s0, falseMarks: 0, marks: 0, measT: 0, inBandT: 0, outBandT: 0, minMargin: 1e9, conflict: false, warned: {}, flash: null, markedAt: -99 };
   }
@@ -1373,14 +1382,14 @@
   // chất lượng phép đo (0..1) của một cảm biến ngay bây giờ: cần đang bật đo, đúng dải tốc độ, ổn định, ATC bật (tín hiệu), cần vẹt nâng (dây điện)
   function measureQ(T, k) {
     const Ms = T.W.mission; if (!Ms || !Ms.measure || T.phase !== 'run' || T.cut) return 0; const kmh = T.v * 3.6, sn = SENSORS[k];
-    if (kmh < sn.vlo || (k === 'track' || k === 'wire' || k === 'signal' || k === 'contact') && kmh < bandOf(Ms.veh)[0] * 0.75) return 0;
+    if (kmh < sn.vlo || (k === 'track' || k === 'axle' || k === 'noise' || k === 'wire' || k === 'signal' || k === 'contact') && kmh < bandOf(Ms.veh)[0] * 0.75) return 0;
     if (k === 'signal' && T.atcOn === false) return 0;
     const inBand = kmh >= bandOf(Ms.veh)[0] && kmh <= bandOf(Ms.veh)[1] + 1, steady = Math.abs(T.a) < 0.25 ? 1 : Math.abs(T.a) < 0.6 ? 0.6 : 0.3;
     return (inBand ? 1 : 0.55) * steady;
   }
   const hash1 = x => { const v = Math.sin(x * 12.9898) * 43758.5453; return v - Math.floor(v); };
   function missionValue(Ms, k, s) {         // giá trị đọc được của cảm biến k tại s: nền ngẫu nhiên nhỏ + gờ ở chỗ lỗi
-    const sn = SENSORS[k]; let v = (hash1(s * 0.07 + k.length) - 0.5) * sn.amp * 0.35;
+    const sn = SENSORS[k]; let v = (hash1(s * 0.07 + [...k].reduce((q, c) => q + c.charCodeAt(0), 0)) - 0.5) * sn.amp * 0.35;
     for (const d of Ms.defects) if (d.sensor === k) { const u = (s - d.s) / 55; if (Math.abs(u) < 3) v += d.val * Math.exp(-u * u) * (d.sev === 2 ? 0.9 : 1); }
     return v;
   }

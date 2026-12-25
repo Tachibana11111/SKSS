@@ -178,7 +178,7 @@
     // ---- mặt đất
     const gg = ctx.createLinearGradient(0, c.hy, 0, py + ph); gg.addColorStop(0, mixc([14, 20, 27], rgbOf(mixc([gcol[0] * 0.8, gcol[1] * 0.85, gcol[2] * 0.9], gcol, 0)), day * (1 - wx * 0.35)) ); gg.addColorStop(1, mixc([8, 12, 16], gcol, day * (1 - wx * 0.3)));
     ctx.fillStyle = gg; ctx.fillRect(px - 60, c.hy + 3, pw + 120, py + ph - c.hy + 60);
-    if (S3on) root.Scenery3D.draw(ctx, { px, py, pw, ph, c, el: elAt, Tx: T.x, L, S, dir: W.dir, lineId: W.lineId, day, night, dusk, wx, inSnow: !!inSnow, fogZ, hor: rgbOf(hor), zClip: zExit, WD, wdOn, dO: wdOurs });
+    if (S3on) root.Scenery3D.draw(ctx, { lamp: S.lampOn(W, T) ? Math.min(1, Math.max(0.55, night * (1 - wx * 0.2), zExit !== null ? 0.9 : 0)) : 0, lampVis: inSnow ? 420 : rain ? 700 : 1e9, px, py, pw, ph, c, el: elAt, Tx: T.x, L, S, dir: W.dir, lineId: W.lineId, day, night, dusk, wx, inSnow: !!inSnow, fogZ, hor: rgbOf(hor), zClip: zExit, WD, wdOn, dO: wdOurs });
     // sương mù/thời tiết kéo màu đường chân trời xuống mặt đất xa
     if (!S3on) { const fg = ctx.createLinearGradient(0, c.hy, 0, c.hy + 60); fg.addColorStop(0, mixc(rgbOf(hor), [110, 118, 128], wx)); fg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.globalAlpha = 0.55; ctx.fillStyle = fg; ctx.fillRect(px - 60, c.hy + 2, pw + 120, 60); ctx.globalAlpha = 1; }
     if (root.Sky && !S3on) root.Sky.fog(ctx, { x: px - 60, w: pw + 120, top: py, hy: c.hy, cx: c.cx, az: LAY.bearingAt(L, S, W.dir, T.x), ppd: c.f * Math.PI / 180, hour, day, rain: !!rain, k: bFar === 'mountain' ? 1 : bFar === 'urban' ? 0.3 : 0.7, now });
@@ -786,12 +786,15 @@
     // phong cảnh bên ngoài hầm, nhìn qua cửa ra (vẽ sau cùng nhưng chỉ trong khung cửa ra, đè lên tường hầm tối)
     if (zExit !== null && outItems.length) { const op = openingPoly(); if (op) { ctx.save(); polyPath(op); ctx.clip(); outItems.sort((a, b) => b.z - a.z); for (const it of outItems) it.fn(); ctx.restore(); } }
     // ---- vẽ các vật theo thứ tự xa → gần
+    // den pha chieu len be mat dung (ke be tong, canh tuong cua ham): mau nen dam dan theo do cao nhu lampGrad cua cot dien; Xrel = cach truc chum (m), ytop = cao nhat cua be mat
+    const lampWall = (base, Xrel, zz, ytop, G) => { if (!lampSky) return base; const ys = [ytop, ytop * 0.6, ytop * 0.3, 0.4], cs = ys.map(y => lampSky.shade(base, lampSky.I(Xrel, y, zz, lampWk) * lampLvl, G)); if (cs.every(v => v === base)) return base;
+      const t0 = P(0, ytop, zz)[1], t1 = P(0, 0, zz)[1]; if (!(t1 - t0 > 1)) return base; const g = ctx.createLinearGradient(0, t0, 0, t1); ys.forEach((y, i) => g.addColorStop(clamp((P(0, y, zz)[1] - t0) / (t1 - t0), 0, 1), cs[i])); return g; };
     if (!S3on && entryZ !== null && kindAt(entryZ) !== 'u' && S.tunnelConcreteAt(L, km(entryZ))) {      // ke be tong khung o chong sat mai doc: hai mai doc dao truoc cua ham (130 m), cao dan 3 -> 22 m; ve tung doan 5 m, xa truoc
       const ent = entryZ, cF = mixc([38, 42, 46], [158, 161, 156], day * (1 - wx * 0.3)), cB = mixc([52, 56, 60], [208, 210, 206], day * (1 - wx * 0.3)), hAt = z => 3 + 19 * Math.pow(Math.max(0, 1 - (ent - z) / 130), 0.8);
       for (let z1 = Math.ceil(Math.max(ZN + 3, ent - 130) / 5) * 5 + 5; z1 <= ent + 0.01 && z1 < ZF; z1 += 5) { const z0 = z1 - 5, h0 = hAt(z0), h1 = hAt(z1);
         items.push({ z: z1, fn: () => { const lw = Math.max(0.8, 0.12 * c.f / z1); for (const sg of [-1, 1]) {
           const g0 = -elAt(z0), g1 = -elAt(z1), xo0 = 9 + (h0 - g0) / 1.1, xo1 = 9 + (h1 - g1) / 1.1, A = PG(sg * 9, 0, z0), B = PG(sg * 9, 0, z1), C = P(sg * xo1, h1, z1), D = P(sg * xo0, h0, z0);
-          quad(A, B, C, D, cF); ctx.strokeStyle = cB; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(D[0], D[1]); ctx.moveTo(B[0], B[1]); ctx.lineTo(C[0], C[1]);
+          quad(A, B, C, D, lampWall(cF, sg * 9 * 0.6 - lampAx(z1), z1, h1, 6)); ctx.strokeStyle = cB; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(D[0], D[1]); ctx.moveTo(B[0], B[1]); ctx.lineTo(C[0], C[1]);
           for (const f of [0.25, 0.5, 0.75]) { const a = [A[0] + (D[0] - A[0]) * f, A[1] + (D[1] - A[1]) * f], b = [B[0] + (C[0] - B[0]) * f, B[1] + (C[1] - B[1]) * f]; ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
           ctx.stroke(); } } }); } }
     items.sort((a, b) => b.z - a.z);
@@ -832,14 +835,14 @@
         quad(P(ex0 - 1.2, hOpen, ent), P(ex1 + 1.2, hOpen, ent), P(ex1 + 1.2, hOpen + 1.4, ent), P(ex0 - 1.2, hOpen + 1.4, ent), mixc([30, 40, 52], [150, 158, 170], day * (1 - wx * 0.3)));
       } else if (wallEnt) {          // tuong chan be tong dung rong 18 m cao 11,8 m, vanh cua be tong, canh tuong trai; mat truoc chia o bang khe noi
         const dk = day * (1 - wx * 0.3), wc = mixc([34, 36, 40], [182, 180, 172], dk), wl = mixc([26, 28, 32], [150, 148, 142], dk), wt = mixc([40, 42, 46], [206, 204, 196], dk), WL = xc0 - 9, WR = xc0 + 9, WH = 11.8;
+        const Lw = bs => lampWall(bs, xc0 - lampAx(ent) + 6, ent, 3.5, 5), wcL = Lw(wc), wlL = Lw(wl), wtL = Lw(wt);      // den pha: mau tuong, vanh, dam doi theo do sang chum tai mat tuong (nhan mau, giu duoc o luoi), sang nhieu o thap, giam dan len cao nhu mat dat 3D
         if (!S3on) { const ht2 = P(xc0, 34, ent), hl2 = P(xc0 - 14, 0, ent), hr2 = P(xc0 + 14, 0, ent); ctx.fillStyle = mixc([14, 30, 20], [34, 70, 40], dk); ctx.beginPath(); ctx.ellipse(ht2[0], hl2[1], Math.abs(hr2[0] - hl2[0]) * 2.4, hl2[1] - ht2[1], 0, Math.PI, 0); ctx.closePath(); ctx.fill(); }
-        quad(P(WL, 0, ent), P(WR, 0, ent), P(WR, WH, ent), P(WL, WH, ent), wc);
-        ctx.strokeStyle = wl; ctx.lineWidth = Math.max(0.8, 0.07 * c.f / ent); ctx.beginPath();
+        quad(P(WL, 0, ent), P(WR, 0, ent), P(WR, WH, ent), P(WL, WH, ent), wcL);
+        ctx.strokeStyle = wlL; ctx.lineWidth = Math.max(0.8, 0.07 * c.f / ent); ctx.beginPath();
         for (let i = 1; i < 6; i++) { const a = P(WL + 18 * i / 6, 0, ent), b = P(WL + 18 * i / 6, WH, ent); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
         for (let j = 1; j < 4; j++) { const a = P(WL, WH * j / 4, ent), b = P(WR, WH * j / 4, ent); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); } ctx.stroke();
-        quad(P(WL - 0.4, WH, ent), P(WR + 0.4, WH, ent), P(WR + 0.4, WH + 0.5, ent), P(WL - 0.4, WH + 0.5, ent), wt);
-        { const a0 = Math.asin(-3 / 6.05); ctx.fillStyle = wl; ctx.beginPath(); for (let i = 0; i <= 28; i++) { const a = a0 + (Math.PI - 2 * a0) * i / 28, q = P(xc0 + Math.cos(a) * 6.05, 3 + Math.sin(a) * 6.05, ent); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); } ctx.closePath(); ctx.fill(); }
-      } else {                                      // sườn đồi: gò xanh quanh cửa vòm
+        quad(P(WL - 0.4, WH, ent), P(WR + 0.4, WH, ent), P(WR + 0.4, WH + 0.5, ent), P(WL - 0.4, WH + 0.5, ent), wtL);
+        { const a0 = Math.asin(-3 / 6.05); ctx.fillStyle = wlL; ctx.beginPath(); for (let i = 0; i <= 28; i++) { const a = a0 + (Math.PI - 2 * a0) * i / 28, q = P(xc0 + Math.cos(a) * 6.05, 3 + Math.sin(a) * 6.05, ent); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); } ctx.closePath(); ctx.fill(); }      } else {                                      // sườn đồi: gò xanh quanh cửa vòm
         const khh = kindAt(ent) === 'h', kfo = khh ? S.tunnelForestAt(L, km(ent)) : 0.5, hc = mixc([14, 24, 18], [52 + (1 - kfo) * 40, 84 + (1 - kfo) * 16, 56 - (1 - kfo) * 8], day * (1 - wx * 0.3)), hl = P(xc0 - hw, 0, ent), hr = P(xc0 + hw, 0, ent), ht = P(xc0, khh ? 10 + 20 * kfo : 8.0, ent), ww = Math.abs(hr[0] - hl[0]), hhh = hl[1] - ht[1];
         if (!S3on) { ctx.fillStyle = hc; ctx.beginPath(); ctx.ellipse(ht[0], hl[1], ww * 2.4, hhh * 1.9, 0, Math.PI, 0); ctx.closePath(); ctx.fill(); }
         if (!S3on && khh) {          // doi thap co nha (tunnel-kinds.js, nha tu OSM): nha mem tren do doi sau cua ham, ve tu xa den gan
@@ -855,7 +858,7 @@
         if (!S3on && S.tunnelConcreteAt(L, km(ent))) {          // ke be tong chong sat mai doc: hai canh tuong be tong khung o luoi o hai ben cua ham (hai ben cua la doi nui)
           const cc = mixc([40, 44, 48], [178, 180, 176], day * (1 - wx * 0.3)), cl = mixc([26, 30, 34], [136, 138, 136], day * (1 - wx * 0.3)), ht0 = hOpen + 3.2, ho = 4;
           for (const sg of [-1, 1]) { const xi = sg < 0 ? xc0 - hw - 1 : xc0 + hw + 1, xo = xi + sg * 15;
-            quad(P(xi, 0, ent), P(xo, 0, ent), P(xo, ho, ent), P(xi, ht0, ent), cc);
+            quad(P(xi, 0, ent), P(xo, 0, ent), P(xo, ho, ent), P(xi, ht0, ent), lampWall(cc, (xi + sg * 3) * 0.6 - lampAx(ent), ent, ht0, 6));
             for (let r = 1; r <= 3; r++) { const f = r / 4; quad(P(xi, ht0 * f, ent), P(xo, ho * f, ent), P(xo, ho * f + 0.25, ent), P(xi, ht0 * f + 0.25, ent), cl); }
             for (let g = 1; g <= 3; g++) { const gx = g / 4, x0 = xi + sg * 15 * gx, y1 = ht0 + (ho - ht0) * gx; quad(P(x0, 0, ent), P(x0 + 0.25, 0, ent), P(x0 + 0.25, y1, ent), P(x0, y1, ent), cl); } } }
         { const hw2 = hw + 1.0, h2 = hOpen + 1.0, r2 = rOpen + 0.8; ctx.fillStyle = '#707a86'; ctx.beginPath(); const q0 = P(xc0 + hw2, 0, ent); ctx.moveTo(q0[0], q0[1]); const q1 = P(xc0 + hw2, h2 - r2, ent); ctx.lineTo(q1[0], q1[1]); for (let i = 1; i <= 6; i++) { const a = Math.PI / 2 * i / 6, q = P(xc0 + hw2 - r2 + Math.cos(a) * r2, h2 - r2 + Math.sin(a) * r2, ent); ctx.lineTo(q[0], q[1]); } for (let i = 0; i <= 6; i++) { const a = Math.PI / 2 + Math.PI / 2 * i / 6, q = P(xc0 - hw2 + r2 + Math.cos(a) * r2, h2 - r2 + Math.sin(a) * r2, ent); ctx.lineTo(q[0], q[1]); } const q2 = P(xc0 - hw2, 0, ent); ctx.lineTo(q2[0], q2[1]); ctx.closePath(); ctx.fill(); }

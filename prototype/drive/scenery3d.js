@@ -8,7 +8,7 @@
   const CH = 300, LOOK = 3300, BACK = 400, FAR_BLK = 5000, FAR_AHEAD = 14000, TAB = 262, CAMH = 2.8, ZF = 2600, STEP = 10;
   const SEA = { tsk: [[76, 94], [140, 153], [248.5, 257.5]] };
   let MATBS = [], BS = [], BL = null, BLg = null, bloomK = 0, T = null, R = null, scene = null, cam = null, hemi = null, sun = null, MAT = null, MATF = null, M3 = null, SUNV = null;
-  const U = { uOff: { value: new Float32Array(TAB) }, uEl: { value: new Float32Array(TAB) }, uShiftX: { value: 0 }, uSnow: { value: 0 }, uZMin: { value: -1e9 } };
+  const U = { uOff: { value: new Float32Array(TAB) }, uEl: { value: new Float32Array(TAB) }, uShiftX: { value: 0 }, uSnow: { value: 0 }, uZMin: { value: -1e9 }, uLamp: { value: 0 }, uLampVis: { value: 1e9 } };
   const chunks = new Map(), fars = new Map(); let key = '', stationS = [];
   const vn = (a, b, k) => { const x = a / k, y = b / k, i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), w = fy * fy * (3 - 2 * fy); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - w) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * w; };      // nhiễu giá trị mượt
   const hash = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -25,10 +25,11 @@
   }
   const patch = (mat, shade) => {      // đổ bóng đỉnh: x += off(z) − lane + camX, y −= độ cao tuyến (cùng bảng với cabview); snow: pha trắng
     mat.onBeforeCompile = sh => {
-      sh.uniforms.uOff = U.uOff; sh.uniforms.uEl = U.uEl; sh.uniforms.uShiftX = U.uShiftX; sh.uniforms.uSnow = U.uSnow; sh.uniforms.uZMin = U.uZMin;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uOff[' + TAB + '];\nuniform float uEl[' + TAB + '];\nuniform float uShiftX;\nvarying float vWz;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\n{ float zr = (modelMatrix * vec4(position, 1.0)).z; vWz = zr; float fi = clamp(zr / ' + STEP + '.0, 0.0, ' + (TAB - 3) + '.0); int i0 = int(floor(fi)); float ff = fi - float(i0); transformed.x += mix(uOff[i0], uOff[i0 + 1], ff) + uShiftX; transformed.y *= ' + (shade === 'b' || shade === 'r' ? '1.0' : '(1.0 - smoothstep(2200.0, 3300.0, zr))') + '; ' + (shade === 'r' ? '' : 'transformed.y -= mix(uEl[i0], uEl[i0 + 1], ff);') + ' }');      // đồi/nhà/cây hạ dần về mặt đất ở cuối tầm vẽ (3,3 km): sườn đồi luôn chạm đất, không có mép lơ lửng
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSnow;\nuniform float uZMin;\nvarying float vWz;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vWz < uZMin) discard;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.93, 0.97), uSnow);');
+      sh.uniforms.uOff = U.uOff; sh.uniforms.uEl = U.uEl; sh.uniforms.uShiftX = U.uShiftX; sh.uniforms.uSnow = U.uSnow; sh.uniforms.uZMin = U.uZMin; sh.uniforms.uLamp = U.uLamp; sh.uniforms.uLampVis = U.uLampVis;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uOff[' + TAB + '];\nuniform float uEl[' + TAB + '];\nuniform float uShiftX;\nvarying float vWz;\nvarying vec3 vLp;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n{ float zr = (modelMatrix * vec4(position, 1.0)).z; vWz = zr; float fi = clamp(zr / ' + STEP + '.0, 0.0, ' + (TAB - 3) + '.0); int i0 = int(floor(fi)); float ff = fi - float(i0); transformed.x += mix(uOff[i0], uOff[i0 + 1], ff) + uShiftX; transformed.y *= ' + (shade === 'b' || shade === 'r' ? '1.0' : '(1.0 - smoothstep(2200.0, 3300.0, zr))') + '; ' + (shade === 'r' ? '' : 'transformed.y -= mix(uEl[i0], uEl[i0 + 1], ff);') + ' vLp = vec3(transformed.x, transformed.y, zr); }');      // đồi/nhà/cây hạ dần về mặt đất ở cuối tầm vẽ (3,3 km): sườn đồi luôn chạm đất, không có mép lơ lửng
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSnow;\nuniform float uZMin;\nuniform float uLamp;\nuniform float uLampVis;\nvarying float vWz;\nvarying vec3 vLp;\nfloat lampI(vec3 p) { float z = p.z; if (z < 3.0) return 0.0; float sx = (2.2 + 0.085 * z) * 0.9, ev = (atan(p.y - 1.1, z) + 0.03) / 0.16; return exp(-0.5 * p.x * p.x / (sx * sx)) * exp(-0.5 * ev * ev) / (1.0 + z * z / 22500.0) * smoothstep(3.0, 14.0, z) * exp(-z / (uLampVis * 1.5)); }').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vWz < uZMin) discard;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.93, 0.97), uSnow);');
+      if (shade !== 'b') sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'if (uLamp > 0.001) outgoingLight += diffuseColor.rgb * vec3(1.0, 0.93, 0.74) * (lampI(vLp) * uLamp * 3.2);\n#include <opaque_fragment>');
     };
     mat.customProgramCacheKey = () => 's3d' + shade;
   };
@@ -287,7 +288,7 @@
       if (R.domElement.width !== w || R.domElement.height !== h) R.setSize(w, h, false);
       const c = o.c;
       for (let i = 0; i < TAB; i++) { const z = Math.min(i * STEP, ZF); U.uOff.value[i] = c.off ? c.off(z) : 0; U.uEl.value[i] = o.el(z); }
-      U.uShiftX.value = -c.lane + c.camX; U.uSnow.value = o.inSnow ? 0.75 : 0; U.uZMin.value = o.zClip == null ? -1e9 : o.zClip + 10.5;      // nhìn ra cửa hầm: bỏ cả mặt vách đất ở đầu hầm (cao tới vài chục mét, ô lưới 5–10 m) kẻo nó che kín khung cửa
+      U.uShiftX.value = -c.lane + c.camX; U.uSnow.value = o.inSnow ? 0.75 : 0; U.uLamp.value = o.lamp || 0; U.uLampVis.value = o.lampVis || 1e9; U.uZMin.value = o.zClip == null ? -1e9 : o.zClip + 10.5;      // nhìn ra cửa hầm: bỏ cả mặt vách đất ở đầu hầm (cao tới vài chục mét, ô lưới 5–10 m) kẻo nó che kín khung cửa
       { const nt = 0.62 * Math.max(0, Math.min(1, (o.night - 0.15) / 0.6)) * (1 - o.wx * 0.4); for (const m of MATBS) m.emissive.setRGB(nt, 0.84 * nt, 0.55 * nt); bloomK = nt / 0.62; }
       const cxp = c.cx - o.px, cyp = c.hy + c.pitch - o.py, f = c.f, N = 1, F = 40000, e = cam.projectionMatrix.elements;
       cam.projectionMatrix.set(2 * f / o.pw, 0, -(2 * cxp / o.pw - 1), 0, 0, 2 * f / o.ph, -(1 - 2 * cyp / o.ph), 0, 0, 0, -(F + N) / (F - N), -2 * F * N / (F - N), 0, 0, -1, 0); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();

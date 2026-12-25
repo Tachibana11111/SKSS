@@ -48,6 +48,7 @@ Không có nguồn nào nói các sự cố này xảy ra với tần suất đ�
 | Có tồn tại tàu kiểm tra, chạy đêm giữa chuyến khách cuối và đầu | **[N]** | docs/10 mục "Nhiệm vụ kiểm tra tự do" |
 | Giờ và ga dừng của các chuyến kiểm tra trong danh mục | **[I]** | Không có bảng giờ công bố; giờ lùi theo chuyến khách cuối của tuyến (`retimeInspect`) |
 | Dải đo 160–270 km/h (T4), 140–275 km/h (E926), các cảm biến | **[I]** | Chỉ đúng về loại phép đo |
+| Cả hai tàu có 9 phép đo: East i (hình học ray, tải trục · lực ngang, dây điện, điện áp · dòng dây, ATC, vô tuyến, lỗi bit vô tuyến, tiếng ồn, lực tiếp xúc cần vẹt); Doctor Yellow cùng bộ nhưng có dao động toa thay lực tiếp xúc cần vẹt. Lỗi tiếng ồn chỉ đặt ở hầm, cầu cạn/cầu và đường cong (騒音計 của toa 3 là [N], việc gắn vào kết cấu là [I]) | **[N]** loại phép đo (mục 車内および周辺機器 của trang ja.wikipedia về E926: 軸重・横圧, 電車線電圧・電車電流, ピット誤り率, トロリ線の摩耗, 架線離隔, オーバーラップ, 渡り線, トランスポンダ, 列番, 地点検知); **[I]** tốc độ tối thiểu, biên độ, tên loại lỗi | Trang không nêu dải đo hay đơn vị. Bảng KIỂM TRA chia hai bảng khi hơn 5 phép đo (bảng thứ hai ở phải màn hình). Tháng 12/2026 |
 | Kế hoạch 190 km/h trung bình cho nhiệm vụ | **[I]** | Dùng khi chạy tay; tự lái không bám nó nữa |
 | Tự lái chạy theo giới hạn ATC cao nhất của tuyến (ngang tàu khách) | **[I]** | Thay đổi 11/2026 theo yêu cầu người dùng |
 | Đỗ ga theo biểu đồ nhưng không mở cửa, không phát thanh | **[I]** | Không chở khách |
