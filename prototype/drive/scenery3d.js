@@ -1,15 +1,16 @@
-// Cảnh vật xung quanh bằng Three.js (thử nghiệm): mặt đất, đồi, biển, núi xa, nhà, cây dựng theo từng đoạn 300 m quanh tàu và vẽ vào khung buồng lái (cabview.js) làm nền.
-// Hạ tầng (ray, ga, trụ điện, tàu, tín hiệu, hầm) vẫn do cabview.js vẽ đè lên. Bật bằng ô "Cảnh vật" = "3D (thử nghiệm)" (window.SCENERY === 'three') hoặc ?scenery=3d.
+// Cảnh vật xung quanh bằng Three.js: mặt đất, đồi, biển, núi xa, nhà, cây dựng theo từng đoạn 300 m quanh tàu và vẽ vào khung buồng lái (cabview.js) làm nền.
+// Hạ tầng (ray, ga, trụ điện, tàu, tín hiệu, hầm) vẫn do cabview.js vẽ đè lên. Luôn bật khi trình duyệt có WebGL (không còn ô chọn cảnh vật); không có WebGL hoặc nạp lỗi thì cabview vẽ cảnh 2D.
 // Khớp phối cảnh với cabview: cùng tiêu cự/chân trời/độ cao camera (proj), độ lệch ngang theo đường cong và cao độ tuyến lấy từ bảng của cabview, áp trong bộ đổ bóng đỉnh (x += off(z), y -= độ cao tuyến).
-// Chỉ nạp three.module.min.js khi bật. Nhãn: dáng địa hình, nhà, cây là ngẫu nhiên theo vùng [I]; biển (Tokaido) là danh sách tay [I]; vùng đô thị/núi, kết cấu lấy từ dữ liệu tuyến [D].
+// Chỉ nạp three.module.min.js khi trình duyệt có WebGL. Nhãn: dáng địa hình, nhà, cây là ngẫu nhiên theo vùng [I]; biển (Tokaido) là danh sách tay [I]; vùng đô thị/núi, kết cấu lấy từ dữ liệu tuyến [D].
 (function (root) {
   'use strict';
   const S3 = { ready: false, failed: false, loading: false, err: null };
   const CH = 300, LOOK = 3300, BACK = 400, FAR_BLK = 5000, FAR_AHEAD = 14000, TAB = 262, CAMH = 2.8, ZF = 2600, STEP = 10;
   const SEA = { tsk: [[76, 94], [140, 153], [248.5, 257.5]] };
-  let MATBS = [], BS = [], BL = null, BLg = null, bloomK = 0, T = null, R = null, scene = null, cam = null, hemi = null, sun = null, MAT = null, MATF = null, M3 = null, SUNV = null;
+  let MATBS = [], T = null, R = null, scene = null, cam = null, hemi = null, sun = null, MAT = null, MATF = null, M3 = null, SUNV = null;
   const U = { uOff: { value: new Float32Array(TAB) }, uEl: { value: new Float32Array(TAB) }, uShiftX: { value: 0 }, uSnow: { value: 0 }, uZMin: { value: -1e9 }, uLamp: { value: 0 }, uLampVis: { value: 1e9 } };
-  const chunks = new Map(), fars = new Map(); let key = '', stationS = [];
+  const chunks = new Map(), fars = new Map(); let key = '', stationS = [], job = null;      // job: đoạn 300 m đang dựng dở {ci, it}
+  const BUILD_MS = 4, NEAR_M = 900;      // ngân sách dựng đoạn mỗi khung hình; đoạn đang dựng mà còn cách đầu tàu dưới NEAR_M thì dựng nốt ngay
   const vn = (a, b, k) => { const x = a / k, y = b / k, i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), w = fy * fy * (3 - 2 * fy); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - w) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * w; };      // nhiễu giá trị mượt
   const hash = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
   const rngOf = seed => { let s = (seed * 2654435761) >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; };
@@ -40,7 +41,7 @@
     g.fillStyle = emis ? '#000' : '#fff'; g.fillRect(0, 0, 256, 256);
     const glass = t => 'rgb(' + Math.round(46 + 40 * t) + ',' + Math.round(60 + 40 * t) + ',' + Math.round(82 + 36 * t) + ')', warm = (a, b) => { const k = 0.45 + 0.55 * a * a, cool = b > 0.82; return 'rgb(' + Math.round((cool ? 205 : 255) * k) + ',' + Math.round((cool ? 225 : 205) * k) + ',' + Math.round((cool ? 255 : 120 + 40 * b) * k) + ')'; };      // ô sáng có độ sáng lệch nhau; ~1/6 là đèn trắng lạnh (văn phòng), còn lại vàng ấm
     for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-      const x = c * 32, y = r * 32, lit = rn() < (v === 4 ? 0.2 : v === 3 ? 0.3 : 0.27), a = rn(), b = rn(), win = (X, Y, W, Hh) => { g.fillStyle = emis ? (lit ? warm(a, b) : '#000') : glass(a); if (!emis || lit) { if (emis) { g.shadowColor = g.fillStyle; g.shadowBlur = 13; g.fillRect(X, Y, W, Hh); } g.fillRect(X, Y, W, Hh); g.shadowBlur = 0; } };      // ô sáng có quầng mềm quanh cửa sổ (glow vẽ sẵn trong texture, không tốn thêm khi chạy)
+      const x = c * 32, y = r * 32, lit = rn() < (v === 4 ? 0.2 : v === 3 ? 0.3 : 0.27), a = rn(), b = rn(), win = (X, Y, W, Hh) => { g.fillStyle = emis ? (lit ? warm(a, b) : '#000') : glass(a); if (!emis || lit) { g.fillRect(X, Y, W, Hh); } };
       if (v === 0) { win(x + 8, y + 9, 16, 17); if (!emis) { g.fillStyle = 'rgba(255,255,255,0.22)'; g.fillRect(x + 8, y + 9, 16, 4); g.fillStyle = 'rgba(0,0,0,0.14)'; g.fillRect(x, y + 27, 32, 2); } }
       else if (v === 1) { win(x, y + 6, 32, 14); if (!emis) { g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(x, y + 21, 32, 2); g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(x, y + 6, 32, 3); } }
       else if (v === 2) { if (rn() < 0.85) { win(x + 5, y + 10, 8, 13); win(x + 19, y + 10, 8, 13); } if (!emis) { g.fillStyle = 'rgba(70,90,70,0.55)'; g.fillRect(x + 3, y + 10, 2, 13); g.fillRect(x + 13, y + 10, 2, 13); g.fillStyle = 'rgba(0,0,0,0.16)'; g.fillRect(x + 4, y + 24, 10, 2); g.fillRect(x + 18, y + 24, 10, 2); } }
@@ -141,11 +142,13 @@
   // ---------- một đoạn 300 m (toạ độ cabview: x ngang, + là bên TRÁI; z về phía trước; y cao so với mặt đất tại đó) ----------
   // Có dữ liệu OSM (world.js): đất theo lớp phủ đất thật, nhà đúng chỗ thật (kèm cửa sổ), cây theo rừng/công viên/ruộng [D]. Không có: dựng ngẫu nhiên theo vùng đô thị/núi của tuyến [I].
   const CLSTREE = { f: 0.95, s: 0.7, p: 0.5, e: 0.5, o: 0.6, g: 0.12, a: 0.1, m: 0.2 };
-  function buildChunk(ci, ctx) {
+  // generator: nhường (yield) giữa các phần để một đoạn được dựng trải ra nhiều khung hình, khỏi khựng
+  function* buildChunk(ci, ctx) {
     const { L, S, dir, lineId, WD, wdOn, dO } = ctx, P = palette(), M = new M3(), BV = [0, 1, 2, 3, 4].map(() => new M3()), rnd = rngOf(ci + 31), s0 = ci * CH, kmOf = s => S.kmOfS(s, dir, L.kmEnd);
     const kmMid = kmOf(s0 + CH / 2), st = S.structAt(L, kmMid), bio = S.biomeAt(L, kmMid), tunnel = st === 't', via = st === 'v', bridge = st === 'b';
     const seaR = (SEA[lineId] || []).some(([a, b]) => kmMid >= a && kmMid < b), seaSg = dir === 'down' ? 1 : -1;
     const tl = runsIn(ctx, s0 - 1600, s0 + CH + 1600), mtn = tl.length > 0, tlM = tl.filter(t => !t.hill), mtnReal = tlM.length > 0, tlH = tl.filter(t => t.hill), hillOnly = mtn && !mtnReal, HmMax = mtn ? Math.max(...tl.map(t => t.hill ? 300 : t.Hm)) : 1;      // 'hill' = đồi thấp có nhà (tunnel-kinds.js): nhà OSM mọc trên đồi, rừng thưa, không phủ đá
+    yield;
     const noise = (a, d) => Math.sin(a * 0.013 + d * 0.021) * Math.sin(a * 0.007 - d * 0.017 + 2);
     const near = (s, d) => d < 45 && stationS.some(q => Math.abs(q - s) < 600);      // quanh ga: chừa hành lang (hạ tầng ga do cabview vẽ)
     const clsAt = (s, x) => wdOn ? String.fromCharCode(WD.landG(lineId, dir, L.kmEnd, s, x, dO) || 0) : '\0';
@@ -178,6 +181,7 @@
       let a0 = row(0, d0), b0 = row(0, d1);
       for (let i = 0; i < n; i++) { const z1 = (i + 1) * dz, a1 = row(z1, d0), b1 = row(z1, d1); const skm = stOf(s0 + z1 - dz / 2); if (d1 <= 14 && (skm === 'v' || skm === 'b')) { a0 = a1; b0 = b1; continue; }      // dải sát cầu cạn / cầu: bỏ (cabview vẽ mặt cầu)
         sg > 0 ? M.quadC(a0.p, b0.p, b1.p, a1.p, a0.k, b0.k, b1.k, a1.k) : M.quadC(a0.p, a1.p, b1.p, b0.p, a0.k, a1.k, b1.k, b0.k); a0 = a1; b0 = b1; }
+      yield;
     }
     for (const sg of [1, -1]) {      // vành ngoài: kéo mép đất (cách đường 700–900 m) thoải dần ra 3,5 km, khỏi thành mảnh đồi lơ lửng có đáy phẳng
       const dA = lat[lat.length - 1], dz = 20, col = (s, x, y) => base(s, x, '\0', y);
@@ -185,23 +189,26 @@
         for (let i = 0; i <= CH / dz; i++) { const z = i * dz, s = s0 + z, yA = H(s, sg * dA), a = { p: [sg * d0, yA * f0, z], k: col(s, sg * d0, yA * f0) }, b = { p: [sg * d1, yA * f1, z], k: col(s, sg * d1, yA * f1) };
           if (a0) sg > 0 ? M.quadC(a0.p, b0.p, b.p, a.p, a0.k, b0.k, b.k, a.k) : M.quadC(a0.p, a.p, b.p, b0.p, a0.k, a.k, b.k, b0.k); a0 = a; b0 = b; } }
     }
+    yield;
     if (mtn) for (let i = 0; i < CH / 5; i++) {      // dải giữa (|x| < 10) phía trên hầm: không có thì núi bị xẻ một khe thẳng đứng
       const za = i * 5, zb = za + 5, P4 = [[-10, za], [10, za], [10, zb], [-10, zb]].map(([x, z]) => ({ p: [x, H(s0 + z, x), z], k: base(s0 + z, x, '\0', H(s0 + z, x)) }));
       if (Math.max(...P4.map(v => v.p[1])) > 3) M.quadC(P4[0].p, P4[1].p, P4[2].p, P4[3].p, P4[0].k, P4[1].k, P4[2].k, P4[3].k);
     }
     if (seaR) for (let i = 0; i < CH / 5; i += 5) { const za = i * 5, zb = Math.min(CH, za + 25), x0 = 210 * seaSg, x1 = 9000 * seaSg, y = -27; M.quad([x0, y, za], [x1, y, za], [x1, y, zb], [x0, y, zb], P.water); }
+    yield;
     // ---- kè bê tông khung ô (法枠): lưới ô 4 m nổi 0,2 m trên mái dốc đào quanh cửa hầm; dầm sáng bao quanh ô nền sẫm
     for (const q of tl) for (const [on, s1, s2] of [[q.ca, q.a - 130, q.a], [q.cb, q.b, q.b + 130]]) if (on) {
       const sa = Math.max(s1, s0), sb = Math.min(s2, s0 + CH); if (sb - sa < 4) continue;
-      for (let s = Math.ceil(sa / 4) * 4; s + 4 <= sb + 0.01; s += 4) for (const sg of [-1, 1]) for (let ax = 9; ax < 95; ax += 3) {
+      for (let s = Math.ceil(sa / 4) * 4; s + 4 <= sb + 0.01; s += 4) for (const sg of [-1, 1]) { if (sg < 0 && s % 32 === 0) yield; for (let ax = 9; ax < 95; ax += 3) {
         const cs = [[s, sg * ax], [s + 4, sg * ax], [s + 4, sg * (ax + 3)], [s, sg * (ax + 3)]].map(([ss, xx]) => [xx, H(ss, xx), ss - s0]);
         if (cs.some(v => v[1] < 0.9 || v[1] > 32 || v[1] < (Math.abs(v[0]) - 9) * 1.1 - 1.4)) continue;
         const up = cs.map(v => [v[0], v[1] + 0.2, v[2]]), cx = up.reduce((a, v) => a + v[0], 0) / 4, cy = up.reduce((a, v) => a + v[1], 0) / 4, cz = up.reduce((a, v) => a + v[2], 0) / 4;
         M.quad(up[0], up[1], up[2], up[3], P.concBeam);
         const inn = up.map(v => [v[0] + (cx - v[0]) * 0.17, v[1] + (cy - v[1]) * 0.17 + 0.05, v[2] + (cz - v[2]) * 0.17]);
         M.quad(inn[0], inn[1], inn[2], inn[3], P.concFill.clone().multiplyScalar(0.92 + 0.12 * hash(Math.floor(s / 4), Math.floor(ax / 3) + sg * 40)));
-      }
+      } }
     }
+    yield;
     // ---- nhà
     const house = (x, z, w, d, h, ty, lev, tone, uo) => {
       const hs = [H(s0 + z - d / 2, x - w / 2), H(s0 + z - d / 2, x + w / 2), H(s0 + z + d / 2, x - w / 2), H(s0 + z + d / 2, x + w / 2), H(s0 + z, x)]; if (Math.max(...hs) - Math.min(...hs) > (tlH.length && mtnH(tlH, s0 + z, x) > 3 ? 5 : 2.2) || (mtnReal && mtnH(tlM, s0 + z, x) > 3)) return;      // chân nhà dốc quá: bỏ (khỏi lơ lửng)
@@ -217,16 +224,18 @@
       const mtnAt = (s, x) => mtnReal && mtnH(tlM, s, x) > 8;
       if (tunnel && !tlH.length) { } else if (wdOn) {
         const items = []; WD.collect(lineId, dir, L.kmEnd, s0, s0 + CH, -330, 330, dO, (sg, e, bw, ds, hh, ty, lev, tone) => { if ((Math.abs(e) - bw / 2 >= 9 && Math.abs(e) >= 13 || tlH.length && H(sg, e) > (tlH.some(t => t.deck) ? 2 : 6)) && items.length < 520) items.push([sg, e, bw, ds, hh, ty, lev, tone]); });
-        for (const [sg, e, bw, ds, hh, ty, lev, tone] of items) { if (Math.abs(e) > 200 && hh < 9) continue; if (near(sg, Math.abs(e)) || mtnAt(sg, e)) continue; if (seaR && e * seaSg > 0 && Math.abs(e) > 50) continue;
+        yield; let nh = 0;
+        for (const [sg, e, bw, ds, hh, ty, lev, tone] of items) { if (++nh % 40 === 0) yield; if (Math.abs(e) > 200 && hh < 9) continue; if (near(sg, Math.abs(e)) || mtnAt(sg, e)) continue; if (seaR && e * seaSg > 0 && Math.abs(e) > 50) continue;
           house(e, sg - s0, Math.max(3, bw), Math.max(3, ds), hh, ty, lev, tone, [Math.floor(hash(sg, e) * 8) / 8, Math.floor(hash(e, sg) * 8) / 8]); }
       } else {
         const nB = bio === 'urban' ? 70 : bio === 'mountain' ? 8 : 24;
-        for (let n = 0; n < nB; n++) { const z = rnd() * CH, sg = rnd() < 0.5 ? -1 : 1, d = (bio === 'urban' ? 24 : 28) + rnd() * (bio === 'urban' ? 140 : 170), x = d * sg; if (near(s0 + z, d) || (seaR && sg === seaSg) || mtnAt(s0 + z, x)) continue;
+        for (let n = 0; n < nB; n++) { if (n % 20 === 19) yield; const z = rnd() * CH, sg = rnd() < 0.5 ? -1 : 1, d = (bio === 'urban' ? 24 : 28) + rnd() * (bio === 'urban' ? 140 : 170), x = d * sg; if (near(s0 + z, d) || (seaR && sg === seaSg) || mtnAt(s0 + z, x)) continue;
           const urb = bio === 'urban'; house(x, z, urb ? 10 + rnd() * 22 : 7 + rnd() * 6, urb ? 10 + rnd() * 22 : 8 + rnd() * 6, urb ? 8 + rnd() ** 2.2 * 90 : 3.5 + rnd() * 2.5, 0, urb ? 5 : 2, rnd(), [Math.floor(rnd() * 8) / 8, Math.floor(rnd() * 8) / 8]); }
       }
       // ---- cây: theo lớp phủ đất thật (rừng, công viên, vườn, ruộng); vùng núi hầm: rừng thông phủ sườn, thưa dần lên đỉnh
       const nT = tunnel && !mtn ? 0 : mtnReal ? 560 : hillOnly ? 300 : bio === 'mountain' ? 320 : bio === 'urban' ? 70 : 220;
       for (let n = 0; n < nT; n++) {
+        if (n % 50 === 0) yield;
         const z = rnd() * CH, sg = rnd() < 0.5 ? -1 : 1, d = mtnReal ? 12 + rnd() ** 1.5 * 470 : 14 + rnd() ** 1.6 * 300, x = d * sg, s = s0 + z, r = rnd(), r2 = rnd(); if (near(s, d) || (seaR && sg === seaSg)) continue;
         const cls = clsAt(s, x), y = H(s, x); if ('whci'.includes(cls) && cls !== '\0') continue; if (concAt(s, x, y, 4)) continue;
         let ok; if (mtnReal && y > 6) ok = r < 0.9 * (1 - ssm(0.55, 0.85, y / HmMax)); else ok = r < (wdOn && cls !== '\0' ? (CLSTREE[cls] || 0.03) : bio === 'mountain' ? 0.5 : bio === 'urban' ? 0.2 : 0.3); if (!ok) continue;
@@ -248,6 +257,7 @@
           pv = cur; }
       }
     }
+    yield;
     // ---- mặt toà nhà ở cửa hầm đô thị (thay mặt 2D cũ nhảy cao thấp): dãy hộp 12 m rộng, dựng ngay tại mặt cửa hầm, có cửa sổ
     for (const r of tuns) if (r.urban && r.a >= s0 && r.a < s0 + CH) {
       const rn = rngOf(Math.floor(r.a) + 3), z = r.a - s0;
@@ -255,7 +265,7 @@
         const B = BV[[0, 1, 3][Math.floor(rn() * 3)]]; B.wbox(xa + 6, 0, z + 10, 12, hh, 20, wl, [Math.floor(rn() * 8) / 8, Math.floor(rn() * 8) / 8]); if (rn() < 0.4) B.box(xa + 6, hh, z + 10, 5, 2.6, 8, 0, P.mast); }
     }
     const g = new T.Group(); g.userData.s0 = s0;
-    for (const [mesh, mat] of [[M, MAT], ...BV.map((q, i) => [q, MATBS[i]])]) if (mesh.p.length) { const m = new T.Mesh(mesh.build(false), mat); m.frustumCulled = false; g.add(m); }
+    for (const [mesh, mat] of [[M, MAT], ...BV.map((q, i) => [q, MATBS[i]])]) if (mesh.p.length) { const m = new T.Mesh(mesh.build(false), mat); m.frustumCulled = false; g.add(m); yield; }
     return g;
   }
   // ---------- núi xa: khối 5 km, ba lớp ----------
@@ -279,17 +289,17 @@
   const disp = g => g.traverse(q => { if (q.geometry) q.geometry.dispose(); });
   S3.draw = (ctx, o) => {
     if (S3.reinit && S3.ready && performance.now() >= S3.retryAt) {      // sau mất ngữ cảnh WebGL: bỏ hết (không dispose, vì đồ cũ thuộc ngữ cảnh đã chết nên chỉ sinh cảnh báo) rồi dựng lại từ đầu
-      S3.reinit = false; try { R.dispose(); } catch (e) { } chunks.clear(); fars.clear(); tuns = []; hillG.clear(); key = ''; MATBS = []; BS = []; BL = null; BLg = null;
+      S3.reinit = false; try { R.dispose(); } catch (e) { } chunks.clear(); fars.clear(); job = null; tuns = []; hillG.clear(); key = ''; MATBS = [];
       try { init(); } catch (e) { S3.err = String(e && e.stack || e); S3.failed = true; return false; } }
     if (!S3.active()) return false;
     try {
-      const k = o.lineId + ':' + o.dir; if (k !== key) { for (const m of chunks.values()) { scene.remove(m); disp(m); } for (const m of fars.values()) { scene.remove(m); m.geometry.dispose(); } chunks.clear(); fars.clear(); tuns = []; hillG.clear(); lineKey = k + ':'; key = k; stationS = o.L.stations.map(s => o.S.sOfKm(s.km, o.dir, o.L.kmEnd)); }
+      const k = o.lineId + ':' + o.dir; if (k !== key) { for (const m of chunks.values()) { scene.remove(m); disp(m); } for (const m of fars.values()) { scene.remove(m); m.geometry.dispose(); } chunks.clear(); fars.clear(); job = null; tuns = []; hillG.clear(); lineKey = k + ':'; key = k; stationS = o.L.stations.map(s => o.S.sOfKm(s.km, o.dir, o.L.kmEnd)); }
       const sc = Math.min(2, Math.max(1, (ctx.getTransform ? ctx.getTransform().a : 1) || 1)), w = Math.max(2, Math.round(o.pw * sc)), h = Math.max(2, Math.round(o.ph * sc));
       if (R.domElement.width !== w || R.domElement.height !== h) R.setSize(w, h, false);
       const c = o.c;
       for (let i = 0; i < TAB; i++) { const z = Math.min(i * STEP, ZF); U.uOff.value[i] = c.off ? c.off(z) : 0; U.uEl.value[i] = o.el(z); }
       U.uShiftX.value = -c.lane + c.camX; U.uSnow.value = o.inSnow ? 0.75 : 0; U.uLamp.value = o.lamp || 0; U.uLampVis.value = o.lampVis || 1e9; U.uZMin.value = o.zClip == null ? -1e9 : o.zClip + 10.5;      // nhìn ra cửa hầm: bỏ cả mặt vách đất ở đầu hầm (cao tới vài chục mét, ô lưới 5–10 m) kẻo nó che kín khung cửa
-      { const nt = 0.62 * Math.max(0, Math.min(1, (o.night - 0.15) / 0.6)) * (1 - o.wx * 0.4); for (const m of MATBS) m.emissive.setRGB(nt, 0.84 * nt, 0.55 * nt); bloomK = nt / 0.62; }
+      { const nt = 0.62 * Math.max(0, Math.min(1, (o.night - 0.15) / 0.6)) * (1 - o.wx * 0.4); for (const m of MATBS) m.emissive.setRGB(nt, 0.84 * nt, 0.55 * nt); }
       const cxp = c.cx - o.px, cyp = c.hy + c.pitch - o.py, f = c.f, N = 1, F = 40000, e = cam.projectionMatrix.elements;
       cam.projectionMatrix.set(2 * f / o.pw, 0, -(2 * cxp / o.pw - 1), 0, 0, 2 * f / o.ph, -(1 - 2 * cyp / o.ph), 0, 0, 0, -(F + N) / (F - N), -2 * F * N / (F - N), 0, 0, -1, 0); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
       // ánh sáng và sương theo giờ / thời tiết của cabview
@@ -299,27 +309,28 @@
       const hr = o.hor; scene.fog.color.setRGB(hr[0] / 255, hr[1] / 255, hr[2] / 255); scene.fog.near = o.fogZ * 0.28; scene.fog.far = o.fogZ * 2.2;
       MATF.color.setRGB(0.4 + 0.6 * d, 0.42 + 0.58 * d, 0.55 + 0.45 * d);
       // quản lý đoạn
-      const c0 = Math.floor((o.Tx - BACK) / CH), c1 = Math.floor((o.Tx + LOOK) / CH); let built = 0, cap = chunks.size === 0 ? 12 : 2;
-      for (let ci = Math.max(0, c0); ci <= c1 && built < cap; ci++) if (!chunks.has(ci) && (!o.wdOn || o.WD.loaded(o.lineId, o.dir, o.L.kmEnd, ci * CH, ci * CH + CH))) { const m = buildChunk(ci, o); chunks.set(ci, m); scene.add(m); built++; }
+      const c0 = Math.floor((o.Tx - BACK) / CH), c1 = Math.floor((o.Tx + LOOK) / CH);
+      // tìm đoạn còn thiếu kế tiếp (đủ dữ liệu OSM mới dựng); ctx chụp lại vì một đoạn dựng kéo dài qua vài khung
+      const next = () => { for (let ci = Math.max(0, c0); ci <= c1; ci++) if (!chunks.has(ci) && (!o.wdOn || o.WD.loaded(o.lineId, o.dir, o.L.kmEnd, ci * CH, ci * CH + CH))) return { ci, it: buildChunk(ci, { L: o.L, S: o.S, dir: o.dir, lineId: o.lineId, WD: o.WD, wdOn: o.wdOn, dO: o.dO }) }; return null; };
+      const step = () => { const r = job.it.next(); if (!r.done) return false; chunks.set(job.ci, r.value); scene.add(r.value); job = null; return true; };
+      if (chunks.size === 0) { job = null; for (let built = 0; built < 12 && (job = next()); built++) while (!step()); }      // vào tuyến: dựng ngay một loạt (nhảy chỗ thì không: dữ liệu OSM chỗ mới có thể chưa nạp kịp, để đi lối từng đoạn)
+      else {
+        if (job && (job.ci < c0 - 1 || job.ci > c1 + 2 || chunks.has(job.ci))) job = null;
+        const t0 = performance.now(); if (!job) job = next();
+        if (job) { const near = job.ci * CH + CH > o.Tx && job.ci * CH - o.Tx < NEAR_M; while (!step() && (near || performance.now() - t0 < BUILD_MS)); }      // tối đa một đoạn xong mỗi khung
+      }
       for (const [ci, m] of chunks) if (ci < c0 - 1 || ci > c1 + 2) { scene.remove(m); disp(m); chunks.delete(ci); }
       const f0 = Math.floor((o.Tx - 2500) / FAR_BLK), f1 = Math.floor((o.Tx + FAR_AHEAD) / FAR_BLK); let fb = 0, fcap = fars.size === 0 ? 5 : 1;
       for (let bi = Math.max(0, f0); bi <= f1 && fb < fcap; bi++) if (!fars.has(bi)) { const m = buildFar(bi, o); fars.set(bi, m); scene.add(m); fb++; }
       for (const [bi, m] of fars) if (bi < f0 - 1 || bi > f1 + 1) { scene.remove(m); m.geometry.dispose(); fars.delete(bi); }
       for (const m of chunks.values()) m.position.z = m.userData.s0 - o.Tx; for (const [bi, m] of fars) m.position.z = bi * FAR_BLK - o.Tx;
-      R.render(scene, cam); ctx.drawImage(R.domElement, o.px, o.py, o.pw, o.ph);
-      if (root.GLOW && bloomK > 0.02 && ctx.filter !== undefined) {      // glow mạnh (tuỳ chọn, mặc định tắt, nặng hơn): lượt riêng chỉ có ô cửa sổ phát sáng ở 1/4 khung nhìn (tắt đèn trời, sương, màu đất; đất/núi chỉ che khuất), làm mờ 3 lớp ở canvas nhỏ rồi phóng to cộng chồng lên cảnh
-        const bw = Math.max(2, Math.round(w / 4)), bh = Math.max(2, Math.round(h / 4)); if (!BL) { BL = document.createElement('canvas'); BLg = BL.getContext('2d'); } if (BL.width !== bw || BL.height !== bh) { BL.width = bw; BL.height = bh; }
-        { const hI = hemi.intensity, sI = sun.intensity, fg = scene.fog; hemi.intensity = 0; sun.intensity = 0; scene.fog = null; MAT.colorWrite = false; MATF.colorWrite = false; R.setViewport(0, 0, bw, bh);
-          try { R.render(scene, cam); } finally { R.setViewport(0, 0, w, h); hemi.intensity = hI; sun.intensity = sI; scene.fog = fg; MAT.colorWrite = true; MATF.colorWrite = true; } }
-        BLg.globalCompositeOperation = 'copy'; BLg.filter = 'brightness(2.6)'; BLg.drawImage(R.domElement, 0, h - bh, bw, bh, 0, 0, bw, bh); BLg.filter = 'none';      // lượt này vẽ vào góc dưới-trái (bw×bh) của canvas WebGL
-        const K = Math.min(1.3, bloomK); ctx.save(); ctx.globalCompositeOperation = 'lighter';
-        [[o.pw / 1040, 1.0], [o.pw / 440, 0.95], [o.pw / 180, 0.8]].forEach(([bl, al], n) => { const B = BS[n] || (BS[n] = document.createElement('canvas')), Bg = B.getContext('2d'); if (B.width !== bw || B.height !== bh) { B.width = bw; B.height = bh; }
-          Bg.globalCompositeOperation = 'copy'; Bg.filter = 'blur(' + Math.max(0.6, bl).toFixed(1) + 'px)'; Bg.drawImage(BL, 0, 0); Bg.filter = 'none'; ctx.globalAlpha = Math.min(1, al * K); ctx.drawImage(B, o.px, o.py, o.pw, o.ph); });
-        ctx.restore(); }
+      // o.clip (khung bao lỗ cửa hầm, toạ độ canvas): chỉ tô điểm ảnh trong khung đó rồi dán đúng phần đó, khỏi tô cả khung nhìn khi chỉ thấy qua cửa hầm
+      let sx = 0, sy = 0, sw = w, sh = h; if (o.clip) { const kx = w / o.pw, ky = h / o.ph; sx = Math.max(0, Math.floor((o.clip.x - o.px) * kx)); sy = Math.max(0, Math.floor((o.clip.y - o.py) * ky)); sw = Math.min(w, Math.ceil((o.clip.x + o.clip.w - o.px) * kx)) - sx; sh = Math.min(h, Math.ceil((o.clip.y + o.clip.h - o.py) * ky)) - sy; }
+      if (sw > 0 && sh > 0) { if (o.clip) { R.setScissor(sx, h - sy - sh, sw, sh); R.setScissorTest(true); } try { R.render(scene, cam); } finally { R.setScissorTest(false); } ctx.drawImage(R.domElement, sx, sy, sw, sh, o.px + sx * o.pw / w, o.py + sy * o.ph / h, sw * o.pw / w, sh * o.ph / h); }
       // chỉ đường cong rõ mới có chuyện ray lọt ra sau vật gần hơn
       return true;
     } catch (err) {      // dựng hỏng một khung: bỏ hết đoạn đã dựng, về 2D 2 giây rồi thử lại (tối đa 6 lần mới bỏ hẳn)
-      S3.err = String(err && err.stack || err); S3.errN++; try { console.warn('Scenery3D lỗi, tạm về cảnh 2D:', err); } catch (x) { }
+      job = null; S3.err = String(err && err.stack || err); S3.errN++; try { console.warn('Scenery3D lỗi, tạm về cảnh 2D:', err); } catch (x) { }
       if (S3.errN >= 6) S3.failed = true; else { S3.retryAt = performance.now() + 2000; key = ''; }
       return false; }
   };

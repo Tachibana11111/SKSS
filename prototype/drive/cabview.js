@@ -150,7 +150,7 @@
     let entry2 = null, entry2End = ZF; if (zExit !== null) for (const [k0, k1] of S.tunnelSpans(L)) { const a = S.sOfKm(k0, W.dir, L.kmEnd), b = S.sOfKm(k1, W.dir, L.kmEnd), z = Math.min(a, b) - T.x; if (z > zExit + 0.5 && z < ZF && (entry2 === null || z < entry2)) { entry2 = z; entry2End = Math.max(a, b) - T.x; } }      // dang o trong ham: cua ham ke tiep (hai ham lien nhau) hien ra trong khung cua ra
     const top = mixc([6, 12, 24], [92, 160, 224], day), hor = root.Sky ? root.Sky.horStr(hour) : mixc([14, 24, 42], [183, 214, 240], day);
     let gb = biomeAt(60);
-    if (wdOn) { const cl = [landCls(60, 40), landCls(60, -40), landCls(150, 60)].map(x => String.fromCharCode(x || 0)); const ct = k => cl.filter(x => k.includes(x) && x !== ' ').length; if (ct('hci') >= 2) gb = 'urban'; else if (ct('fsepw') >= 2) gb = 'mountain'; else if (ct('aog') >= 1) gb = 'field'; }
+    if (wdOn) { const cl = [landCls(60, 40), landCls(60, -40), landCls(150, 60)].map(x => String.fromCharCode(x || 0)); const ct = k => cl.filter(x => k.includes(x) && x !== '\0').length; if (ct('hci') >= 2) gb = 'urban'; else if (ct('fsepw') >= 2) gb = 'mountain'; else if (ct('aog') >= 1) gb = 'field'; }
     const gcol0 = inSnow ? [214, 222, 232] : gb === 'urban' ? [58, 62, 66] : gb === 'mountain' ? [34, 62, 40] : [64, 96, 52];
     // nền đất cố định màu xi măng / đá dăm đúng trong đoạn hàng rào của ga (từ đầu rào tới cuối rào, cùng hằng số FA/FB với tường rào; chuyển êm 60 m nằm bên trong đoạn rào), không đổi theo quần xã xung quanh
     let gwS = 0; for (const q of sts) gwS = Math.max(gwS, LAY.smooth(q.d - FA, q.d - FA + 60, 0) * (1 - LAY.smooth(q.d + FB - 60, q.d + FB, 0)));
@@ -158,7 +158,8 @@
     // ---- nền: bầu trời, núi, mặt đất, sương mù (dùng cho phong cảnh thường và cho phần nhìn ra ngoài qua cửa hầm)
     const closedQ = root.StnRoof && zExit === null ? root.StnRoof.closedAt(L, sts, 0) : null;      // camera dang trong ga mai kin: khong mua, tuyet, nang xuyen mai
     const skyO = root.Sky ? { x: px - 60, y: py - 60, w: pw + 120, top: py, y1: py + ph + 60, hy: c.hy, cx: c.cx, az: LAY.bearingAt(L, S, W.dir, T.x), ppd: c.f * Math.PI / 180, flip: false, hour, day, night, dusk, rain: !!rain, snow: !!inSnow, indoor: !!closedQ, seed: W.trip.t0, now, storm: root.Sky.storm(W, T, s2 => LAY.bearingAt(L, S, W.dir, s2)) } : null, SHW = skyO && !closedQ ? root.Sky.shadow(skyO) : null;      // một bộ tham số bầu trời/ánh sáng cho cả khung hình (Sky.draw, grade, rays, glare, rim, shadow)
-    const S3on = !!root.Scenery3D && root.Scenery3D.want();      // cảnh vật xung quanh bằng Three.js (thử nghiệm): thay núi xa, mặt đất, dải OSM và nhà/cây; hạ tầng vẫn do đây vẽ
+    const S3on = !!root.Scenery3D && root.Scenery3D.want();      // cảnh vật xung quanh bằng Three.js: thay núi xa, mặt đất, dải OSM và nhà/cây; hạ tầng vẫn do đây vẽ
+    let s3Clip = null;
     const backdrop = () => {
     if (root.Sky) root.Sky.draw(ctx, skyO);
     else {
@@ -178,7 +179,7 @@
     // ---- mặt đất
     const gg = ctx.createLinearGradient(0, c.hy, 0, py + ph); gg.addColorStop(0, mixc([14, 20, 27], rgbOf(mixc([gcol[0] * 0.8, gcol[1] * 0.85, gcol[2] * 0.9], gcol, 0)), day * (1 - wx * 0.35)) ); gg.addColorStop(1, mixc([8, 12, 16], gcol, day * (1 - wx * 0.3)));
     ctx.fillStyle = gg; ctx.fillRect(px - 60, c.hy + 3, pw + 120, py + ph - c.hy + 60);
-    if (S3on) root.Scenery3D.draw(ctx, { lamp: S.lampOn(W, T) ? Math.min(1, Math.max(0.55, night * (1 - wx * 0.2), zExit !== null ? 0.9 : 0)) : 0, lampVis: inSnow ? 420 : rain ? 700 : 1e9, px, py, pw, ph, c, el: elAt, Tx: T.x, L, S, dir: W.dir, lineId: W.lineId, day, night, dusk, wx, inSnow: !!inSnow, fogZ, hor: rgbOf(hor), zClip: zExit, WD, wdOn, dO: wdOurs });
+    if (S3on) root.Scenery3D.draw(ctx, { lamp: S.lampOn(W, T) ? Math.min(1, Math.max(0.55, night * (1 - wx * 0.2), zExit !== null ? 0.9 : 0)) : 0, lampVis: inSnow ? 420 : rain ? 700 : 1e9, px, py, pw, ph, c, el: elAt, Tx: T.x, L, S, dir: W.dir, lineId: W.lineId, day, night, dusk, wx, inSnow: !!inSnow, fogZ, hor: rgbOf(hor), zClip: zExit, clip: s3Clip, WD, wdOn, dO: wdOurs });
     // sương mù/thời tiết kéo màu đường chân trời xuống mặt đất xa
     if (!S3on) { const fg = ctx.createLinearGradient(0, c.hy, 0, c.hy + 60); fg.addColorStop(0, mixc(rgbOf(hor), [110, 118, 128], wx)); fg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.globalAlpha = 0.55; ctx.fillStyle = fg; ctx.fillRect(px - 60, c.hy + 2, pw + 120, 60); ctx.globalAlpha = 1; }
     if (root.Sky && !S3on) root.Sky.fog(ctx, { x: px - 60, w: pw + 120, top: py, hy: c.hy, cx: c.cx, az: LAY.bearingAt(L, S, W.dir, T.x), ppd: c.f * Math.PI / 180, hour, day, rain: !!rain, k: bFar === 'mountain' ? 1 : bFar === 'urban' ? 0.3 : 0.7, now });
@@ -323,7 +324,11 @@
     const outItems = [];
     if (zExit !== null) {
       const op = openingPoly();
-      if (op) { ctx.save(); polyPath(op); ctx.clip(); backdrop(); zLim = ZF; drawTracks(zExit); outItems.length = 0; zLim = zExit; ctx.restore(); }
+      // exit still far (> 2.6 km): the hole is a few px wide, so fill it flat instead of drawing sky + 3D scenery; nearer: render 3D only inside the hole's bounding box
+      if (op) { ctx.save(); polyPath(op); ctx.clip();
+        if (zExit > 2600) { ctx.fillStyle = mixc(rgbOf(hor), [110, 118, 128], wx); ctx.fill(); }
+        else { const xs = op.map(p => p[0]), ys = op.map(p => p[1]), bx = Math.min(...xs) - 2, by = Math.min(...ys) - 2; s3Clip = { x: bx, y: by, w: Math.max(...xs) + 2 - bx, h: Math.max(...ys) + 2 - by }; backdrop(); s3Clip = null; }
+        zLim = ZF; drawTracks(zExit); outItems.length = 0; zLim = zExit; ctx.restore(); }
     }
     if (zExit !== null) {   // lòng hầm: tường tối có khoét lỗ ở cửa ra (nhìn thấy phong cảnh bên ngoài), đèn trần (chỉ ở hầm đô thị và quanh ga ngầm; hầm vùng đồi núi không có đèn)
       const tw = ctx.createLinearGradient(0, py, 0, py + ph); tw.addColorStop(0, '#2a3038'); tw.addColorStop(0.5, '#0c0f13'); tw.addColorStop(1, '#1a1f26'); ctx.fillStyle = tw;
@@ -655,7 +660,7 @@
         const z = ci * step - T.x; if (z < za * 0.9) continue; const bio = biomeAt(z);
         for (const side of [-1, 1]) { let o = cellObject(ci + bi * 100000, bio, side); if (wdOn) o = null; for (const bw of wdOn ? ['mountain', 'field'] : []) { const o2 = cellObject(ci + bi * 100000, bw, side); if (!o2 || o2.kind === 'building' || o2.kind === 'house') continue;      // có dữ liệu thật: cây ở rừng/công viên, ruộng và cây thưa ở đất nông nghiệp; nhà đã lấy từ toà nhà thật
             const zq = z + (hash(ci * 3 + side) - 0.5) * step * 0.6, ofs = o2.w / 2 + o2.lat * 0.5 + 8, Xq = (side > 0 ? 1 : -1) * (Math.abs(side > 0 ? Math.max(0, oppAt(zq)) : Math.min(0, oppAt(zq), ADJ)) + ofs + 12), cls = String.fromCharCode(landCls(zq, Xq) || 0);
-            if (bw === 'mountain' ? CLS_TREE.includes(cls) : (o2.kind === 'field' ? cls === CLS_FIELD : (cls === CLS_FIELD || cls === 'g' || cls === 'o' || cls === ' '))) { o = o2; break; } }
+            if (bw === 'mountain' ? CLS_TREE.includes(cls) : (o2.kind === 'field' ? cls === CLS_FIELD : (cls === CLS_FIELD || cls === 'g' || cls === 'o' || cls === '\0'))) { o = o2; break; } }
           if (!o) continue; const zz = z + (hash(ci * 3 + side) - 0.5) * step * 0.6; if (zz < zMin) continue; if (S.structAt(L, km(zz)) === 'b' || S.structAt(L, km(zz + (o.d || 0))) === 'b') continue;      // trên sông không có nhà, ruộng, cây
           const half = o.w / 2, qz = inStationZone(zz, zz + (o.d || 0)), ext = qz ? qz.st.extent : [Math.min(0, oppAt(zz)), Math.max(0, oppAt(zz))];
           const margin = qz ? (o.kind === 'building' ? 14 : 12) : (o.kind === 'building' ? 12 : o.kind === 'field' ? 14 : 8), off = half + o.lat * 0.5, X = side > 0 ? Math.max(ext[1], 0) + margin + off : Math.min(ext[0], ADJ) - margin - off;
@@ -801,14 +806,6 @@
     if (zExit !== null && zExit > ZN) { const op = openingPoly(); if (op) { ctx.save(); polyPath(op); ctx.clip(); const zl0 = zLim; zLim = ZF; for (const it of items) { if (it.z > zExit && it.z <= ZF) it.fn(); } zLim = zl0; ctx.restore(); } }      // nhin ra cua ra: cot dien, day, cot moc... nam ngoai cua ham van ve (truoc day bi cat o zExit nen thieu nhieu thu)
     for (const it of items) { if (it.z < ZN || it.z > zLim) continue; it.fn(); }
     if (zExit === null && skyO) root.Sky.compose(ctx, skyO);      // nhóm 3: màu môi trường, nắng mặt trước / ngược sáng, tia nắng xuyên mây (chồng lên toàn cảnh, không đụng dữ liệu)
-    if (root.GLOW && !S3on && night > 0.15 && ctx.filter !== undefined) {      // glow manh ban dem cho canh 2D (tuy chon, mac dinh tat): loc phan rat sang (cua so den) o 1/4 do phan giai, lam mo 3 lop o canvas nho roi phong to cong chong len; chi tu duong chan troi tro len de ray/da dam khong toa
-      const sc = Math.min(2, Math.max(1, (ctx.getTransform ? ctx.getTransform().a : 1) || 1)), bw = Math.max(2, Math.round(pw / 4)), gh = Math.max(8, Math.min(ph, c.hy - py + 0.05 * ph)), bh = Math.max(2, Math.round(gh / 4)), K = Math.min(1.3, (night - 0.15) / 0.5) * (1 - wx * 0.4);
-      const BL = root._cabBL || (root._cabBL = document.createElement('canvas')), BLg = BL.getContext('2d'); if (BL.width !== bw || BL.height !== bh) { BL.width = bw; BL.height = bh; }
-      BLg.globalCompositeOperation = 'copy'; BLg.filter = 'brightness(0.78) contrast(6)'; BLg.drawImage(ctx.canvas, px * sc, py * sc, pw * sc, gh * sc, 0, 0, bw, bh); BLg.filter = 'none';
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; const BS = root._cabBS || (root._cabBS = []);
-      [[pw / 1040, 0.9], [pw / 440, 0.85], [pw / 180, 0.7]].forEach(([bl, al], n) => { const B = BS[n] || (BS[n] = document.createElement('canvas')), Bg = B.getContext('2d'); if (B.width !== bw || B.height !== bh) { B.width = bw; B.height = bh; }
-        Bg.globalCompositeOperation = 'copy'; Bg.filter = 'blur(' + Math.max(0.6, bl).toFixed(1) + 'px)'; Bg.drawImage(BL, 0, 0); Bg.filter = 'none'; ctx.globalAlpha = Math.min(1, al * K); ctx.drawImage(B, px, py, pw, gh); });
-      ctx.restore(); }
 
     // ---- cửa hầm phía trước: mặt cửa (toà nhà ở đô thị / sườn đồi), khung cửa chữ nhật hoặc vòm, nhìn thấy ray, đèn trần và sân ga ngầm bên trong
     if (entryZ !== null || entry2 !== null) {

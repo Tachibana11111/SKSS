@@ -5,13 +5,16 @@
 (function (root) {
   const CH = 4000, SHARE = { jts: ['toh', 31300], hok: ['jts', 108620], yam: ['toh', 255100], aki: ['toh', 496500] }, ADJ = -4.3;
   const cache = new Map(), have = {};                // 'lid/k' -> {b, a, r, w, x} | null (không có) | 'loading'
+  // chỉ giữ KEEP đoạn 4 km dùng gần đây nhất (một khung hình cần nhiều nhất vài đoạn quanh tàu); đoạn bị bỏ thì nạp lại khi cần. Đoạn không có dữ liệu (null) rất nhẹ nên giữ hết
+  const KEEP = 12; let tick = 0;
+  function trim() { const live = []; for (const [k, d] of cache) if (d && d !== 'loading') live.push([k, d.use]); if (live.length <= KEEP) return; live.sort((a, b) => a[1] - b[1]); for (let i = 0; i < live.length - KEEP; i++) cache.delete(live[i][0]); }
   const srcOf = (lid, s) => { for (;;) { const sh = SHARE[lid]; if (sh && s < sh[1]) lid = sh[0]; else return lid; } };
 
   // tệp world/<tuyến>/<k>.js gọi World._r(tuyến, k, base64)
   let ver = 0;
   function reg(lid, k, b64) {
     ver++;
-    try { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); const d = parse(u.buffer, k * CH); cache.set(lid + '/' + k, d); if (d) have[lid] = true; } catch (e) { cache.set(lid + '/' + k, null); }
+    try { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); const d = parse(u.buffer, k * CH); if (d) d.use = ++tick; cache.set(lid + '/' + k, d); if (d) { have[lid] = true; trim(); } } catch (e) { cache.set(lid + '/' + k, null); }
   }
   // Nhà của một đoạn dưới dạng cấu trúc-mảng (SoA, mảng kiểu): S (s·10, Uint16), D (d·10, Int16), W/Lg (w, l · 2), A (góc · 255 / π), LEV, T; sắp ổn định theo s như Array.sort trước đây
   // (khoá Float64 = s·2^20 + chỉ số gốc, sắp bằng Float64Array.sort gốc). ds, dd, tone, lv (hộp bao, màu theo vị trí, số tầng) suy ra khi nhà được duyệt lần đầu (der), cờ f. Số học giữ nguyên như bản đối tượng nên kết quả y hệt.
@@ -43,7 +46,7 @@
     return o;
   }
   function chunk(lid, k) {
-    const key = lid + '/' + k, c = cache.get(key); if (c !== undefined) return c === 'loading' ? undefined : c;
+    const key = lid + '/' + k, c = cache.get(key); if (c !== undefined) { if (c === 'loading') return undefined; if (c) c.use = ++tick; return c; }
     if (have[lid] === false) return null;
     cache.set(key, 'loading');
     if (typeof document === 'undefined' || typeof document.createElement !== 'function' || !document.head) { cache.set(key, null); return null; }      // không có DOM thật (kiểm thử chạy tuần tự có phần đặt document = {}): không nạp đoạn dữ liệu
@@ -119,7 +122,7 @@
     return out;
   }
   // cột điện dọc đường bộ nhỏ (kiểu Nhật: cột bê tông cách ~35 m, dây chằng chịt): các đoạn cột liên tiếp [{z0, e0, z1, e1}] cho khoảng z [za, zb], |e| ≤ lat
-  const polesCache = new Map();
+  const polesCache = new WeakMap();      // theo đối tượng dữ liệu đoạn: đoạn bị bỏ khỏi bộ đệm thì cột cũng được giải phóng
   function polesFor(c) {
     let P = polesCache.get(c.d); if (P) return P; P = [];
     for (const R of c.d.r) { if (R.cl < 2 || R.cl > 4 || R.br) continue; let carry = 17; const pts = [];
@@ -170,7 +173,7 @@
   // đã nạp xong mọi đoạn dữ liệu phủ [sg0, sg1] (hệ trò chơi)? (gọi cũng kích hoạt nạp)
   function loaded(lid, dir, kmEnd, sg0, sg1) {
     const Lm = kmEnd * 1000, a = dir === 'up' ? Lm - sg1 : sg0, b = dir === 'up' ? Lm - sg0 : sg1; let ok = true;
-    for (let k = Math.floor((a - 60) / CH); k <= Math.floor((b + 60) / CH); k++) { if (k < 0) continue; const id = srcOf(lid, k * CH + CH / 2), key = id + '/' + k; if (cache.get(key) === undefined || cache.get(key) === 'loading') { chunk(id, k); ok = false; } }
+    for (let k = Math.floor((a - 60) / CH); k <= Math.floor((b + 60) / CH); k++) { if (k < 0) continue; const id = srcOf(lid, k * CH + CH / 2), key = id + '/' + k; const was = cache.get(key), d = chunk(id, k); if (was === undefined || d === undefined) ok = false; }
     return ok;
   }
   root.World = { loaded, collect, landG, polesG, forBuildings, version: () => ver, _r: reg, poles, parse, drawTop, chunks, srcOf, landAt, buildings, toSD, has, ready: () => Object.values(have).some(v => v) };

@@ -164,6 +164,7 @@
     let job = jobs[0]; while (job && (!job.steps.length || (job.ok && !job.ok()) || now - job.born > 120000)) { jobs.shift(); job = jobs[0]; }
     if (!job) return;
     let st = job.steps.shift(); while (st && st.gap !== undefined) { this.nextGap = st.gap; st = job.steps.shift(); }
+    if (st && st.mel) this.melClip(st.mel);      // giải mã sẵn trong lúc chờ khoảng ngắt
     if (!st) { this.pump(); return; }
     const gap = this.nextGap !== undefined ? this.nextGap : GAPMS; this.nextGap = undefined;
     const wait = Math.max(0, gap - (now - (this.lastEnd || -1e9))), g0 = this.gen || 0; this.busy = true; clearTimeout(this.goT);
@@ -176,8 +177,8 @@
     if (st.beep) { c.kind = 'beep'; if (this.ready) this.chime(); setTimeout(() => done(), 1300); return; }
     if (st.mel) {
       const Mel = root.Melody, seg = Mel && Mel.SEG[st.mel], cx = this.ctx;
-      if (!seg || !this.melBuf || !cx) { done(true); return; }      // chưa tải xong / không có file: bỏ qua melody (vẫn phát PA)
-      c.kind = 'mel'; c.seg = seg; c.dep = !!st.dep; c.off = st.off || c.off || 0; this.startMel(c, done); return;
+      if (!seg || !this.melRaw || !cx) { done(true); return; }      // chưa tải xong / không có file: bỏ qua melody (vẫn phát PA)
+      c.kind = 'mel'; c.seg = seg; c.id = st.mel; c.dep = !!st.dep; c.off = st.off || c.off || 0; this.startMel(c, done); return;
     }
     if (st.pa) {
       if (!redo && !st.noLog) this.log(W, st.pa); const ss = root.speechSynthesis; if (!ss) { done(true); return; }
@@ -190,12 +191,15 @@
     done(true);
   };
   GameAudio.prototype.startMel = function (c, done) {      // phát melody từ vị trí c.off (giây đã phát) tới hết đoạn
-    const cx = this.ctx, seg = c.seg, dur = seg[1] - seg[0] - c.off, t0 = cx.currentTime + 0.03; if (dur <= 0.05) { done(); return; }
-    const src = cx.createBufferSource(), g = cx.createGain(); src.buffer = this.melBuf; let out = g;
+    const cx = this.ctx, seg = c.seg, dur = seg[1] - seg[0] - c.off; this.curSrc = null; if (dur <= 0.05) { done(); return; }
+    const clip = this.melClip(c.id); if (!clip || clip.failed) { done(true); return; }
+    if (!clip.buf) { const tok = c.tok = {}; clip.p.then(() => { if (this.cur === c && c.tok === tok && !this.pz) this.startMel(c, done); }); return; }      // đang giải mã: phát khi xong (bỏ nếu đã bị ngắt/tạm dừng)
+    const t0 = cx.currentTime + 0.03;
+    const src = cx.createBufferSource(), g = cx.createGain(); src.buffer = clip.buf; let out = g;
     const kv = this.vol > 0.01 ? Math.min(1, this.vol * 1.3) / this.vol : 1;      // cùng mức nghe với giọng đọc (giọng đọc không qua master)
     if (c.dep) { const lp = cx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200; g.connect(lp); out = lp; g.gain.value = 0.55 * kv; } else g.gain.value = 0.9 * kv;      // melody khởi hành nghe như phát từ sân ga: nhỏ hơn và bớt âm cao
     const base = g.gain.value; g.gain.setValueAtTime(base, t0 + Math.max(0, dur - 0.2)); g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
-    src.connect(g); out.connect(this.master); src.onended = () => done(); this.curSrc = src; c.startedAt = t0; src.start(t0, seg[0] + c.off, dur + 0.02);
+    src.connect(g); out.connect(this.master); src.onended = () => done(); this.curSrc = src; c.startedAt = t0; src.start(t0, Math.max(0, seg[0] - clip.t0 + c.off), dur + 0.02);
   };
   // tạm dừng (mất focus, Esc): câu PA đang đọc sẽ đọc lại từ đầu khi tiếp tục, melody tiếp tục từ chỗ đã dừng, thời gian chờ giữa hai đoạn giữ phần còn lại
   GameAudio.prototype.pausePlay = function () {
@@ -215,9 +219,40 @@
     try { if (this.curSrc) { this.curSrc.onended = null; this.curSrc.stop(); } } catch (e) { } this.curSrc = null;
     try { if (root.speechSynthesis) root.speechSynthesis.cancel(); } catch (e) { }
   };
+  // melody: file MP4 phân mảnh (mỗi mảnh ~10 s). Chỉ giữ file nén (4 MB) và giải mã đúng các mảnh chứa bài sắp phát, giữ MEL_KEEP bài gần nhất, thay vì giải mã cả 249 s (~90 MB PCM)
+  const MEL_KEEP = 3;
+  function mp4Frags(ab) {      // {head: số byte đầu (ftyp+moov), frags: [{off, end, t (giây)}]}; null nếu không phải MP4 phân mảnh
+    const dv = new DataView(ab), u8 = new Uint8Array(ab), type = o => String.fromCharCode(u8[o + 4], u8[o + 5], u8[o + 6], u8[o + 7]);
+    const dig = (a, b, names) => { for (const name of names) { let o = a, hit = false; while (o + 8 <= b) { const n = dv.getUint32(o); if (n < 8) break; if (type(o) === name) { a = o + 8; b = o + n; hit = true; break; } o += n; } if (!hit) return null; } return a; };
+    let p = 0, head = 0, rate = 0; const frags = [];
+    while (p + 8 <= ab.byteLength) {
+      const n = dv.getUint32(p), t = type(p); if (n < 8 || p + n > ab.byteLength) break;
+      if (t === 'moov') { head = p + n; const m = dig(p + 8, p + n, ['trak', 'mdia', 'mdhd']); if (m !== null) rate = dv.getUint32(m + (u8[m] ? 20 : 12)); }
+      else if (t === 'moof') { const d = dig(p + 8, p + n, ['traf', 'tfdt']); if (d !== null) frags.push({ off: p, end: p + n, t: u8[d] ? dv.getUint32(d + 4) * 4294967296 + dv.getUint32(d + 8) : dv.getUint32(d + 4) }); }
+      else if (t === 'mdat' && frags.length) frags[frags.length - 1].end = p + n;
+      p += n;
+    }
+    if (!head || !rate || !frags.length) return null;
+    for (const f of frags) f.t /= rate; return { head, frags };
+  }
+  GameAudio.mp4Frags = mp4Frags;
   GameAudio.prototype.loadMelody = function () {
-    if (this.melBuf !== undefined || !this.ctx || !root.Melody || !root.fetch) return; this.melBuf = null;
-    root.fetch(root.Melody.FILE).then(r => r.arrayBuffer()).then(b => this.ctx.decodeAudioData(b)).then(buf => { this.melBuf = buf; }).catch(() => { this.melBuf = false; });
+    if (this.melRaw !== undefined || !this.ctx || !root.Melody || !root.fetch) return; this.melRaw = null; this.melClips = new Map();
+    root.fetch(root.Melody.FILE).then(r => r.arrayBuffer()).then(b => { this.melRaw = { b, map: mp4Frags(b) }; }).catch(() => { this.melRaw = false; });
+  };
+  // bản giải mã của một bài: {buf (null khi đang giải mã), t0: giây của mẫu đầu tiên trong file, p: promise}
+  GameAudio.prototype.melClip = function (id) {
+    const raw = this.melRaw, seg = root.Melody && root.Melody.SEG[id]; if (!raw || !seg || !this.ctx) return null;
+    const key = raw.map ? id : '*'; let c = this.melClips.get(key);
+    if (c) { this.melClips.delete(key); this.melClips.set(key, c); return c; }
+    c = { buf: null, t0: 0, failed: false }; let bytes;
+    if (raw.map) {      // lấy thêm một mảnh đứng trước để bộ giải mã AAC kịp ổn định trước khi tới bài
+      const F = raw.map.frags, head = raw.map.head; let i = 0; while (i + 1 < F.length && F[i + 1].t <= seg[0]) i++; i = Math.max(0, i - 1); let j = i; while (j + 1 < F.length && F[j + 1].t < seg[1] + 0.1) j++;
+      const u = new Uint8Array(head + F[j].end - F[i].off); u.set(new Uint8Array(raw.b, 0, head)); u.set(new Uint8Array(raw.b, F[i].off, F[j].end - F[i].off), head); bytes = u.buffer; c.t0 = F[i].t;
+    } else bytes = raw.b.slice(0);
+    c.p = this.ctx.decodeAudioData(bytes).then(buf => { c.buf = buf; }).catch(() => { c.failed = true; });
+    this.melClips.set(key, c); if (this.melClips.size > MEL_KEEP) this.melClips.delete(this.melClips.keys().next().value);
+    return c;
   };
 
   // ---- cập nhật mỗi khung hình ----

@@ -84,11 +84,11 @@
       else if (em > 0 && hp > 9 * ppm) {      // lớp xa không vẽ chi tiết: vài chấm cửa sổ sáng rải theo diện tích mặt đứng
         const cnt = Math.min(36, Math.floor(wpx * hp / (ppm * ppm) / 55)); for (let n = 0; n < cnt; n++) if (hash(b.sg + n * 1.7, 55) < 0.6 * occ) wins.push([x + wpx * (0.08 + 0.8 * hash(b.sg + n, 57)), y0 + hp * (0.12 + 0.8 * hash(b.sg, 59 + n)), Math.max(1.2, 1.4 * ppm), Math.max(1.2, 1.2 * ppm)]); }
     }
-    if (wins.length) {      // cửa sổ sáng: lõi đặc + quầng sáng cộng (lighter) để nhìn như ánh đèn thật
+    if (wins.length) {      // cửa sổ sáng: ô đèn đặc, không quầng
       const tv = [150, 190, 255], wc = q => hash(q[0] * 0.37, q[1] * 0.91) < 0.1 ? tv : warm;      // ~1/10 ô cửa sáng ánh xanh của màn hình tivi
-      g.save(); g.globalCompositeOperation = 'lighter';      // glow: quầng mờ rộng (shadowBlur) + lõi sáng; cộng sáng nên chồng nhiều cửa sổ thì cả mặt nhà ánh lên
-      for (const q of wins) { const col = wc(q), a = (0.62 + 0.34 * hash(q[0], q[1] + 3)) * em; g.shadowColor = E(col, 1.0 * em); g.shadowBlur = Math.max(3, (root.GLOW ? 5 : 2.6) * ppm); g.fillStyle = E(col, (root.GLOW ? 0.6 : 0.4) * a); g.fillRect(q[0], q[1], q[2], q[3]); }
-      g.restore(); g.save(); for (const q of wins) { const col = wc(q), a = (0.62 + 0.34 * hash(q[0], q[1] + 3)) * em; g.fillStyle = E(col, a); g.fillRect(q[0], q[1], q[2], q[3]); } g.restore(); }
+      g.save();
+      for (const [op, k] of [['lighter', 0.4], ['source-over', 1]]) { g.globalCompositeOperation = op; for (const q of wins) { const a = (0.62 + 0.34 * hash(q[0], q[1] + 3)) * em; g.fillStyle = E(wc(q), k * a); g.fillRect(q[0], q[1], q[2], q[3]); } }
+      g.restore(); }
   }
 
   // ---- chiếu dải tranh ra màn hình. o: { WD, lid, dir, kmEnd, dO, Tx, P (chiếu), PG (chiếu mặt đất), f, px, pw, zStart, zEnd, edge(side, z) (mép hành lang |e|),

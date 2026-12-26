@@ -200,7 +200,6 @@ Soak test là công cụ kiểm tra bất biến, không phải nguồn dữ li�
 | Bảng điểm cuối chuyến kiểu buồng lái, hiện sau 3 s đứng yên, mờ dần | **[I]** | người dùng chọn kiểu và thời gian; các thanh tiêu chí lấy từ điểm thật của chuyến, riêng "Thao tác", "Khởi hành" quy đổi từ các mục trừ điểm |
 | Tua nhanh chỉ ở chế độ tự do / xem lại | **[I]** | quy tắc do người dùng nêu |
 | Hàng rào ga bám mép nền ga | **[I]** | khoảng cách 0,5 m do người dùng yêu cầu làm sát |
-| Glow mạnh tuỳ chọn (nút ở Cài đặt, mặc định tắt) | **[I]** | độ mạnh, ngưỡng lọc và số lớp mờ là chọn của game; chi phí GPU chưa đo trên máy yếu |
 | Mái kín, cột dầm 5 m, thanh chéo + giá điện mới 50 m, khung ống đường rìa, tay đòn đơn (stnroof.js) | **[I]** | hình dáng và số đo (5,4 m dầm, đỉnh 7,6–7,8 m, khung 1,4×0,9 m...) do người dùng chốt qua mockup, chưa đối chiếu ảnh thật ngoài một ảnh ga tham khảo |
 | Cờ mái ga phủ kín / tường rìa cửa sổ theo từng ga (`ga-co-mai.txt`) | **[I]** | 53 ga mái kín, 84 ga tường: do người dùng đánh dấu, 166 ga đều có cột "đã đối chiếu wiki" |
 | Ga mái kín: không mưa, tuyết, nắng xuyên mái; đèn ga và nắng xiên qua cửa sổ | **[I]** | quy tắc do người dùng nêu; độ sáng, màu là chọn của game |

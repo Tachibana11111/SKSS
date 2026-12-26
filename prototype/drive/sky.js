@@ -32,7 +32,8 @@
 
   // ---- mây: ảnh dựng sẵn 360° = TWD px (8 px/độ), cuộn ngang theo phương vị
   const TWO = 2880, TWD = 1440, PXD = TWD / 360, TH = 130, tiles = new Map();      // ảnh mây độ phân giải một nửa (mây mềm nên không lộ); toạ độ dựng đám mây giữ hệ 2880 × 260
-  let tmp = null;
+  // lớp mây đã ghép và tô màu, giữ lại theo cỡ khung: dựng ở nửa độ phân giải, làm mới ~15 lần/giây (mây trôi rất chậm), dựng lại ngay khi hướng nhìn/giờ/thời tiết đổi
+  const CLOUD_K = 0.5, CLOUD_MS = 66, bufs = new Map();
   let spShade = null, spLight = null;
   function sprites() {
     if (spShade) return;
@@ -113,26 +114,34 @@
     if (typeof document !== 'undefined' && document.createElement && cover > 0.02) {
       warm();
       const tw = Math.ceil(o.w), th = Math.ceil(bottom - o.y);
-      if (!tmp) tmp = document.createElement('canvas'); if (tmp.width < tw) tmp.width = tw; if (tmp.height < th) tmp.height = th;
-      const tg = tmp.getContext('2d'), sc = o.ppd / PXD, srcW = tw / sc, a0 = o.az + (o.x - o.cx) / o.ppd;
-      tg.globalCompositeOperation = 'source-over'; tg.clearRect(0, 0, tmp.width, tmp.height);
-      for (let L = 0; L < 2; L++) {
-        const kk = L ? 0.7 : 0.6, ht = TH * sc * kk, y0 = (hy - o.y) - (L ? ht * 0.9 : H0 * 0.8 + 20 * sc * kk), drift = now / 1000 * (L ? 1.1 : 0.5);
-        const tile = tileOf(L, cover), sx0 = ((((a0 - drift) * PXD) % TWD) + TWD) % TWD, first = Math.min(srcW, TWD - sx0);
-        tg.globalAlpha = L ? 0.95 : 0.85;
-        tg.drawImage(tile, sx0, 0, first, TH, 0, y0, first * sc, ht);
-        if (srcW > first) tg.drawImage(tile, 0, 0, srcW - first, TH, first * sc, y0, (srcW - first) * sc, ht);
+      const bk = tw + 'x' + th; let b = bufs.get(bk);
+      if (!b) { if (bufs.size >= 4) bufs.clear(); const cv = document.createElement('canvas'); cv.width = Math.ceil(tw * CLOUD_K); cv.height = Math.ceil(th * CLOUD_K); b = { cv, key: '', at: 0 }; bufs.set(bk, b); }
+      // khoá gồm cả hướng nhìn (làm tròn tới 1 px) để mây không trễ khi vào cua
+      const key = [Math.round(o.az * o.ppd), Math.round(o.ppd * 10), Math.round(o.cx - o.x), Math.round(hy - o.y), Math.round(o.top - o.y), Math.round(hour * 60), rain ? 1 : 0, snow ? 1 : 0, Math.round(cover * 100)].join();
+      if (b.key !== key || Math.abs(o.now - b.at) >= CLOUD_MS) {
+        b.key = key; b.at = o.now;
+        const tg = b.cv.getContext('2d'); const sc = o.ppd / PXD, srcW = tw / sc, a0 = o.az + (o.x - o.cx) / o.ppd;
+        tg.save(); tg.scale(CLOUD_K, CLOUD_K);
+        tg.globalCompositeOperation = 'source-over'; tg.clearRect(0, 0, tw, th);
+        for (let L = 0; L < 2; L++) {
+          const kk = L ? 0.7 : 0.6, ht = TH * sc * kk, y0 = (hy - o.y) - (L ? ht * 0.9 : H0 * 0.8 + 20 * sc * kk), drift = now / 1000 * (L ? 1.1 : 0.5);
+          const tile = tileOf(L, cover), sx0 = ((((a0 - drift) * PXD) % TWD) + TWD) % TWD, first = Math.min(srcW, TWD - sx0);
+          tg.globalAlpha = L ? 0.95 : 0.85;
+          tg.drawImage(tile, sx0, 0, first, TH, 0, y0, first * sc, ht);
+          if (srcW > first) tg.drawImage(tile, 0, 0, srcW - first, TH, first * sc, y0, (srcW - first) * sc, ht);
+        }
+        tg.globalAlpha = 1;
+        // tô màu một lần cho cả hai lớp: theo giờ, thời tiết, đáy mây tối hơn, viền ám màu mặt trời/mặt trăng, mờ dần ở chân trời
+        let cl = mix([30, 36, 58], [255, 255, 255], day); cl = mix(cl, [255, 170, 130], clamp(dusk, 0, 1) * 0.75);
+        const gy = (cl[0] + cl[1] + cl[2]) / 3; cl = mix(cl, [gy * 0.62, gy * 0.66, gy * 0.72], rain ? 0.8 : wxv * 0.45);
+        tg.globalCompositeOperation = 'source-atop'; tg.fillStyle = rgb(cl); tg.fillRect(0, 0, tw, th);
+        const cy0 = (o.top - o.y) + H0 * 0.1; let q = tg.createLinearGradient(0, cy0, 0, hy - o.y); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, rgb(mix(cl, [20, 26, 48], 0.55), 0.4)); tg.fillStyle = q; tg.fillRect(0, 0, tw, th);
+        if (sAlt > -8 && sunStr > 0.02) { const gx = sx(sAz) - o.x, gyy = sy(sAlt) - o.y, R = (260 + (1 - sm(0, 26, sAlt)) * 140) * scl; q = tg.createRadialGradient(gx, gyy, 0, gx, gyy, R); q.addColorStop(0, rgb(sunCol, 0.95 * sunStr)); q.addColorStop(0.5, rgb(sunCol, 0.4 * sunStr)); q.addColorStop(1, rgb(sunCol, 0)); tg.fillStyle = q; tg.fillRect(0, 0, tw, th); }
+        if (-sAlt > -6 && night > 0.5) { const gx = sx(sAz + 180) - o.x, gyy = sy(-sAlt) - o.y; q = tg.createRadialGradient(gx, gyy, 0, gx, gyy, 170 * scl); q.addColorStop(0, 'rgba(190,205,235,.6)'); q.addColorStop(1, 'rgba(190,205,235,0)'); tg.fillStyle = q; tg.fillRect(0, 0, tw, th); }
+        tg.globalCompositeOperation = 'destination-out'; const fy = (o.top - o.y) + H0 * 0.55, q2 = tg.createLinearGradient(0, fy, 0, hy - o.y + 6); q2.addColorStop(0, 'rgba(0,0,0,0)'); q2.addColorStop(1, 'rgba(0,0,0,.96)'); tg.fillStyle = q2; tg.fillRect(0, 0, tw, th);
+        tg.restore();
       }
-      tg.globalAlpha = 1;
-      // tô màu một lần cho cả hai lớp: theo giờ, thời tiết, đáy mây tối hơn, viền ám màu mặt trời/mặt trăng, mờ dần ở chân trời
-      let cl = mix([30, 36, 58], [255, 255, 255], day); cl = mix(cl, [255, 170, 130], clamp(dusk, 0, 1) * 0.75);
-      const gy = (cl[0] + cl[1] + cl[2]) / 3; cl = mix(cl, [gy * 0.62, gy * 0.66, gy * 0.72], rain ? 0.8 : wxv * 0.45);
-      tg.globalCompositeOperation = 'source-atop'; tg.fillStyle = rgb(cl); tg.fillRect(0, 0, tw, th);
-      const cy0 = (o.top - o.y) + H0 * 0.1; let q = tg.createLinearGradient(0, cy0, 0, hy - o.y); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, rgb(mix(cl, [20, 26, 48], 0.55), 0.4)); tg.fillStyle = q; tg.fillRect(0, 0, tw, th);
-      if (sAlt > -8 && sunStr > 0.02) { const gx = sx(sAz) - o.x, gyy = sy(sAlt) - o.y, R = (260 + (1 - sm(0, 26, sAlt)) * 140) * scl; q = tg.createRadialGradient(gx, gyy, 0, gx, gyy, R); q.addColorStop(0, rgb(sunCol, 0.95 * sunStr)); q.addColorStop(0.5, rgb(sunCol, 0.4 * sunStr)); q.addColorStop(1, rgb(sunCol, 0)); tg.fillStyle = q; tg.fillRect(0, 0, tw, th); }
-      if (-sAlt > -6 && night > 0.5) { const gx = sx(sAz + 180) - o.x, gyy = sy(-sAlt) - o.y; q = tg.createRadialGradient(gx, gyy, 0, gx, gyy, 170 * scl); q.addColorStop(0, 'rgba(190,205,235,.6)'); q.addColorStop(1, 'rgba(190,205,235,0)'); tg.fillStyle = q; tg.fillRect(0, 0, tw, th); }
-      tg.globalCompositeOperation = 'destination-out'; const fy = (o.top - o.y) + H0 * 0.55, q2 = tg.createLinearGradient(0, fy, 0, hy - o.y + 6); q2.addColorStop(0, 'rgba(0,0,0,0)'); q2.addColorStop(1, 'rgba(0,0,0,.96)'); tg.fillStyle = q2; tg.fillRect(0, 0, tw, th);
-      ctx.drawImage(tmp, 0, 0, tw, th, o.x, o.y, tw, th);
+      ctx.drawImage(b.cv, 0, 0, tw * CLOUD_K, th * CLOUD_K, o.x, o.y, tw, th);
     }
     // mây đen báo mưa ở chân trời (vùng mưa còn phía trước, chưa vào): khối mây đe, màn mưa, chớp xa không tiếng
     if (o.storm && o.storm.k > 0.02) {

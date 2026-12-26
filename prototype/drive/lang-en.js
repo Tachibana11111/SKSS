@@ -859,8 +859,6 @@ I18N.add("en", {
 "Sau khi rời {0}, ga dừng kế tiếp là {1}.": "After {0}, the next stop is {1}.",
 "Tàu sẽ tách đoàn ở {0}, xin đừng lên nhầm toa.": "The train will be separated at {0}. Please make sure you are in the right car.",
 "Tàu sẽ ghép đoàn với {0} số {1} ở {2}.": "The train will be coupled with {0} No. {1} at {2}.",
-"Glow đèn đêm (nặng)": "Night light glow (heavy)",
-"Quầng sáng mạnh quanh cửa sổ ban đêm. Nặng hơn, có thể giật trên máy yếu": "Strong halo around windows at night. Heavier; may stutter on weak machines",
 "Đặt lại": "Reset",
 "Đường đơn: chờ tàu ngược chiều qua đoạn phía trước, rời ga lúc {0} (còn {1} s)": "Single track: waiting for the opposing train to clear the section ahead; departs at {0} ({1} s left)"
 });
