@@ -92,7 +92,7 @@
     const tr = (ctx.transfers || {})[ctx.M[j].jp] || [], rail = tr.filter(x => x !== '路線バス');
     if (rail.length) st.push({ pa: { ja: rail.join('、') + 'はお乗り換えです。', vi: _t('Quý khách có thể đổi tàu tại {0}: {1}.', gv, rail.map(ctx.railName).join(', ')) } });
     else if (tr.length) st.push({ pa: { ja: '路線バスはお乗り換えです。', vi: _t('Tại ga {0} có xe buýt kết nối.', gv) } });
-    const sd = ctx.doorSide && ctx.doorSide(j); if (sd) st.push({ pa: { ja: 'お出口は' + sd.ja + 'です。', vi: _t('Cửa mở bên {0}.', sd.vi) } });
+    const sd = ctx.doorSide && ctx.doorSide(j); if (sd) st.push({ pa: { ja: 'お出口は、' + sd.ja + 'です。', vi: _t('Cửa mở bên {0}.', sd.vi) } });
     if (ctx.lineId === 'aki' && ctx.M[j].jp === '大曲') st.push({ pa: { ja: '大曲から、電車の進行方向が変わります。', vi: _t('Từ ga Omagari, tàu đổi hướng chạy.') } });      // [N] (Komachi), dùng cho cả hai hướng [I]
     st.push({ pa: { ja: 'お降りのお客様は、お忘れ物のないようお支度ください。', vi: _t('Khách xuống tàu hãy chuẩn bị, đừng để quên đồ.') } });
     const c = ctx.coupled, splitHere = c && c.down && ctx.splitI !== undefined && ctx.M[j].i === ctx.splitI;
