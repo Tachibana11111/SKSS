@@ -46,7 +46,7 @@
     ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, Rr, 0, 7); ctx.clip(); ctx.translate(cx, cy); ctx.rotate(heading * Math.PI / 180); ctx.translate(-cx, -cy);
     ctx.fillStyle = dark ? '#0b1118' : '#1c2a22'; ctx.fillRect(cx - Rr, cy - Rr, 2 * Rr, 2 * Rr);
     const runs = []; { let prev = null; for (let z = zLo - 20; z <= zHi + 20; z += 20) { const k = S.structAt(L, km(z)); if (k === prev) runs[runs.length - 1][1] = z + 20; else { runs.push([z, z + 20, k]); prev = k; } } }
-    for (const [za, zb, k] of runs) { const y0 = Y(zb), y1 = Y(za); ctx.fillStyle = k === 'b' ? (dark ? '#0d2234' : '#2a4a66') : k === 'v' ? (dark ? '#161d26' : '#2c3640') : (dark ? '#0f1a14' : '#27402f'); ctx.fillRect(cx - Rr, y0, 2 * Rr, y1 - y0); }
+    for (const [za, zb, k] of runs) { const y0 = Y(zb), y1 = Y(za); ctx.fillStyle = k === 'v' || k === 'b' ? (dark ? '#161d26' : '#2c3640') : (dark ? '#0f1a14' : '#27402f'); ctx.fillRect(cx - Rr, y0, 2 * Rr, y1 - y0); }
     // cảnh vật thật OpenStreetMap (world.js): cách tàu ≤ ~8 m dùng tỉ lệ ngang phóng đại như đường ray, xa hơn dùng đúng tỉ lệ thật để toà nhà không bị kéo dãn
     if (root.World) { const D0 = 9, u = e => Math.abs(e) <= D0 ? e * kx : Math.sign(e) * (D0 * kx + (Math.abs(e) - D0) * ky);
       // lớp nền OSM chỉ vẽ lại khi tàu đi quá ~5 m (hoặc có dữ liệu mới / đổi cỡ): các khung ở giữa dùng lại ảnh đã vẽ, dịch theo quãng đường (đỡ vài ms mỗi khung ở khu đô thị)

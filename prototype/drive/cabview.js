@@ -41,6 +41,7 @@
     const span = x1 - x0 + 1, mPerPx = lenM / span, one = (from, dir) => { let k = 0; while (k < span * 0.25 && h[from + dir * k] / mx < 0.97) k++; const NL = clamp(k * mPerPx, 2, Math.min(0.25 * lenM, 18)), r = new Float32Array(NOSE_N + 1); for (let i = 0; i <= NOSE_N; i++) { const kk = Math.min(span - 1, Math.round(NL / mPerPx * i / NOSE_N)); r[i] = clamp(h[from + dir * kk] / mx, 0.3, 1); } r[NOSE_N] = 1; return { NL, r }; };
     return { head: one(x1, -1), tail: one(x0, 1), bodyR: Hfull > 0 ? Math.min(1, mx / Hfull) : 0 };      // bodyR: chiều cao thân (trung vị) trên chiều cao cả ảnh; ảnh có ụ/cần lấy điện trên mái thì thân thật thấp hơn ảnh
   }
+  const motionMem = new WeakMap(), DRAIN = 1.17, SLAB_LEN = 4.9;      // motionMem: track metres moved per drawn frame (per canvas), for the sleeper/clip blur
   const noseCache = new WeakMap();
   function noseOf(sp, lenM) {      // đọc kênh trong suốt của ảnh nhìn ngang một lần cho mỗi ảnh; không đọc được (không có DOM, ảnh bị chặn) thì null và vẽ tấm phẳng như cũ
     if (!sp || !sp.ready || !sp.img || !sp.meta || !(lenM > 0)) return null; if (noseCache.has(sp)) return noseCache.get(sp); let res = null;
@@ -130,6 +131,8 @@
     const zgrid = []; { let z = ZN; while (z < ZF) { zgrid.push(z); z += z < 60 ? 4 : z < 200 ? 8 : z < 600 ? 14 : z < 1400 ? 30 : 80; } zgrid.push(ZF); }
     const zsteps = (z0, z1) => { if (z1 <= z0) return [z0]; const a = [z0]; for (const g of zgrid) if (g > z0 + 0.5 && g < z1 - 0.5) a.push(g); a.push(z1); return a; };
     // dải nằm ngang theo chiều dài (bám đường cong): xa(z), xb(z) là X hai mép tại khoảng cách z; Y cố định
+    // wall segments fixed to the track (6 m, 24 m beyond 200 m), so their edges move past instead of hanging at a set distance ahead of the train
+    const wsteps = (lo, hi) => { const a = [lo]; for (const [S_, from, to] of [[6, lo, Math.min(hi, 200)], [24, Math.max(lo, 200), hi]]) for (let k = Math.ceil((T.x + from) / S_), z = k * S_ - T.x; z < to; k++, z = k * S_ - T.x) if (z > a[a.length - 1] + 0.05) a.push(z); a.push(hi); return a; };
     const strip = (xa, xb, Y0, z0, z1, fill) => { const zs = zsteps(Math.max(z0, zMin), Math.min(z1, zLim)); if (zs.length < 2) return; const Y = typeof Y0 === 'function' ? Y0 : () => Y0; ctx.fillStyle = fill; ctx.beginPath(); zs.forEach((z, k) => { const p = P(xa(z), Y(z), z); k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); for (let k = zs.length - 1; k >= 0; k--) { const p = P(xb(zs[k]), Y(zs[k]), zs[k]); ctx.lineTo(p[0], p[1]); } ctx.closePath(); ctx.fill(); };
     // tường đứng dọc theo chiều dài ở X(z), từ Y0 đến Y1
     const wall = (xf, Y0f, Y1f, z0, z1, fill) => { const zs = zsteps(Math.max(z0, zMin), Math.min(z1, zLim)); if (zs.length < 2) return; const Y0 = typeof Y0f === 'function' ? Y0f : () => Y0f, Y1 = typeof Y1f === 'function' ? Y1f : () => Y1f; ctx.fillStyle = fill; ctx.beginPath(); zs.forEach((z, k) => { const p = P(xf(z), Y1(z), z); k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); for (let k = zs.length - 1; k >= 0; k--) { const p = P(xf(zs[k]), Y0(zs[k]), zs[k]); ctx.lineTo(p[0], p[1]); } ctx.closePath(); ctx.fill(); };
@@ -200,16 +203,31 @@
     if (zExit === null) {
       let deckPoly = null; const runs = []; let prev = null; for (let z = 0; z <= ZF; z += 20) { const k = S.structAt(L, km(z)); if (k === prev) runs[runs.length - 1][1] = z + 20; else { runs.push([z, z + 20, k]); prev = k; } }
       const colTop = mixc([22, 26, 32], [150, 156, 160], day * (1 - wx * 0.35)), colSide = mixc([14, 16, 20], [104, 110, 116], day * (1 - wx * 0.35)), colDeck = mixc([20, 24, 28], [112, 116, 118], day * (1 - wx * 0.35));
+      // thick concrete parapet on viaducts outside stations (26/12): 2 m (1/5 of a 10 m pole), inner face where the station walls are (1 m outside the poles); the deck widens to carry it
+      const WZ = sts.map(q => S.stationWall(L, L.stations[q.m.i]) ? [q.d - FA, q.d + FB] : [q.d - q.st.pb, q.d + q.st.pf]), WIN = 1.0 + S.FENCE_OFF, WTH = 0.5, WH = 2.0;
+      const walled = z => !omOn && !WZ.some(([a, b]) => z > a && z < b), ext = z => walled(z) && 'vb'.includes(S.structAt(L, km(z))) ? WIN + WTH : 0;
+      const parapet = (a, b) => { const lo = Math.max(a, ZN, physLoZ), hi = Math.min(b, ZF, physHiZ); if (hi <= lo) return; const zs = wsteps(lo, hi), dk = day * (1 - wx * 0.3);
+        for (let i = 0; i + 1 < zs.length; i++) { const u = zs[i], v2 = zs[i + 1], zm = (u + v2) / 2; if (v2 <= u) continue; const k = Math.floor((T.x + zm) / 6);      // k: 6 m panel number, fixed to the track
+          items.push({ z: zm, fn: () => { for (const side of [1, -1]) { const e = z => side > 0 ? xr(z) + WIN : xl(z) - WIN, ea = e(u), eb = e(v2), th = side * WTH, wI = lampSky ? lampSky.I(((ea + eb) / 2 - lampAx(zm)) * 0.55, WH * 0.5, zm, lampWk) * lampLvl * (side > 0 ? 1 : 0.6) : 0, seed = k * 31 + (side > 0 ? 0 : 977), tone = (hash(seed) - 0.5) * 12;
+            const face = mixc([22, 26, 30], [106 + tone, 108 + tone, 106 + tone], dk), cap = mixc([30, 34, 40], [140 + tone, 142 + tone, 140 + tone], dk);
+            quad(P(ea, 0, u), P(eb, 0, v2), P(eb, WH, v2), P(ea, WH, u), wI > 0.01 ? lampSky.shade(face, wI, 4) : face); quad(P(ea, WH, u), P(eb, WH, v2), P(eb + th, WH, v2), P(ea + th, WH, u), wI > 0.01 ? lampSky.shade(cap, wI, 4) : cap);
+            if (u > lo && u < 220) { const j = u + 0.12, ej = e(j); quad(P(ea, 0, u), P(ej, 0, j), P(ej, WH, j), P(ea, WH, u), 'rgba(0,0,0,.4)'); quad(P(ea, WH, u), P(ej, WH, j), P(ej + th, WH, j), P(ea + th, WH, u), 'rgba(0,0,0,.3)'); }      // joint between panels
+            if (zm < 130) for (let n = 0; n < 3; n++) { const h = m => hash(seed + n * 7 + m * 131), za = k * 6 - T.x + h(1) * 5.3, zb2 = za + 0.06 + h(2) * 0.3; if (za < u || zb2 > v2) continue; const bot = WH - 0.35 - h(3) * 1.6, x0 = e(za), x1 = e(zb2);      // rain streaks running down from the top
+              quad(P(x0, bot + 0.25 * h(5), za + (zb2 - za) * 0.35), P(x1, bot, za + (zb2 - za) * 0.6), P(x1, WH, zb2), P(x0, WH, za), 'rgba(0,0,0,' + (0.07 + h(4) * 0.13).toFixed(2) + ')'); } } } }); } };
+      // river below only where OpenStreetMap has water under the track; the 'b' stretches of the structure data are placed at random [I] and are not a sign of water. Drawn before every deck so the decks paint over it
+      if (wdOn) { const wet = z => [-25, 0, 25].filter(e => landCls(z, e) === 119).length >= 2, col = mixc([10, 22, 34], [66, 104, 132], day * (1 - wx * 0.4));      // 119 = 'w'
+        let a = null; for (let k = Math.ceil(T.x / 20), z = k * 20 - T.x; ; k++, z = k * 20 - T.x) { const on = z < ZF && wet(z + 10) && S.structAt(L, km(z + 10)) !== 't'; if (on && a === null) a = z; else if (!on && a !== null) { strip(() => -70, () => 70, q => 0.05 - elAt(q), a, z, col); a = null; } if (z >= ZF) break; } }
       for (const [za, zb, k] of runs) {
-        if (k === 'b') strip(() => -70, () => 70, -LAY.ELEV.b, za, zb, mixc([10, 22, 34], [66, 104, 132], day * (1 - wx * 0.4)));
-        if (k === 'v' || k === 'b') { strip(xl, xr, -0.02, za, zb, colDeck); for (const xf of [xr, xl]) { wall(xf, 0, 1.0, za, zb, colTop); wall(xf, -1.4, 0, za, zb, colSide); }
+        if (k === 'v' || k === 'b') { const cuts = [za, ...WZ.flat().filter(z => z > za && z < zb).sort((a, b) => a - b), zb], parts2 = [];
+          for (let i = 0; i + 1 < cuts.length; i++) { const a = cuts[i], b = cuts[i + 1]; if (b > a) parts2.push([a, b, walled((a + b) / 2)]); }
+          for (const [a, b, out] of parts2) { const e = out ? WIN + WTH : 0, xlo = z => xl(z) - e, xro = z => xr(z) + e; strip(xlo, xro, -0.02, a, b, colDeck); for (const xf of [xro, xlo]) { if (!out) wall(xf, 0, 1.0, a, b, colTop); wall(xf, -1.4, 0, a, b, colSide); } if (out) parapet(a, b); }
           const zmid = (za + zb) / 2, urban = wdOn ? [landCls(zmid, 40), landCls(zmid, -40)].some(v => 'hci'.includes(String.fromCharCode(v || 0)) && v) : biomeAt(zmid) === 'urban';
           { const pc = mixc([16, 18, 22], [118, 122, 124], day * (1 - wx * 0.35)), pc2 = mixc([12, 14, 18], [88, 92, 96], day * (1 - wx * 0.35)); for (let kk = Math.ceil((T.x + Math.max(za, ZN + 2)) / 30), zp = kk * 30 - T.x; zp < Math.min(zb, 900); kk++, zp = kk * 30 - T.x) { const zq = zp; items.push({ z: zq, fn: () => { const xa = Math.min(xl(zq), xr(zq)), xb = Math.max(xl(zq), xr(zq)), hw = 0.7, hd = 1.2, yb = -elAt(zq), yt = -2.6;      // hai tru duoi hai mep mat cau + xa mu (dam ngang) duoi mat cau, moi 30 m; chi ve phan nam ngoai hinh chieu mat cau (khong nhin xuyen mat cau) nen thay duoc o doan cong
-            if (!deckPoly) { const Lp = [], Rp = []; for (let zz = ZN + 0.5; zz <= 1300; zz += zz < 200 ? 6 : 24) { Lp.push(P(xl(zz), -0.02, zz)); Rp.push(P(xr(zz), -0.02, zz)); } deckPoly = Lp.concat(Rp.reverse()); }
+            if (!deckPoly) { const Lp = [], Rp = []; for (let zz = ZN + 0.5; zz <= 1300; zz += zz < 200 ? 6 : 24) { Lp.push(P(xl(zz) - ext(zz), -0.02, zz)); Rp.push(P(xr(zz) + ext(zz), -0.02, zz)); } deckPoly = Lp.concat(Rp.reverse()); }
             ctx.save(); ctx.beginPath(); ctx.rect(px - 20, py - 20, pw + 40, ph + 40); ctx.moveTo(deckPoly[0][0], deckPoly[0][1]); for (const pt of deckPoly) ctx.lineTo(pt[0], pt[1]); ctx.closePath(); ctx.clip('evenodd');
             for (const cx of [xa + 1.6, xb - 1.6]) { quad(P(cx - hw, yb, zq - hd), P(cx + hw, yb, zq - hd), P(cx + hw, yt, zq - hd), P(cx - hw, yt, zq - hd), pc); quad(P(cx - hw, yb, zq - hd), P(cx - hw, yb, zq + hd), P(cx - hw, yt, zq + hd), P(cx - hw, yt, zq - hd), pc2); quad(P(cx + hw, yb, zq - hd), P(cx + hw, yb, zq + hd), P(cx + hw, yt, zq + hd), P(cx + hw, yt, zq - hd), pc2); }
             quad(P(xa, yt, zq - hd), P(xb, yt, zq - hd), P(xb, -1.4, zq - hd), P(xa, -1.4, zq - hd), pc); ctx.restore(); } }); } }
-          if (k === 'v' && urban) for (const xf of [xr, xl]) wall(xf, 1.0, 3.4, za, zb, day > 0.4 ? 'rgba(190,212,226,.20)' : 'rgba(80,110,140,.2)');      // tấm chắn ồn trong suốt trên cầu cạn khu dân cư
+          if (k === 'v' && urban) for (const [a, b, out] of parts2) for (const xf of out ? [z => xr(z) + WIN, z => xl(z) - WIN] : [xr, xl]) wall(xf, out ? WH : 1.0, 3.4, a, b, day > 0.4 ? 'rgba(190,212,226,.20)' : 'rgba(80,110,140,.2)');      // tấm chắn ồn trong suốt trên cầu cạn khu dân cư
         }
       }
       if (fkOn && !fkFollow) {      // Fukushima: hai đường A, B tách khỏi hành lang cầu cạn đường chính thì có mặt cầu + lan can riêng (như cầu cạn đường chính); đoạn còn nằm trong hành lang dùng chung mặt cầu của hành lang
@@ -220,7 +238,7 @@
                 strip(q => f(q) - 2.9, q => f(q) + 2.9, -0.02, s0, s1, colDeck);
                 for (const sd of [1, -1]) { const inner = Math.sign(g(s0) - f(s0)) === sd; const x = q => f(q) + sd * 2.9; if (inner) { let zc = s1; for (let q = s0; q <= s1; q += 10) if (Math.abs(f(q) - g(q)) < 8) { zc = q; break; } if (zc > s0 + 1) { wall(x, 0, 1.0, s0, zc, colTop); wall(x, -1.4, 0, s0, zc, colSide); } } else { wall(x, 0, 1.0, s0, s1, colTop); wall(x, -1.4, 0, s0, s1, colSide); } } } } if (z >= hi) break; } } }
       }
-      if (xbOn && W.lineId === 'jts') xbRedeck = () => { for (const [za, zb, k] of runs) if (k === 'v') { strip(xl, xr, -0.02, za, zb, colDeck); for (const xf of [xr, xl]) { wall(xf, 0, 1.0, za, zb, colTop); wall(xf, -1.4, 0, za, zb, colSide); } } };
+      if (xbOn && W.lineId === 'jts') xbRedeck = () => { for (const [za, zb, k] of runs) if (k === 'v') { const xlo = z => xl(z) - ext(z), xro = z => xr(z) + ext(z), low = z => ext(z) ? 0 : 1.0; strip(xlo, xro, -0.02, za, zb, colDeck); for (const [xf, xo] of [[xr, xro], [xl, xlo]]) { wall(xf, 0, low, za, zb, colTop); wall(xo, -1.4, 0, za, zb, colSide); } } };
     }
 
     // ---- cầu cạn Joetsu phía trên đường Hokuriku (nhìn từ Hokuriku): một mặt cầu rộng phủ cả hai đường chính Joetsu (docs/16), cao hơn đường ta dEl(z) m; trụ cầu 30 m một cái, bỏ trụ nào nằm sát đường Hokuriku (không đụng cột dầm)
@@ -247,11 +265,18 @@
         if (end) break; }
     };
     // ---- mặt đường (mẫu B + D, docs/data/track_texture_candidates.html): đoạn nền đất = đá dăm + tà vẹt bê tông dự ứng lực (dài 2,4 m, cách 0,6 m, kẹp ray); đoạn cầu cạn / cầu / hầm = tấm bê tông (rộng 2,34 m, dài 4,9 m, khe ngang, kẹp ray cách 0,625 m) trên bệ bê tông
-    const slabRuns = []; if (zExit === null) { let a = null; for (let z = Math.max(0, zMin); z <= ZF + 20; z += 20) { const k = S.structAt(L, km(z)), is = k === 'b' || k === 't' || k === 'v'; if (is && a === null) a = z; else if (!is && a !== null) { slabRuns.push([a, z]); a = null; } } if (a !== null) slabRuns.push([a, ZF + 20]); }
+    const slabRuns = []; { let a = null; for (let z = Math.max(0, zMin); z <= ZF + 20; z += 20) { const k = S.structAt(L, km(z)), is = k === 'b' || k === 't' || k === 'v'; if (is && a === null) a = z; else if (!is && a !== null) { slabRuns.push([a, z]); a = null; } } if (a !== null) slabRuns.push([a, ZF + 20]); }
     const inSlab = z => { for (const r of slabRuns) if (z >= r[0] && z < r[1]) return true; return false; };
     const splitSlab = (z0, z1) => { const bal = [], sl = []; let c = z0; for (const [a, b] of slabRuns) { if (b <= z0 || a >= z1) continue; const lo = Math.max(a, z0), hi = Math.min(b, z1); if (lo > c) bal.push([c, lo]); sl.push([lo, hi]); c = hi; } if (c < z1) bal.push([c, z1]); return { bal, sl }; };
     const dk = day * (1 - wx * 0.3), sleeperC = snowTr ? 'rgba(' + (day > 0.5 ? '226,232,240' : '92,100,116') + ',.92)' : mixc([46, 48, 52], [150, 148, 142], dk).replace('rgb', 'rgba').replace(')', ',.96)'), clipC = snowTr ? 'rgba(60,66,78,.8)' : 'rgba(14,14,16,.7)';
-    const deckC = snowTr ? mixc([62, 70, 82], [214, 220, 230], day) : mixc([26, 28, 32], [112, 112, 108], dk), panelC = snowTr ? mixc([74, 82, 94], [232, 237, 244], day) : mixc([44, 46, 50], [168, 168, 162], dk);
+    const deckC = snowTr ? mixc([62, 70, 82], [214, 220, 230], day) : mixc([26, 28, 32], [67, 67, 65], dk), panelC = snowTr ? mixc([74, 82, 94], [232, 237, 244], day) : mixc([44, 46, 50], [101, 101, 97], dk);
+    // slab sections (26/12): darker concrete, rusty rail body, darker shiny head; ground sections keep railC
+    const slabHead = rg > 0.02 ? 'rgba(' + [156, 162, 170].map((v, i) => Math.round(v + ([255, 214, 160][i] - v) * rg)).join(',') + ',.92)' : 'rgba(156,162,170,.92)', rustC = mixc([52, 44, 40], [84, 66, 54], day);
+    // how sharp a repeating detail of period p may be drawn: 1 = fully, 0 = blurred into a flat band (avoids the wagon-wheel effect)
+    let mv = motionMem.get(ctx);
+    if (!mv || mv.T !== T || now - mv.now > 400) mv = { T, x: T.x, now, d: v / 60 }; else { const st = Math.abs(T.x - mv.x); mv.d = st > 200 ? v / 60 : mv.d + (st - mv.d) * 0.25; mv.x = T.x; mv.now = now; }
+    motionMem.set(ctx, mv);
+    const sharp = p => Math.max(0, Math.min(1, (0.5 - mv.d / p) / 0.2)), rnd = n => { const q = Math.sin(n * 127.1 + 311.7) * 43758.5453; return q - Math.floor(q); };
     const ballastStrip = (xf, z0, z1, alpha, yf, pass) => {      // pass 0: đá dăm và nền bê tông; pass 1: tấm bê tông + khe (vẽ SAU nền của mọi đường để các đường cắt nhau không bị nền tối đè lên tấm sáng của đường kia)
       z0 = Math.max(z0, zMin); z1 = Math.min(z1, zLim); if (z1 <= z0) return; const al = alpha == null ? 1 : alpha, bc = ballast.replace('rgb', 'rgba').replace(')', ',' + al + ')'), sp = splitSlab(z0, z1);
       if (pass !== 1) for (const [a, b] of sp.bal) strip(z => xf(z) - 2.1, z => xf(z) + 2.1, yf || 0, a, b, bc);
@@ -260,10 +285,40 @@
     };
     const railStrip = (xf, z0, z1, sleepers, yf) => {
       z0 = Math.max(z0, zMin); z1 = Math.min(z1, zLim); if (z1 <= z0) return;
-      if (sleepers) { for (let k = Math.ceil((T.x + z0) / 0.6), z = k * 0.6 - T.x; z < Math.min(z1, 90); k++, z = k * 0.6 - T.x) { if (inSlab(z)) continue; const X = xf(z), yo = yf ? yf(z) : 0, p = P(X - 1.2, yo, z), q = P(X + 1.2, yo, z), d = P(X + 1.2, yo, z + 0.2), e = P(X - 1.2, yo, z + 0.2); if (d[1] - q[1] < 0.35 && z > 25) continue; quad(p, q, d, e, sleeperC);
+      if (sleepers) { const ga = ctx.globalAlpha, aS = sharp(0.6), aC = sharp(0.625); ctx.globalAlpha = ga * aS;
+        if (aS > 0) for (let k = Math.ceil((T.x + z0) / 0.6), z = k * 0.6 - T.x; z < Math.min(z1, 90); k++, z = k * 0.6 - T.x) { if (inSlab(z)) continue; const X = xf(z), yo = yf ? yf(z) : 0, p = P(X - 1.2, yo, z), q = P(X + 1.2, yo, z), d = P(X + 1.2, yo, z + 0.2), e = P(X - 1.2, yo, z + 0.2); if (d[1] - q[1] < 0.35 && z > 25) continue; quad(p, q, d, e, sleeperC);
           if (z < 28) for (const sx of [-GAUGE / 2, GAUGE / 2]) { const c0 = P(X + sx - 0.11, yo + 0.04, z + 0.03), c1 = P(X + sx + 0.11, yo + 0.04, z + 0.03), c2 = P(X + sx + 0.11, yo + 0.04, z + 0.17), c3 = P(X + sx - 0.11, yo + 0.04, z + 0.17); quad(c0, c1, c2, c3, clipC); } }
-        if (slabRuns.length) for (let k = Math.ceil((T.x + z0) / 0.625), z = k * 0.625 - T.x; z < Math.min(z1, 28); k++, z = k * 0.625 - T.x) { if (!inSlab(z)) continue; const X = xf(z), yo = (yf ? yf(z) : 0) + 0.06; for (const sx of [-GAUGE / 2, GAUGE / 2]) { const c0 = P(X + sx - 0.12, yo, z), c1 = P(X + sx + 0.12, yo, z), c2 = P(X + sx + 0.12, yo, z + 0.16), c3 = P(X + sx - 0.12, yo, z + 0.16); quad(c0, c1, c2, c3, clipC); } } }      // tà vẹt PC cách 0,6 m (nền đất) / kẹp ray trên tấm bê tông cách 0,625 m
-      for (const sx of [-GAUGE / 2, GAUGE / 2]) strip(z => xf(z) + sx - 0.075, z => xf(z) + sx + 0.075, yf ? z => yf(z) + 0.15 : 0.15, z0, z1, snowTr ? 'rgba(14,16,20,.97)' : railC);
+        ctx.globalAlpha = ga * aC;
+        if (slabRuns.length && aC > 0) for (let k = Math.ceil((T.x + z0) / 0.625), z = k * 0.625 - T.x; z < Math.min(z1, 28); k++, z = k * 0.625 - T.x) { if (!inSlab(z)) continue; const X = xf(z), yo = (yf ? yf(z) : 0) + 0.06; for (const sx of [-GAUGE / 2, GAUGE / 2]) { const c0 = P(X + sx - 0.12, yo, z), c1 = P(X + sx + 0.12, yo, z), c2 = P(X + sx + 0.12, yo, z + 0.16), c3 = P(X + sx - 0.12, yo, z + 0.16); quad(c0, c1, c2, c3, clipC); } } ctx.globalAlpha = ga; }      // tà vẹt PC cách 0,6 m (nền đất) / kẹp ray trên tấm bê tông cách 0,625 m
+      const up = d => yf ? z => yf(z) + d : d, rail = (sx, hw, y, a, b, col) => strip(z => xf(z) + sx - hw, z => xf(z) + sx + hw, up(y), a, b, col);
+      const sp = snowTr ? { bal: [[z0, z1]], sl: [] } : splitSlab(z0, z1);
+      for (const sx of [-GAUGE / 2, GAUGE / 2]) { for (const [a, b] of sp.bal) rail(sx, 0.075, 0.15, a, b, snowTr ? 'rgba(14,16,20,.97)' : railC); for (const [a, b] of sp.sl) { rail(sx, 0.075, 0.15, a, b, rustC); rail(sx, 0.033, 0.152, a, b, slabHead); } }
+    };
+    // drawn between the road surface and the rails: blurred sleeper/clip bands, then random darker/lighter patches, then drain covers (slab only, outside stations)
+    const trackDetail = list => {
+      const aS = sharp(0.6), aC = sharp(0.625), sl = rgbOf(snowTr ? (day > 0.5 ? 'rgb(226,232,240)' : 'rgb(92,100,116)') : mixc([46, 48, 52], [150, 148, 142], dk)), bandC = mixc(rgbOf(ballast), sl, 1 / 3).replace('rgb', 'rgba').replace(')', ',' + (1 - aS).toFixed(3) + ')');
+      const spans = list.map(([xf, z0, z1, , yf]) => ({ xf, yf, lo: Math.max(z0, zMin, physLoZ), hi: Math.min(z1, zLim, physHiZ) })).filter(o => o.hi > o.lo);
+      for (const o of spans) { const sp = splitSlab(o.lo, o.hi), up = d => o.yf ? z => o.yf(z) + d : d, band = (dx, hw, y, a, b, col) => { if (b > a) strip(z => o.xf(z) + dx - hw, z => o.xf(z) + dx + hw, up(y), a, b, col); };
+        if (aS < 1) for (const [a, b] of sp.bal) { band(0, 1.2, 0.012, a, Math.min(b, 90), bandC); for (const sx of [-GAUGE / 2, GAUGE / 2]) band(sx, 0.11, 0.04, a, Math.min(b, 28), 'rgba(14,14,16,' + ((1 - aS) * 0.17).toFixed(3) + ')'); }
+        if (aC < 1) for (const [a, b] of sp.sl) for (const sx of [-GAUGE / 2, GAUGE / 2]) band(sx, 0.12, 0.06, a, Math.min(b, 28), 'rgba(14,14,16,' + ((1 - aC) * 0.18).toFixed(3) + ')'); }
+      // patches: 5 per 6 m per track, fixed to the track; batched into one path per tone and distance band
+      const CELL = 6, FAR = 220, light = 0.6 + 0.4 * day, batch = new Map();
+      for (const o of spans) { const seed = o.xf === oppAt ? 500 : 0, end = Math.min(o.hi, FAR);
+        for (let k = Math.floor((T.x + o.lo) / CELL); k * CELL - T.x < end; k++) for (let j = 0; j < 5; j++) {
+          const h = i => rnd(k * 13 + j * 101 + seed + i * 7.3), z = k * CELL + h(1) * CELL - T.x, len = 1 + h(2) * 2.5;
+          if (z < o.lo || z + len > end) continue;
+          const slab = inSlab(z), half = slab ? 1.05 : 1.9, w = 0.25 + h(3) * 0.65, mx = o.xf(z) + (h(4) * 2 - 1) * (half - w / 2), dark = h(5) < 0.55, far = z < 140 ? 1 : z < 180 ? 0.75 : 0.25, Y = (o.yf ? o.yf(z) : 0) + (slab ? 0.055 : 0.01);
+          const al = (slab ? 0.09 : 0.19) * far * light, col = dark ? 'rgba(0,0,0,' + al.toFixed(3) + ')' : 'rgba(255,255,255,' + (al * 0.55).toFixed(3) + ')';
+          let q = batch.get(col); if (!q) batch.set(col, q = []); q.push([P(mx - w * 0.2, Y, z), P(mx + w * 0.35, Y, z + len * 0.15), P(mx + w / 2, Y, z + len * 0.8), P(mx - w / 2, Y, z + len)]); } }
+      const fillQuads = (quads, col) => { ctx.fillStyle = col; ctx.beginPath(); for (const q of quads) { ctx.moveTo(q[0][0], q[0][1]); for (let i = 1; i < 4; i++) ctx.lineTo(q[i][0], q[i][1]); ctx.closePath(); } ctx.fill(); };
+      for (const [col, quads] of batch) fillQuads(quads, col);
+      // drain covers: one per slab, centred between the rails; skipped where another track passes closer than 2.3 m (turnouts)
+      const used = new Map(), frames = [], holes = [], hf = DRAIN / 2, ins = DRAIN * 0.12;
+      for (const o of spans) for (let k = Math.ceil((T.x + o.lo + hf - SLAB_LEN / 2) / SLAB_LEN); ; k++) { const zc = k * SLAB_LEN + SLAB_LEN / 2 - T.x; if (zc + hf > Math.min(o.hi, FAR)) break;
+        if (!inSlab(zc) || inStationZone(zc, zc)) continue; const X = o.xf(zc), Y = (o.yf ? o.yf(zc) : 0) + 0.056; let near = used.get(k); if (!near) used.set(k, near = []); if (near.some(u => Math.abs(u - X) < 2.3)) continue; near.push(X);
+        const box = (h, a, b, y) => [P(X - h, y, a), P(X + h, y, a), P(X + h, y, b), P(X - h, y, b)], f = box(hf, zc - hf, zc + hf, Y); if (f[0][1] - f[3][1] < 0.6) continue;
+        frames.push(f); holes.push(box(hf - ins, zc - hf + ins, zc + hf - ins, Y + 0.001)); }
+      if (frames.length) { fillQuads(frames, snowTr ? mixc([92, 100, 112], [212, 218, 228], day) : mixc([40, 42, 46], [140, 140, 134], dk)); fillQuads(holes, mixc([10, 11, 13], [34, 34, 32], day)); }
     };
     const drawTracks = (zFrom) => {
       const ours0 = () => 0, zf = zFrom || ZN, parts = [[ours0, zf, ZF, 1], [oppAt, zf, ZF, zExit === null ? 0.95 : 1]], low = [], lowTo = (xbOn && W.lineId === 'jts' && zExit === null) ? low : parts;
@@ -288,9 +343,10 @@
         for (const [u0, u1] of [[0, mer], [spl, LAY.OMU.endOpp]]) { const r = omZr(u0, u1), a = Math.max(zf, r[0]), b = Math.min(ZF, r[1]); if (b > a) parts.push([omOppT, a, b, 0.95]); }
         { const r = omZr(LAY.OMU.xo[0], LAY.OMU.xo[1]), a = Math.max(zf, r[0]), b = Math.min(ZF, r[1]); if (b > a) parts.push([z => LAY.omRelTrack(W.dir, omPk, 'X', omUz(z)), a, b, 0.95]); } }      // Omagari: đường của ta, làn còn lại (hai đường ga / đường kia của cặp song song), ghi chéo
       slabBase(Math.max(zf, physLoZ), Math.min(ZF, physHiZ));
-      if (low.length) { for (const [xf, z0, z1, a, yf] of low) ballastStrip(xf, Math.max(z0, physLoZ), Math.min(z1, physHiZ), a, yf); for (const [xf, z0, z1, , yf] of low) railStrip(xf, Math.max(z0, physLoZ), Math.min(z1, physHiZ), true, yf); if (xbRedeck) xbRedeck(); }      // Joetsu: đường Hokuriku (thấp hơn) vẽ trước rồi mặt cầu cạn đè lên: đi dưới cầu thì bị che
+      if (low.length) { for (const [xf, z0, z1, a, yf] of low) ballastStrip(xf, Math.max(z0, physLoZ), Math.min(z1, physHiZ), a, yf); trackDetail(low); for (const [xf, z0, z1, , yf] of low) railStrip(xf, Math.max(z0, physLoZ), Math.min(z1, physHiZ), true, yf); if (xbRedeck) xbRedeck(); }      // Joetsu: đường Hokuriku (thấp hơn) vẽ trước rồi mặt cầu cạn đè lên: đi dưới cầu thì bị che
       for (const pass of [0, 1]) for (const [xf, z0, z1, a, yf] of parts) ballastStrip(xf, Math.max(z0, physLoZ), Math.min(z1, physHiZ), a, yf, pass);
        // đá dăm trước: đường nhánh không còn đè lên ray đường chính; đường ray dừng ở chắn cuối đường
+      trackDetail(parts);
       for (const [xf, z0, z1, , yf] of parts) railStrip(xf, Math.max(z0, physLoZ), Math.min(z1, physHiZ), true, yf);
       // ghi chữ X (hai ghi bắt chéo) nối đường ta và đường ngược chiều ở hai đầu mỗi ga
       for (const q of sts) for (const xv of LAY.xovers(L.stations[q.m.i], W.dir, false)) { const zc = q.d + xv.z; if (fkFollow && q.st.code === LAY.FUK && !xv.g && fkSide(zc + 75)) continue; if (zc + 150 < zf || zc > ZF) continue; const sm = u => { const t = Math.max(0, Math.min(1, u)); return t * t * (3 - 2 * t); }, xt = q.st.oppDet && q.st.oppDet.loop ? z => oppAt(z) - LAY.oppDetourX(q.st, T.x + z, q.m.s) * (1 - q.st.oppDet.k(z - q.d)) : oppAt, a = [z => lerp(0, xt(z), sm((z - zc) / 150)), z => lerp(xt(z), 0, sm((z - zc) / 150))];
@@ -334,15 +390,25 @@
       const tw = ctx.createLinearGradient(0, py, 0, py + ph); tw.addColorStop(0, '#2a3038'); tw.addColorStop(0.5, '#0c0f13'); tw.addColorStop(1, '#1a1f26'); ctx.fillStyle = tw;
       const op = openingPoly(); ctx.beginPath(); ctx.rect(px - 60, py - 60, pw + 120, ph + 120); if (op) op.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.fill('evenodd');
       // vỏ hầm: hai vách thẳng đứng, vát góc, trần; chia theo khoảng cách để xa thì tối dần
-      { const zE = Math.min(zExit, 900), bands = [[ZN, 40, 1], [40, 120, 0.72], [120, 300, 0.5], [300, zE, 0.34]], xl = z => tunSpan(z)[0], xr = z => tunSpan(z)[1], lit = 0.5 + 0.5 * Math.max(night, 0.4), hasL = z => kindAt(z) === 'u' || sts.some(q => Math.abs(z - q.d) < 600),
+      { const zE = Math.min(zExit, 900), xl = z => tunSpan(z)[0], xr = z => tunSpan(z)[1], lit = 0.5 + 0.5 * Math.max(night, 0.4), hasL = z => kindAt(z) === 'u' || sts.some(q => Math.abs(z - q.d) < 600),
           circ = !sts.some(q => Math.abs(q.d - zExit) < 150) && S.tunnelWallAt(L, km(zExit)), a0c = Math.asin(-3 / 5.5),      // circ: long ham mat cat tron R 5,5 m (cung kieu cua tron), thay hop chu nhat
-          tube = (za, zb, g) => { const zs = zsteps(za, zb); for (let k = zs.length - 2; k >= 0; k--) { const z0 = zs[k], z1 = zs[k + 1], s0_ = tunSpan(z0), s1_ = tunSpan(z1), c0 = (s0_[0] + s0_[1]) / 2, c1 = (s1_[0] + s1_[1]) / 2;
+          tube = (za, zb, g) => { const zs = [za, zb]; for (let k = zs.length - 2; k >= 0; k--) { const z0 = zs[k], z1 = zs[k + 1], s0_ = tunSpan(z0), s1_ = tunSpan(z1), c0 = (s0_[0] + s0_[1]) / 2, c1 = (s1_[0] + s1_[1]) / 2;
             for (let j = 0; j < 12; j++) { const aa = a0c + (Math.PI - 2 * a0c) * j / 12, ab = a0c + (Math.PI - 2 * a0c) * (j + 1) / 12, lv = Math.round(g - 4 + 12 * Math.abs(Math.cos((aa + ab) / 2)));
               quad(P(c0 + Math.cos(aa) * 5.5, 3 + Math.sin(aa) * 5.5, z0), P(c0 + Math.cos(ab) * 5.5, 3 + Math.sin(ab) * 5.5, z0), P(c1 + Math.cos(ab) * 5.5, 3 + Math.sin(ab) * 5.5, z1), P(c1 + Math.cos(aa) * 5.5, 3 + Math.sin(aa) * 5.5, z1), 'rgb(' + lv + ',' + (lv + 3) + ',' + (lv + 7) + ')'); } } };
-        for (const [b0, b1, f] of bands) { if (b0 >= zE) break; const a = Math.max(b0, zMin), e = Math.min(b1, zE), g = Math.round(60 * f * lit);
+        // brightness falls off smoothly with distance (headlight and cab light); segments are fixed to the tunnel, drawn far to near
+        const fall = z => { const t = [[0, 1], [40, 0.86], [120, 0.6], [300, 0.42], [600, 0.34]]; for (let i = 1; i < t.length; i++) if (z <= t[i][0]) return lerp(t[i - 1][1], t[i][1], (z - t[i - 1][0]) / (t[i][0] - t[i - 1][0])); return 0.34; };
+        const z0T = Math.max(ZN, zMin), segs = zE > z0T ? wsteps(z0T, zE) : [];
+        for (let i = segs.length - 2; i >= 0; i--) { const a = segs[i], e = segs[i + 1]; if (e <= a) continue; const g = Math.round(60 * fall((a + e) / 2) * lit);
           if (circ) tube(a, e, g); else { wall(xl, 0, 4.8, a, e, 'rgb(' + (g + 6) + ',' + (g + 9) + ',' + (g + 13) + ')'); wall(xr, 0, 4.8, a, e, 'rgb(' + (g + 6) + ',' + (g + 9) + ',' + (g + 13) + ')');
           strip(z => xl(z), z => xl(z) + 1.5, 6.3, a, e, 'rgb(' + (g + 2) + ',' + (g + 4) + ',' + (g + 7) + ')'); strip(z => xr(z) - 1.5, z => xr(z), 6.3, a, e, 'rgb(' + (g + 2) + ',' + (g + 4) + ',' + (g + 7) + ')');
           strip(z => xl(z) + 1.5, z => xr(z) - 1.5, 6.3, a, e, 'rgb(' + (g - 4) + ',' + (g - 2) + ',' + (g + 1) + ')'); }}
+        // water stains on both walls (random, so they cannot alias) and a lining joint every 12 m
+        const onWall = (z, side, q) => { const s_ = tunSpan(z); if (!circ) return P(side ? s_[1] - 0.02 : s_[0] + 0.02, q * 5, z); const an = a0c + q * 1.25, a2 = side ? an : Math.PI - an; return P((s_[0] + s_[1]) / 2 + Math.cos(a2) * 5.48, 3 + Math.sin(a2) * 5.48, z); };
+        for (let k = Math.ceil((T.x + z0T) / 6), z = k * 6 - T.x; z < Math.min(zE, 160); k++, z = k * 6 - T.x) for (const side of [0, 1]) for (let n = 0; n < 2; n++) { const h = m => hash(k * 53 + side * 977 + n * 11 + m * 131), za = z + h(1) * 4, zb2 = za + 0.6 + h(2) * 2.6; if (zb2 > zE) continue;
+          const q0 = h(3) * 0.75, q1 = q0 + 0.06 + h(4) * 0.22, al = fall(za); const dq = q1 - q0, zz = f => za + (zb2 - za) * f, pts = [onWall(zz(0), side, q0 + dq * 0.5), onWall(zz(0.22), side, q0), onWall(zz(0.6), side, q0 + dq * 0.25 * h(6)), onWall(zz(1), side, q0 + dq * 0.6), onWall(zz(0.72), side, q1), onWall(zz(0.3), side, q1 - dq * 0.3 * h(7))];
+          ctx.fillStyle = h(5) < 0.65 ? 'rgba(0,0,0,' + (0.2 * al).toFixed(2) + ')' : 'rgba(170,182,196,' + (0.09 * al).toFixed(2) + ')'; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill(); }
+        const ring = z => { const s_ = tunSpan(z); if (circ) { const c0 = (s_[0] + s_[1]) / 2; return Array.from({ length: 13 }, (_, j) => { const an = a0c + (Math.PI - 2 * a0c) * j / 12; return P(c0 + Math.cos(an) * 5.49, 3 + Math.sin(an) * 5.49, z); }); } return [[s_[0], 0], [s_[0], 4.8], [s_[0] + 1.5, 6.3], [s_[1] - 1.5, 6.3], [s_[1], 4.8], [s_[1], 0]].map(([x, y]) => P(x, y, z)); };
+        for (let k = Math.ceil((T.x + z0T) / 12), z = k * 12 - T.x; z < Math.min(zE, 420); k++, z = k * 12 - T.x) for (const [dz, col] of [[0, 'rgba(0,0,0,' + (0.55 * fall(z)).toFixed(2) + ')'], [0.3, 'rgba(160,172,188,' + (0.2 * fall(z)).toFixed(2) + ')']]) { const pts = ring(z + dz); ctx.strokeStyle = col; ctx.lineWidth = Math.max(0.7, 0.16 * c.f / Math.max(z, 8)); ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); }
         for (const side of [0, 1]) for (let k = Math.ceil((T.x + ZN) / 18), z = k * 18 - T.x; z < Math.min(420, zExit); k++, z = k * 18 - T.x) { if (!hasL(z)) continue; const X = side ? xr(z) - 0.15 : xl(z) + 0.15, a = P(X, 4.3, z), r = Math.max(1.2, 0.16 * c.f / z), gl = ctx.createRadialGradient(a[0], a[1], 0, a[0], a[1], r * 5); gl.addColorStop(0, 'rgba(255,236,170,.95)'); gl.addColorStop(0.35, 'rgba(255,230,160,.35)'); gl.addColorStop(1, 'rgba(255,236,170,0)'); ctx.fillStyle = gl; ctx.fillRect(a[0] - r * 5, a[1] - r * 5, r * 10, r * 10); }
         // điểm cứu hộ (定点) trong hầm Seikan: hai sân ga hẹp sát hai vách (cũ là ga ngầm 竜飛/吉岡), đèn thoát hiểm xanh mỗi 12 m và biển tên treo ở hai đầu [I: dài 260 m, cao 1 m, rộng 1,3 m; độ dài thật không có nguồn]
         for (const rf of L.meta.refugeInfo || []) { const zc = S.sOfKm(rf.km, W.dir, L.kmEnd) - T.x, za = Math.max(zc - 130, ZN), ze = Math.min(zc + 130, zE); if (ze <= za) continue; const gg = Math.round(64 * lit);
@@ -357,9 +423,16 @@
     // đèn pha: chỉ bật khi tối, trong hầm, hoặc mưa/tuyết lúc nhá nhem; ban ngày ngoài hầm thì tắt. Chùm sáng bám đường đang chạy (kể cả đường nhánh/đường cong)
     const lampOn = S.lampOn(W, T), lightLvl = lampOn ? Math.max(0.55, night * (1 - wx * 0.2), zExit !== null ? 0.9 : 0) : 0;
     const lampSky = lampOn && root.Sky && root.Sky.lamp ? root.Sky.lamp : null, lampWk = rain ? 'rain' : inSnow ? 'snow' : 'clear', lampLvl = Math.min(1, lightLvl), lampAx = z => c.lane - (c.off ? c.off(z) : 0);      // đèn pha chỉ hắt sáng lên giá đỡ dây điện (lampGrad); mặt đường vẫn là hai dải bên dưới
-    if (lampOn) { const lg = ctx.createLinearGradient(0, py + ph, 0, c.hy + 4); lg.addColorStop(0, 'rgba(255,246,210,' + 0.75 * lightLvl + ')'); lg.addColorStop(0.45, 'rgba(255,246,210,' + 0.32 * lightLvl + ')'); lg.addColorStop(1, 'rgba(255,246,210,0)');
-      const cx0 = c.lane, lo = z => cx0 - (c.off ? c.off(z) : 0); strip(z => lo(z) - 3.4, z => lo(z) + 3.4, 0, ZN, 900, lg);      // lo: tâm chùm sáng trong khung vật thể (X - lane + off = 0): khung đường Akita/Yamagata có bước khung runStep nên phải trừ off
-      const lg2 = ctx.createLinearGradient(0, py + ph, 0, c.hy + 4); lg2.addColorStop(0, 'rgba(255,246,210,' + 0.2 * lightLvl + ')'); lg2.addColorStop(0.6, 'rgba(255,246,210,0)'); strip(z => lo(z) - 9, z => lo(z) + 9, 0.02, ZN, 260, lg2); }
+    // headlight on the road (26/12): brighten the colour already there (color-dodge) instead of painting cream over it, plus a glint on our rail heads; weaker where the road is drawn in day colours (tunnel by day)
+    if (lampOn) { const lo = z => c.lane - (c.off ? c.off(z) : 0), sd = day * (1 - wx * 0.3);      // lo: beam centre in object coordinates (X - lane + off = 0)
+      const src = (n, d) => n.map((x, i) => Math.round(lerp(x, d[i], sd))).join(','), s1 = src([166, 164, 153], [100, 99, 92]), s2 = src([80, 80, 74], [40, 40, 37]);
+      const lin = stops => { const g = ctx.createLinearGradient(0, py + ph, 0, c.hy + 4); for (const [o, col, al] of stops) g.addColorStop(o, 'rgba(' + col + ',' + al * lightLvl + ')'); return g; };
+      ctx.save(); ctx.globalCompositeOperation = 'color-dodge';
+      strip(z => lo(z) - 3.4, z => lo(z) + 3.4, 0, ZN, 900, lin([[0, s1, 1], [0.45, s1, 0.6], [1, s1, 0]]));
+      strip(z => lo(z) - 9, z => lo(z) + 9, 0.02, ZN, 260, lin([[0, s2, 0.7], [0.6, s2, 0]]));
+      ctx.globalCompositeOperation = 'lighter';
+      for (const sx of [-GAUGE / 2, GAUGE / 2]) strip(z => lo(z) + sx - 0.033, z => lo(z) + sx + 0.033, 0.153, ZN, 900, lin([[0, '255,244,220', 0.3], [0.85, '255,244,220', 0.16], [1, '255,244,220', 0]]));
+      ctx.restore(); }
 
     // camera sau: đèn đuôi đỏ của chính đoàn tàu ta (luôn có, rõ hơn ở vùng tối): hai đèn đỏ nhỏ và vệt đỏ mờ trên đường ngay sau đuôi
     // ---- sân ga theo bố trí thật của từng ga (hàm: vẽ được cả bên ngoài lẫn nhìn qua cửa hầm vào ga ngầm)
@@ -385,7 +458,7 @@
           if (za + Math.min(z0s, z1s) > ZN + 0.5) quad(P(xa - sg * d0, yf + 0.03, za + z0s), P(xa - sg * d1, yf + 0.03, za + z1s), P(xb - sg * d1, yf + 0.03, zb2 + z1s), P(xb - sg * d0, yf + 0.03, zb2 + z0s), 'rgba(255,240,205,' + al + ')'); }
         if (stl > 0.25 && day < 0.7) quad(P(xa, 0.03, za), P(xa + sg * 3.2, 0.03, za - 0.6), P(xb + sg * 3.2, 0.03, zb2 + 0.6), P(xb, 0.03, zb2), 'rgba(255,226,170,' + (0.055 * stl * (1 - 0.7 * day)).toFixed(3) + ')'); } };
     const enclose = (q, z0, z1) => {
-      const stLq = S.structAt(L, km(q.d)) === 't' ? 1 : Math.min(1, Math.max(0, (night - 0.1) * 1.4) + wx * 0.3), concrete = mixc([22, 26, 30], [170, 174, 174], day * (1 - wx * 0.3)), concrete2 = mixc([18, 22, 26], [150, 154, 156], day * (1 - wx * 0.3)), cap = mixc([30, 34, 40], [206, 210, 210], day * (1 - wx * 0.3)),
+      const stLq = S.structAt(L, km(q.d)) === 't' ? 1 : Math.min(1, Math.max(0, (night - 0.1) * 1.4) + wx * 0.3), concrete = mixc([22, 26, 30], [106, 108, 106], day * (1 - wx * 0.3)), concrete2 = mixc([18, 22, 26], [96, 98, 96], day * (1 - wx * 0.3)), cap = mixc([30, 34, 40], [140, 142, 140], day * (1 - wx * 0.3)),
         concreteI = mixc([22 + 62 * stLq * 0.85, 26 + 64 * stLq * 0.85, 30 + 70 * stLq * 0.85], [170, 174, 174], day * (1 - wx * 0.3)), concrete2I = mixc([18 + 52 * stLq * 0.85, 22 + 54 * stLq * 0.85, 26 + 60 * stLq * 0.85], [150, 154, 156], day * (1 - wx * 0.3)), capI = mixc([30 + 92 * stLq * 0.85, 34 + 94 * stLq * 0.85, 40 + 98 * stLq * 0.85], [206, 210, 210], day * (1 - wx * 0.3)),      // trong phạm vi sân ga, ban đêm tường được đèn ga rọi sáng (bê tông ≈ 84–100, gờ nắp ≈ 122) thay vì tối đen
         glass = mixc([34, 42, 52], [150, 172, 186], day * (1 - wx * 0.3));      // tam chan phia tren tuong: dac (khong nhin xuyen)
       const za = z0 - 25, zb = z1 + 25, ta = Math.max(q.d - FA, 0.8), tb = Math.min(q.d + FB, ZF);
@@ -741,13 +814,15 @@
     // vẽ thân tàu bằng các lát ảnh nhìn ngang chiếu phối cảnh. sign=-1: thân kéo về phía sau mũi (tàu vượt); sign=+1: thân kéo ra xa mũi (tàu ngược chiều)
     const WL = root.WinLit, winLv = WL ? WL.level(night, zExit !== null, wx) : 0;      // ô cửa sổ tàu sáng đèn khi tối / trong hầm / mưa tuyết dày
     const glowAt = (X, Y, Z, rgb, r, al) => { if (Z < ZN || Z > 1500 || al < 0.03) return; const a = P(X, Y, Z), gr = Math.max(2.5, r * c.f / Z), g = ctx.createRadialGradient(a[0], a[1], 0, a[0], a[1], gr); g.addColorStop(0, 'rgba(' + rgb + ',' + Math.min(1, al) + ')'); g.addColorStop(0.4, 'rgba(' + rgb + ',' + 0.4 * al + ')'); g.addColorStop(1, 'rgba(' + rgb + ',0)'); ctx.fillStyle = g; ctx.fillRect(a[0] - gr, a[1] - gr, gr * 2, gr * 2); };
+    // trains may be drawn closer than ZN: at speed the field of view widens and a body cut at ZN stops short of the screen edge (face = lateral position of the near side)
+    const trainNear = face => clamp(c.f * Math.max(0.5, Math.abs(face - camX(0))) / (pw / 2 + 60), 0.8, ZN);
     const slices = (sp, lenM, zRef, fxp0, sign) => {
       const fxp = typeof fxp0 === 'function' ? fxp0 : () => fxp0;      // vị trí ngang của thân tàu: số cố định, hoặc hàm theo z (tàu đang vào/ra đường ga qua ghi thì lệch ngang dần)
-      if (!sp || !sp.ready) return; const m = sp.meta, xrel = Math.max(0.5, Math.abs(fxp(Math.max(zRef, 1)) - camX(zRef))), lo = sign < 0 ? Math.max(zRef - lenM, ZN) : Math.max(zRef, ZN), hi = sign < 0 ? zRef : zRef + lenM; if (hi <= lo) return;
+      if (!sp || !sp.ready) return; const m = sp.meta, xrel = Math.max(0.5, Math.abs(fxp(Math.max(zRef, 1)) - camX(zRef))), near = trainNear(fxp(ZN)), lo = sign < 0 ? Math.max(zRef - lenM, near) : Math.max(zRef, near), hi = sign < 0 ? zRef : zRef + lenM; if (hi <= lo) return;
       const tOf = z => sign < 0 ? (zRef - z) / lenM : (z - zRef) / lenM;           // 0 ở mũi tàu, 1 ở đuôi
       let z = lo, n = 0;
       while (z < hi && n++ < 700) {
-        const dz = clamp(z * z * 3 / (c.f * xrel), 0.04, 8), z2 = Math.min(hi, z + dz), zm = (z + z2) / 2, xa = P(fxp(z), 0, z)[0], xb = P(fxp(z2), 0, z2)[0];   // lát mảnh ≤ ~3 px nên thân tàu liền một khối, không bậc thang
+        const dz = clamp(z * z * 3 / (c.f * xrel), z < ZN ? 0.01 : 0.04, 8), z2 = Math.min(hi, z + dz), zm = (z + z2) / 2, xa = P(fxp(z), 0, z)[0], xb = P(fxp(z2), 0, z2)[0];   // lát mảnh ≤ ~3 px nên thân tàu liền một khối, không bậc thang
         const x0 = Math.min(xa, xb), x1 = Math.max(xa, xb);
         if (x1 > px - 40 && x0 < px + pw + 40) { const s0 = (1 - tOf(z)) * m.width, s1 = (1 - tOf(z2)) * m.width, sx = Math.min(s0, s1), sw = Math.max(0.5, Math.abs(s1 - s0)), hgt = c.f * 3.7 / zm, a0 = P(fxp(zm), 0.1, zm); ctx.fillStyle = 'rgba(30,35,42,.96)'; ctx.fillRect(x0, a0[1] - hgt * 0.27, x1 - x0 + 0.8, hgt * 0.25); ctx.drawImage(sp.img, sx, 0, Math.min(sw, m.width - sx), m.height, x0, a0[1] - hgt, x1 - x0 + 0.8, hgt);
           if (winLv > 0.06 && WL) { const ex = Math.min(sx + sw, m.width), ddx = (x1 - x0 + 0.8) / Math.max(0.5, Math.min(sw, m.width - sx)), top0 = a0[1] - hgt; WL.overlap(WL.get(sp), sx, ex, (wa, wb, ya, yb, id) => { const ax = Math.max(wa, sx), bx = Math.min(wb, ex); ctx.fillStyle = WL.fill(id, winLv); ctx.fillRect(x0 + (ax - sx) * ddx, top0 + ya / m.height * hgt, (bx - ax) * ddx + 0.5, (yb - ya) / m.height * hgt); }); } }      // gầm tàu đặc (tối): ảnh có khe hở giữa các bánh nên nếu không chèn thì thấy tà vẹt/ray của đường đó xuyen qua thân
@@ -756,10 +831,10 @@
     };
     if ((T.v > 20 || W.oppCat) && !omOn && !S.oppHidden(W, T)) for (const t0 of W.opposing || []) { const VR = 200, zN = (t0 - W.t) * VR, key = S.oppKey(W, T, t0), veh = S.VEH[key] || S.VEH.N700; if (zN > 900 || zN < -veh.len - 20) continue;
       const fxp = fxOpp(zN), oic = iconFor(veh.parts ? veh.parts[0] : key);
-      items.push({ z: Math.max(zN, ZN + 1), fn: () => { if (zN > ZN && oic) drawFront(oic, oppAt(zN), zN, 1, 'head'); if (zN < 60) slicesVeh(veh, zN, fxp, 1); const u = 1 - Math.abs(zN) / 400; if (u > 0) { ctx.fillStyle = 'rgba(255,255,255,' + 0.1 * u + ')'; ctx.fillRect(px, py, pw, ph); } } }); }
+      items.push({ z: Math.max(zN, ZN + 1), fn: () => { if (zN > trainNear(fxp) && oic) drawFront(oic, oppAt(zN), zN, 1, 'head'); if (zN < 60) slicesVeh(veh, zN, fxp, 1); const u = 1 - Math.abs(zN) / 400; if (u > 0) { ctx.fillStyle = 'rgba(255,255,255,' + 0.1 * u + ')'; ctx.fillRect(px, py, pw, ph); } } }); }
     // tàu ngược chiều bị giữ (động đất, mưa gió) dừng giữa hai ga: đứng yên trên đường ngược chiều
     for (const h of W.heldOpp || []) { const veh = S.VEH[h.key] || S.VEH.N700, zNf = h.sC - veh.len / 2 - T.x, fxp = fxOpp(zNf);
-      { if (zNf > 3000 || zNf < -veh.len - 20) continue; const oic = iconFor(veh.parts ? veh.parts[0] : h.key); items.push({ z: Math.max(zNf, ZN + 1), fn: () => { if (zNf > ZN && oic) drawFront(oic, oppAt(zNf), zNf, fadeA(zNf), 'head'); if (zNf < 60) slicesVeh(veh, zNf, fxp, 1, false); } }); }
+      { if (zNf > 3000 || zNf < -veh.len - 20) continue; const oic = iconFor(veh.parts ? veh.parts[0] : h.key); items.push({ z: Math.max(zNf, ZN + 1), fn: () => { if (zNf > trainNear(fxp) && oic) drawFront(oic, oppAt(zNf), zNf, fadeA(zNf), 'head'); if (zNf < 60) slicesVeh(veh, zNf, fxp, 1, false); } }); }
        }
     function slicesVeh(veh, zRef, fxp, sign, mv) {      // đoàn ghép: vẽ lần lượt từng đoàn, đoàn sau cách đoàn trước một khe nối
       if (!veh.parts) { slices(R.sprites && R.sprites[SMAP[veh.key] || 'n700'], veh.len, zRef, fxp, sign); return; }
@@ -781,12 +856,12 @@
     const pl = T.phase === 'dwell' && !omOn ? S.passersAt(W, T.k) : null;
     if (pl) for (const p of pl) { const pd = S.passDur(W, T.k, (S.VEH[p.v || W.line.meta.defVeh] || S.VEH.N700).len), u = (W.t - (p.t - pd / 2)) / pd; if (u > 0 && u < 1) { const key = p.v || (W.line.meta.defVeh), veh = S.VEH[key] || S.VEH.N700, sp = R.sprites && R.sprites[SMAP[key] || 'n700'], fxp = 0 + (camX(0) > 0 ? 1.85 : -1.85);
       const zFront = -veh.len + u * (veh.len + 520), fic = iconFor(veh.parts ? veh.parts[veh.parts.length - 1] : key), zT = zFront - veh.len;      // mặt đuôi: tàu đã vượt lên phía trước
-      items.push({ z: Math.max(zFront, ZN + 2), fn: () => { slices(sp, veh.len, zFront, fxp, -1); if (zT > ZN && fic) drawFront(fic, 0, zT, 1, 'tail'); } }); } }
+      items.push({ z: Math.max(zFront, ZN + 2), fn: () => { slices(sp, veh.len, zFront, fxp, -1); if (zT > trainNear(fxp) && fic) drawFront(fic, 0, zT, 1, 'tail'); } }); } }
 
     // tàu ngược chiều chạy thông qua ga ta đang đỗ: lao qua đường thông qua phía ngược chiều 
     if (T.phase === 'dwell' && !omOn) for (const o of W.oppThru || []) { const key = o.v || W.line.meta.defVeh, veh = S.VEH[key] || S.VEH.N700, pd = S.oppThruDur(W, T.k, veh.len), u = (W.t - (o.t - pd / 2)) / pd; if (u <= 0 || u >= 1) continue;
       const qk = sts.find(q => q.m.i === T.M[T.k].i), thr = qk && qk.st.tracks.find(t => !t.own && (t.thr || t.main)); if (!thr) continue; const X = thr.x, fxp = X + (camX(0) > X ? 1.85 : -1.85), zF = S.oppThruZ(u, veh.len);
-      { if (zF > 900 || zF < -veh.len - 20) continue; const oic = iconFor(veh.parts ? veh.parts[0] : key); items.push({ z: Math.max(zF, ZN + 1), fn: () => { if (zF > ZN && oic) drawFront(oic, X, zF, 1, 'head'); if (zF < 60) slicesVeh(veh, zF, fxp, 1); } }); }
+      { if (zF > 900 || zF < -veh.len - 20) continue; const oic = iconFor(veh.parts ? veh.parts[0] : key); items.push({ z: Math.max(zF, ZN + 1), fn: () => { if (zF > trainNear(fxp) && oic) drawFront(oic, X, zF, 1, 'head'); if (zF < 60) slicesVeh(veh, zF, fxp, 1); } }); }
        }
     // phong cảnh bên ngoài hầm, nhìn qua cửa ra (vẽ sau cùng nhưng chỉ trong khung cửa ra, đè lên tường hầm tối)
     if (zExit !== null && outItems.length) { const op = openingPoly(); if (op) { ctx.save(); polyPath(op); ctx.clip(); outItems.sort((a, b) => b.z - a.z); for (const it of outItems) it.fn(); ctx.restore(); } }

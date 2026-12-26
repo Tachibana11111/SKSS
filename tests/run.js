@@ -22,6 +22,7 @@ const ALL = Object.keys(window.LINES);
 const SH = (process.argv.find(a => a.startsWith('--shard=')) || '').slice(8).split('/').map(Number), TIMED = process.argv.includes('--time'); let secN = 0, secT = Date.now(), secName = '';
 const SUB = (process.argv.find(a => a.startsWith('--sub=')) || '').slice(6).split('/').map(Number);      // --sub=a/b: chia nhỏ phần 2 (tự lái mọi chuyến) thành b lát, chạy lát a
 const ONLY = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7);      // --only=k: chỉ chạy phần thứ k (đếm từ 0; phần 0 luôn chạy), dùng cho tests/run-parallel.js
+const isRail = f => f === 'rgba(208,216,226,.9)' || f === 'rgba(156,162,170,.92)';      // màu đỉnh ray: trên nền đá dăm / trên tấm bê tông (26/12/2026)
 const section = s => { if (TIMED && secName) console.log('   (' + ((Date.now() - secT) / 1000).toFixed(1) + ' s)'); secT = Date.now(); secName = s; const n = secN++, run = ONLY !== '' ? (n === 0 || n === +ONLY) : (n === 0 || !SH[1] || (n - 1) % SH[1] === SH[0] - 1); if (run) console.log('\n== ' + s); return run; };
 
 section('1. Dữ liệu tuyến và lịch tàu');
@@ -2034,7 +2035,7 @@ if (section('33o. Ga Fukushima (2-4-1f) và ngã rẽ Yamagata: hai đường r�
       ok(worst < 1e-9, `yam ${dir} ${full ? 'qua Fukushima' : 'không qua Fukushima'}: làn camera − bước khung = 0 ở mọi km phía Yamagata (lệch lớn nhất ${worst.toFixed(3)} m ở km ${wk})`, [worst, wk]); }
     // b) vẽ cabview thật, ghi các đa giác màu ray; điểm ray gần camera nhất phải sát tâm màn hình
     const store = { fillStyle: '' }, polys = []; let path = [];
-    const base = { beginPath() { path = []; }, moveTo(x, y) { path = [[x, y]]; }, lineTo(x, y) { path.push([x, y]); }, fill() { if (store.fillStyle === 'rgba(208,216,226,.9)') polys.push(path.slice()); }, measureText: () => ({ width: 10 }), createLinearGradient: () => ({ addColorStop() { } }), createRadialGradient: () => ({ addColorStop() { } }) };
+    const base = { beginPath() { path = []; }, moveTo(x, y) { path = [[x, y]]; }, lineTo(x, y) { path.push([x, y]); }, fill() { if (isRail(store.fillStyle)) polys.push(path.slice()); }, measureText: () => ({ width: 10 }), createLinearGradient: () => ({ addColorStop() { } }), createRadialGradient: () => ({ addColorStop() { } }) };
     const rctx = new Proxy(store, { get: (t, k) => k in t ? t[k] : (k in base ? base[k] : () => { }), set: (t, k, v) => { t[k] = v; return true; } });
     const keepDoc2 = global.document; global.document = { createElement: () => ({ getContext: () => rctx, width: 0, height: 0 }) };
     const PW = 1920, nearest = (W, T) => { polys.length = 0; global.CabView.draw(rctx, 0, 0, PW, 618, W, T, { sprites: {}, aud: null, imgs: {} }); let ymax = -1e9; for (const q of polys) for (const [, y] of q) if (y > ymax) ymax = y; let best = 1e9; for (const q of polys) for (const [x, y] of q) if (y > ymax - 6) best = Math.min(best, Math.abs(x - PW / 2)); return polys.length ? best : null; };
@@ -2042,7 +2043,7 @@ if (section('33o. Ga Fukushima (2-4-1f) và ngã rẽ Yamagata: hai đường r�
       for (const km of kms) { T.x = Sim.sOfKm(km, dir, Lyam.kmEnd); T.v = 40; let d; try { d = nearest(W, T); } catch (e) { d = 1e9; } if (d === null) { none++; continue; } if (d > worst) { worst = d; wk = km; } }
       ok(worst < 0.12 * PW && none < kms.length / 3, `yam ${dir} ${full ? 'qua Fukushima' : 'không qua Fukushima'}: ray của ta sát tâm màn hình (< 12 % bề rộng; thực tế ≤ 200 px sau khi đổi góc nhìn 23/12/2026) ở mọi km (lệch lớn nhất ${worst.toFixed(0)} px ở km ${wk}, ${none} lần không thấy ray)`, [worst, wk, none]); }
     // c) sân ga: đỗ ở từng ga có sân ga (mọi ga dừng của chuyến), tường mép sân ga (#3a4a5c) gần nhất phải nằm cùng phía/sát đường ta, không lệch cả khung 15 m
-    const wallPolys = []; const base2 = Object.assign({}, base, { fill() { if (store.fillStyle === 'rgba(208,216,226,.9)') polys.push(path.slice()); else if (store.fillStyle === '#3a4a5c') wallPolys.push(path.slice()); } });
+    const wallPolys = []; const base2 = Object.assign({}, base, { fill() { if (isRail(store.fillStyle)) polys.push(path.slice()); else if (store.fillStyle === '#3a4a5c') wallPolys.push(path.slice()); } });
     const rctx2 = new Proxy(store, { get: (t, k) => k in t ? t[k] : (k in base2 ? base2[k] : () => { }), set: (t, k, v) => { t[k] = v; return true; } });
     global.document = { createElement: () => ({ getContext: () => rctx2, width: 0, height: 0 }) };
     for (const dir of ['down', 'up']) for (const full of [true, false]) { const W = mk(dir, full), T = W.player; let worst = 0, wn = null, seen = 0, rows = [];
@@ -2050,7 +2051,7 @@ if (section('33o. Ga Fukushima (2-4-1f) và ngã rẽ Yamagata: hai đường r�
         let ymax = -1e9; for (const q of wallPolys) for (const [, y] of q) if (y > ymax) ymax = y; if (!wallPolys.length) continue; let best = 1e9; for (const q of wallPolys) for (const [x, y] of q) if (y > ymax - 6) best = Math.min(best, Math.abs(x - PW / 2)); seen++; rows.push(sx.en + ':' + best.toFixed(0)); if (best > worst) { worst = best; wn = sx.en; } }
       ok(seen > 0 && worst < 0.37 * PW, `yam ${dir} ${full ? 'qua Fukushima' : 'không qua Fukushima'}: sân ga ở ${seen} ga dừng nằm sát đường ta (< 37 % bề rộng; thực tế 645–680 px sau khi đổi góc nhìn 23/12/2026; lệch lớn nhất ${worst.toFixed(0)} px ở ${wn}) ${rows.join(' ')}`, [worst, wn, seen, rows]); }
     // d) chùm đèn pha (cabview, ban đêm) nằm giữa màn hình, và sân ga trên bản đồ nhỏ (topview) nằm sát đường của ta: cả tuyến Yamagata và Akita (hai tuyến mini có bước khung runStep)
-    { const rec3 = { top: [], beam: [] }; let fs = null; const mkG = () => { const g = { lamp: false, addColorStop(o, c) { if (/255,246,210/.test(c)) g.lamp = true; } }; return g; };
+    { const rec3 = { top: [], beam: [] }; let fs = null; const mkG = () => { const g = { lamp: false, addColorStop(o, c) { if (/255,244,220/.test(c)) g.lamp = true; } }; return g; };
       const base3 = Object.assign({}, base, { createLinearGradient: () => mkG(), fill() { const f = store.fillStyle; if (f && f.lamp) rec3.beam.push(path.slice()); else if (f === '#3a4658' || f === '#8c98a6') rec3.top.push(path.slice()); } });
       const rctx3 = new Proxy(store, { get: (t, k) => k in t ? t[k] : (k in base3 ? base3[k] : () => { }), set: (t, k, v) => { t[k] = v; return true; } });
       global.document = { createElement: () => ({ getContext: () => rctx3, width: 0, height: 0 }) };
@@ -2129,7 +2130,7 @@ if (section('33q. Ga Omagari (switchback 2-2-0w): mạng đường (ghi gộp, �
   { const rec = LAo.trains.find(r => r.d === 'down' && r.s.some(e => e[0] === iTz && !e[3]) && r.s.some(e => e[0] === iAkq && !e[3])), W = Sim.createWorld('aki', Sim.makeTrip('aki', rec, iTz, iAkq), { diff: 'easy', seed: 4, lead: false, events: false }), T = W.player; let k = 0, blocked = 0, msg = ''; while (!T.finished && k++ < 600000) { Sim.tick(W, 0.05, {}, true); const bw = Sim.swWait(W, T); if (bw) { blocked++; msg = bw; } }
     ok(T.finished && typeof Sim.swWait === 'function' && (blocked === 0 || (/Omagari/.test(msg) && T.excused > 0)), 'chuyến Tazawako → Akita: nếu phải chờ tàu ngược chiều ở Omagari thì có thông báo và tính miễn trừ (' + blocked + ' nhịp chờ)', [blocked, T.excused]); }
   // 5) vẽ cabview/bản đồ nhỏ/cửa sổ quanh Omagari ở cả hai khung và hai chiều: không lỗi; ray của ta luôn gần giữa màn hình
-  { const store = { fillStyle: '' }, polys = []; let pth = []; const base = { beginPath() { pth = []; }, moveTo(x, y) { pth = [[x, y]]; }, lineTo(x, y) { pth.push([x, y]); }, fill() { if (store.fillStyle === 'rgba(208,216,226,.9)') polys.push(pth.slice()); }, measureText: () => ({ width: 10 }), createLinearGradient: () => ({ addColorStop() { } }), createRadialGradient: () => ({ addColorStop() { } }) };
+  { const store = { fillStyle: '' }, polys = []; let pth = []; const base = { beginPath() { pth = []; }, moveTo(x, y) { pth = [[x, y]]; }, lineTo(x, y) { pth.push([x, y]); }, fill() { if (isRail(store.fillStyle)) polys.push(pth.slice()); }, measureText: () => ({ width: 10 }), createLinearGradient: () => ({ addColorStop() { } }), createRadialGradient: () => ({ addColorStop() { } }) };
     const rctx = new Proxy(store, { get: (t, k) => k in t ? t[k] : (k in base ? base[k] : () => { }), set: (t, k, v) => { t[k] = v; return true; } }), keepD = global.document; global.document = { createElement: () => ({ getContext: () => rctx, width: 0, height: 0 }) };
     require(path.join(DRIVE, 'world.js')); require(path.join(DRIVE, 'strips.js')); require(path.join(DRIVE, 'stnroof.js')); require(path.join(DRIVE, 'cabview.js')); require(path.join(DRIVE, 'winlit.js')); require(path.join(DRIVE, 'winview.js')); require(path.join(DRIVE, 'topview.js'));
     const PWq = 1920; let errs = 0, nDraw = 0, worst = 0, wAt = null;
@@ -2452,7 +2453,7 @@ if (section('25d. Tiếng tàu ngược chiều vượt: chế độ thường p
   { const f = mkFake(true), g1 = []; f.burst = (...a) => g1.push(a[1]); G.prototype.opposeCabin.call(f, 0, 0); const lo = Math.max(...g1); g1.length = 0; G.prototype.opposeCabin.call(f, 1, 0); ok(Math.max(...g1) > lo, 'tàu vượt nhanh thì tiếng trầm to hơn'); }
   { const src = require('fs').readFileSync(path.join(DRIVE, 'audio.js'), 'utf8'); ok(/this\.opposePass\(sp\)/.test(src) && !/this\.playClip\(0\.35 \+ 0\.4 \* sp, 0, 5\.5\)/.test(src), 'update() gọi opposePass thay cho phát thẳng đoạn thu'); }
 }
-if (section('25e. Đèn pha (Sky.lamp): chỉ hắt sáng lên giá đỡ dây điện; hai dải cũ trên mặt đường giữ nguyên')) {
+if (section('25e. Đèn pha (Sky.lamp): chỉ hắt sáng lên giá đỡ dây điện; mặt đường dùng color-dodge')) {
   require(path.join(DRIVE, 'sky.js'));
   const La = Sky.lamp, I = La.I;
   ok(La.cfg.power === 1.9 && La.cfg.spread === 0.55, 'cấu hình theo quyết định 2/12/2026: công suất 190%, độ loe 55% (chỉ phủ đường đôi)', La.cfg);
@@ -2472,7 +2473,7 @@ if (section('25e. Đèn pha (Sky.lamp): chỉ hắt sáng lên giá đỡ dây �
     ok(/lampGrad\(colB/.test(cv) && /lampGrad\(pcB/.test(cv) && /lampSky\.I\(Xrel/.test(cv), 'cabview.js: cột và xà giá đỡ dây điện sáng theo chùm (dải màu dọc cột)');
     ok(!/lampSky\.I\(\(ef\(zm\)/.test(cv) && /rg\(fcol, \(0\.2 \* al\)\.toFixed\(3\)\)/.test(cv), 'cabview.js: hàng rào thép ngoài ga không hắt sáng (đã gỡ theo yêu cầu 2/12/2026, giữ nguyên bản gốc)');
     ok(/cc = wI > 0\.01 \? lampSky\.shade\(odd \? cR : cR2, wI, gH\)/.test(cv) && /\(side > 0 \? 1 : 0\.6\)/.test(cv), 'cabview.js: tường cổ ga / tường bao ga hắt sáng theo chùm (trong ga có đèn ga thì bê tông sáng sẵn và chùm hắt yếu hơn: cR, cR2, gH)');
-    ok(/strip\(z => lo\(z\) - 3\.4, z => lo\(z\) \+ 3\.4, 0, ZN, 900, lg\)/.test(cv) && /if \(lampOn\) \{ const lg = ctx\.createLinearGradient/.test(cv) && !/lampSky\.ground|lampSky\.haze|const strip0/.test(cv), 'cabview.js: mặt đường vẫn dùng hai dải gradient cũ (các thử nghiệm làm lại mặt đường đã gỡ)'); }
+    ok(/globalCompositeOperation = 'color-dodge';\s*strip\(z => lo\(z\) - 3\.4, z => lo\(z\) \+ 3\.4, 0, ZN, 900, lin\(/.test(cv) && /255,244,220/.test(cv) && !/lampSky\.ground|lampSky\.haze|const strip0/.test(cv), 'cabview.js: đèn pha trên mặt đường làm sáng màu có sẵn (color-dodge) và ánh đỉnh ray ta (26/12/2026, người dùng chốt), không dùng lại các thử nghiệm đã gỡ'); }
 }
 
 if (section('25f. Tên tuyến theo từng chuyến (Tokaido / Sanyo / Kyushu / Tohoku / Hokkaido): phân loại, ba ngôn ngữ, PA, HUD, ô chọn tuyến')) {
