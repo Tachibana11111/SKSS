@@ -100,7 +100,7 @@
     for (const q of sts) if (onDet(q)) c.lane += detWF(q.st, T.x, q.m.s);
     c.lane += S.runLane(W, T.x);      // ngã rẽ Akita chiều lên: tàu mini chạy làn ngược chiều (đường chính xuống) tới ghi chéo 's' của Morioka
     if (xbOn && W.lineId === 'hok' && xbReal === 'up') {
-      if (S.kmOfS(T.x, W.dir, L.kmEnd) >= XBK0) c.lane = xbL(0).B + S.runLane(W, T.x);      // + runLane: khung Omiya (fkStep) dich moi vat +a0 phia Hokuriku nen camera cung phai +a0
+      if (S.kmOfS(T.x, W.dir, L.kmEnd) >= XBK0) { if (xbL(0).u < 3000) c.lane = xbL(0).B + S.runLane(W, T.x); }      // + runLane: khung Omiya (fkStep) dich moi vat +a0 phia Hokuriku nen camera cung phai +a0; chỉ ghi đè quanh ngã rẽ và ga Takasaki (tới 3 km phía tây ngã rẽ); xa hơn giữ làn đường dừng của ga đang tới
       else { const qT = sts.find(q => q.st.code === LAY.TKS && !(q.stopHere && !q.m.mainStop)), o = qT && qT.st.tracks.find(t => t.tks === 5); if (o) { const w = trackWF(o, T.x, qT.m.s); c.lane += LAY.laneOf(o, T.x, qT.m.s, w, spreadF(T.x, qT.m.s, qT.st.code, W.dir), XA, XB); } }
     }
     const hasSingle = !!(L.single && L.single.length);

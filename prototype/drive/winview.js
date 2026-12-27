@@ -65,7 +65,7 @@
     for (const q of sts) if (q.st.detour && !(q.stopHere && !q.m.mainStop && !q.st.ours.main)) lane += LAY.detourX(q.st, sCam, q.gs);
     lane += S.runLane(W, sCam);      // ngã rẽ Akita chiều lên: tàu mini chạy làn ngược chiều tới ghi chéo 's' của Morioka
     if (xbOn && W.lineId === 'hok' && W.dir === 'up') {
-      if (S.kmOfS(sCam, W.dir, L.kmEnd) >= XBK0) lane = S.xbLanes(W, sCam).B;
+      if (S.kmOfS(sCam, W.dir, L.kmEnd) >= XBK0) { const xq = S.xbLanes(W, sCam); if (xq.u < 3000) lane = xq.B + S.runLane(W, sCam); }      // chỉ quanh ngã rẽ và ga Takasaki; xa hơn giữ làn đường dừng của ga
       else { const qT = sts.find(q => q.st.code === LAY.TKS && !(q.stopHere && !q.m.mainStop)), o = qT && qT.st.tracks.find(t => t.tks === 5); if (o) lane += LAY.laneOf(o, sCam, qT.gs, LAY.trackW(o, sCam, qT.gs), LAY.spread(sCam, qT.gs, qT.st.code, W.dir), 1300, 720); }
     }
     const stepC = S.runStep(W, sCam), out = Xm => side > 0 ? Xm + stepC - lane : lane - Xm - stepC;      // X mô hình (dương = trái) → khoảng cách ngang ra phía cửa sổ đang xem
