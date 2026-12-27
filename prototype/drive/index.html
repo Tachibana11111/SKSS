@@ -425,7 +425,7 @@ function stopList() {
   const nowS = realOn ? RealMode.jstNow().sec : -1;
   const insp = !!Sim.INSPECT[rec.v];      // tàu kiểm tra: dừng ở mọi ga hành khách, chọn ga đi / ga đến bằng thanh trượt (không ghi giờ vì giờ dựng lúc chạy)
   seq.forEach((e, k) => { if (k < seq.length - 1 && (!realOn || insp || (e[2] != null && e[2] >= nowS))) $('from').add(stOpt(L.stations[e[0]], e[0], insp ? null : e[2] != null ? e[2] : e[1])); if (k > 0) $('to').add(stOpt(L.stations[e[0]], e[0], insp ? null : e[1] != null ? e[1] : e[2])); });      // ga đi kèm giờ khởi hành, ga đến kèm giờ đến theo lịch
-  $('from').selectedIndex = 0; const pt = [...$('to').options].find(o => /^(Nagoya|Sendai)$/.test((o.dataset.rom || o.text).split('|')[0])); if (pt) pt.selected = true; else $('to').selectedIndex = $('to').options.length - 1;
+  $('from').selectedIndex = 0; $('to').selectedIndex = $('to').options.length - 1;      // mặc định đi từ ga đầu đến ga cuối của chuyến
   if ($('from').onchange) $('from').onchange();      // chọn lại ga đến hợp lệ (khi ga đi mặc định không còn là ga đầu)
 }
 $('line').onchange = trainList; $('dir').onchange = trainList; $('train').onchange = () => { stopList(); vehUpd(); tpUpd(); }; $('vehSel').addEventListener('change', () => tpUpd()); $('line').addEventListener('change', () => setTimeout(vehUpd, 0)); $('dir').addEventListener('change', () => setTimeout(vehUpd, 0));
