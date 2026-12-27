@@ -606,16 +606,6 @@ if (section('24. Người chơi lái chuyến Tohoku: ghép / tách với tàu n
     T.dwellT = 30; T.gapX = 0; W.t = 0; Sim.tick(W, 0.05, {}, false); }
 }
 
-if (section('25. Góc nhìn cửa sổ hành khách (winview.js): vẽ không lỗi ở mọi dạng đoạn đường')) {
-  require(path.join(DRIVE, 'winview.js')); const noop = () => {}, mkCtx = () => new Proxy({}, { get: (t, k) => k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop: noop }) : k === 'measureText' ? () => ({ width: 10 }) : (k in t ? t[k] : noop), set: (t, k, v) => { t[k] = v; return true; } }), ctx = mkCtx();
-  ok(typeof WinView === 'object' && typeof WinView.draw === 'function', 'WinView.draw có sẵn');
-  let n = 0, err = null;
-  for (const ln of ['tsk', 'toh', 'nks', 'yam']) for (const dir of ['down', 'up']) { const L = Sim.lineOf(ln), r = L.trains.find(t => t.d === dir && !t.cp && t.s.filter(e => !e[3]).length >= 2); if (!r) continue; const st = r.s.filter(e => !e[3]).map(e => e[0]), W = Sim.createWorld(ln, Sim.makeTrip(ln, r, st[0], st[st.length - 1]), { diff: 'easy', seed: 4, lead: false, events: false }), T = W.player;
-    W.opposing = [W.t - 1.5, W.t + 3]; for (let km = 1; km < L.kmEnd; km += 11) { T.x = Sim.sOfKm(km, dir, L.kmEnd); T.v = 100; for (const side of [1, -1]) { try { WinView.draw(ctx, 0, 0, 1920, 620, W, T, { sprites: {}, aud: null }, side); n++; } catch (e) { err = ln + ' ' + dir + ' km' + km + ' ' + e.message; } } }
-    for (let k = 0; k < T.M.length; k += 3) { T.k = k; T.phase = 'dwell'; T.x = T.M[k].s; T.v = 0; T.door = 'open'; for (const side of [1, -1]) { try { WinView.draw(ctx, 0, 0, 1920, 620, W, T, { sprites: {}, aud: null }, side); n++; } catch (e) { err = ln + ' ' + dir + ' ga' + k + ' ' + e.message; } } } }
-  ok(!err && n > 100, 'cửa sổ trái/phải vẽ không lỗi ở dọc đường và trong ga (' + n + ' khung)', err);
-}
-
 if (section('25g. Ga Shin-Osaka 5-8-0s và Hakata 3-5-0h: đường ga theo cây, chữ X, độ giãn hai đường chính, lưới giá đỡ')) {
   const LAY = require(path.join(DRIVE, 'layout.js')), L = Sim.lineOf('tsk'), byEn = n => L.stations.find(x => x.en === n);
   ok(byEn('Shin-Osaka').lay === '5-8-0s' && byEn('Hakata').lay === '3-5-0h' && byEn('Tokyo').lay === '3-4-1t', 'mã bố cục: Shin-Osaka 5-8-0s, Hakata 3-5-0h, Tokyo 3-4-1t (dựng lại 4/12/2026, mục 25j)');
@@ -637,7 +627,7 @@ if (section('25g. Ga Shin-Osaka 5-8-0s và Hakata 3-5-0h: đường ga theo cây
     let mx = 0; for (let z = -1700; z < 1200; z += 10) mx = Math.max(mx, Math.abs(gap(z + 10) - gap(z))); ok(mx < 0.6, 'Shin-Osaka: độ giãn hai đường chính đổi dần, độ dốc ≤ 0,6 m trên 10 m (1:17; không ngoặt)', mx.toFixed(3)); }
   ok(LAY.spreadC(-200, 0, '5-8-0s', 'down') === 1 && LAY.spreadC(-1000, 0, '5-8-0s', 'down') === 0 && LAY.spreadC(500, 0, '5-8-0s', 'down') === 0 && LAY.spreadC(-500, 0, '2-2-1', 'down') === LAY.spread(-500, 0, '2-2-1', 'down'), 'hành lang Shin-Osaka chỉ phình sát sân ga; ga khác giữ độ giãn cũ');
   const S2 = Sim.supportPlan; ok(S2([0, -4.3], 8, -12, { kind: 'x', inSt: false }).type === 'cant' && ['gable', 'truss'].includes(S2([0, -9], 8, -17, { kind: 'x', inSt: true }).type), 'giá đỡ hai đường: ngoài ga tay đòn đơn, vùng giãn/co của Shin-Osaka (inSt) dùng giá chữ A hoặc xà dàn');
-  ok(/o\.chain \|\| \(o\.own \? w > 0/.test(require('fs').readFileSync(path.join(DRIVE, 'cabview.js'), 'latin1')) && /o\.chain \|\| \(o\.own \? w > 0/.test(require('fs').readFileSync(path.join(DRIVE, 'winview.js'), 'latin1')), 'camera luôn cộng làn của đường ga theo cây (không nhảy về đường chính sau khi nhập đường mẹ)');
+  ok(/o\.chain \|\| \(o\.own \? w > 0/.test(require('fs').readFileSync(path.join(DRIVE, 'cabview.js'), 'latin1')), 'camera luôn cộng làn của đường ga theo cây (không nhảy về đường chính sau khi nhập đường mẹ)');
   ok(/inWideZone/.test(require('fs').readFileSync(path.join(DRIVE, 'cabview.js'), 'latin1')) && LAY.SUPW.has('5-8-0s'), 'cabview dùng giá lưới ở đoạn hai đường chính giãn/co của Shin-Osaka');
 }
 
@@ -655,7 +645,7 @@ if (section('25h. 17 ga Sanyo (Shin-Kobe … Kokura): mã bố cục và ghi ch�
       ok(!!par && !par.main, `${code} ${dir}: đường rìa rẽ từ đường nhánh (đường mẹ là đường ga, không phải đường chính)`);
       if (par) ok(-o.in0 >= -par.in0 + par.len - 1 && o.out0 + o.len2 <= par.out0 + 1, `${code} ${dir}: đường rìa tách sau khi đường nhánh đã tách xong và nhập lại trước khi đường nhánh nhập`); }
   }
-  // làn camera liên tục trên mọi đường dừng của hai mã mới, Yonezawa (2-4-1y) và Tendo (2-3-1d) (kể cả đường rìa rẽ từ đường nhánh): cùng điều kiện cộng làn như cabview/winview
+  // làn camera liên tục trên mọi đường dừng của hai mã mới, Yonezawa (2-4-1y) và Tendo (2-3-1d) (kể cả đường rìa rẽ từ đường nhánh): cùng điều kiện cộng làn như cabview
   for (const code of ['2-3-1p', '2-3-1q', '2-4-1y', '2-3-1d']) for (const dir of ['down', 'up']) { const st = LAY.station(code, dir, 0, false);
     for (const t of st.stops) { let prev = null, mx = 0; for (let z = -2000; z <= 2000; z += 10) { const w = LAY.laneW(t, z, 0, false), x = (t.chain || (t.own ? w > 0 : true)) ? LAY.laneOf(t, z, 0, w, LAY.spread(z, 0, code, dir), 0, 0) : 0; if (prev !== null) mx = Math.max(mx, Math.abs(x - prev)); prev = x; }
       ok(mx < 1.1, `${code} ${dir}: làn camera trên đường ${t.i} liên tục (không nhảy về đường chính)`, mx.toFixed(2)); } }
@@ -982,7 +972,7 @@ if (section('29. Đa ngôn ngữ (i18n.js, lang-en.js, lang-ja.js): đủ bản 
   const VNX = /[ăâđêôơưĂÂĐÊÔƠƯàáảãạằắẳẵặầấẩẫậèẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]/;      // chữ đặc trưng tiếng Việt (không gồm é: có trong tên riêng)
   const VNK = /[À-ÃÈ-ÊÌÍÒ-ÕÙÚÝà-ãè-êìíò-õùúýĂăĐđĨĩŨũƠơƯưẠ-ỹ]/;
   // 1) thu khoá _t('...') trong mã nguồn
-  const files = ['sim.js', 'natcat.js', 'layout.js', 'tutorial.js', 'fullui.js', 'natmap.js', 'store.js', 'audio.js', 'pa.js', 'winview.js', 'topview.js', 'music.js', 'intro.js', 'index.html'], keys = new Set(); let bad = 0;
+  const files = ['sim.js', 'natcat.js', 'layout.js', 'tutorial.js', 'fullui.js', 'natmap.js', 'store.js', 'audio.js', 'pa.js', 'topview.js', 'music.js', 'intro.js', 'index.html'], keys = new Set(); let bad = 0;
   const reKey = /(?<![\w$.])_t\(\s*('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")/g;
   for (const f of files) { const src = fs.readFileSync(path.join(DRIVE, f), 'utf8'); let m; while ((m = reKey.exec(src))) { try { keys.add(new Function('return ' + m[1])()); } catch (e) { bad++; } } }
   { const src = require('fs').readFileSync(path.join(DRIVE, 'cabview.js'), 'latin1'); const m = src.match(/_t\('(V[^']{0,4}CH)'\)/); if (m) keys.add('VẠCH'); }
@@ -1258,7 +1248,7 @@ if (section('39. Cần phanh mặc định B7, EB hai lần và khoá tới khi 
     ok(worst <= 1.6 * 0.72 + 0.8, 'ATC: tốc độ cho phép (ngoài đường cong phanh liên tục) rơi tối đa ' + worst.toFixed(2) + ' m/s² (≈ ' + (worst * 3.6).toFixed(1) + ' km/h mỗi giây)', worst); }
   // 6) giao diện: hai cần đổi chỗ, bốn đồng hồ nhỏ, không còn đèn báo / nút đóng cửa / nút phanh khẩn
   { const fu = require('fs').readFileSync(path.join(DRIVE, 'fullui.js'), 'utf8'), idx = require('fs').readFileSync(path.join(DRIVE, 'index.html'), 'utf8');
-    ok(/lever\(12 \+ GX, PY, 119, PH, 'bk'\); lever\(557 \+ GX, PY, 119, PH, 'pw'\)/.test(fu), 'cần phanh bên trái, cần ga bên phải');
+    ok(/lever\(BX, PY, 119, PH, 'bk'\); lever\(TX, PY, 119, PH, 'pw'\)/.test(fu) && /const NX = 12, BX = 320, DX = 447, TX = 865, CX = 992, RX = 1460;/.test(fu), 'bảng điều khiển trái → phải: bản đồ toàn quốc, cần phanh, đồng hồ, cần ga, nút điều khiển, điện đàm');
     ok(!/lampsL|doAct\('door'\)|doAct\('eb'\)|doAct\('coast'\)|Bất an hành khách|Nhiệt má phanh/.test(fu), 'không còn đèn báo, nút đóng cửa, phanh khẩn, về N, thanh bất an / nhiệt má phanh');
     ok((fu.match(/miniGauge\(gx,/g) || []).length === 4, 'bốn đồng hồ nhỏ xếp dọc');
     ok(/simAcc \+= sc \* rdt/.test(idx) && /while \(simAcc >= 0\.05/.test(idx) && !/Math\.ceil\(sc \* rdt/.test(idx), 'đồng hồ game: dồn phần dư thời gian (bước cố định 0,05 s), không làm tròn lên mỗi khung hình (lỗi cũ: 60 fps chạy 3 s game mỗi giây thật)');
@@ -1292,7 +1282,7 @@ if (section('40. Cần ATC 4 nấc (BẬT / CHỈ BÁO / CHẠY CHẬM 30 / CẮ
   // 5) đã bỏ cần vẹt; giao diện và phím
   { const fu = require('fs').readFileSync(path.join(DRIVE, 'fullui.js'), 'utf8'), idx = require('fs').readFileSync(path.join(DRIVE, 'index.html'), 'utf8'), sm = require('fs').readFileSync(path.join(DRIVE, 'sim.js'), 'utf8');
     ok(!/panButton|CẦN VẸT|doAct\('pan'\)/.test(fu) && !/togglePan|T\.pan\b/.test(sm) && !/k === 'g' \|\| k === 'G'/.test(idx), 'đã bỏ nút cần vẹt, phím G, togglePan');
-    ok(/function atcLever/.test(fu) && /atcLever\(1160, PY \+ 300, 284, 66/.test(fu), 'cần ATC 4 nấc nằm ngang thay hai nút ATC + cần vẹt (284 × 66)');
+    ok(/function atcLever/.test(fu) && /atcLever\(NX \+ 8, PY \+ 300, 284, 66/.test(fu), 'cần ATC 4 nấc nằm ngang thay hai nút ATC + cần vẹt (284 × 66)');
     { const all = fu + idx, need = ['wideBtn', 'atcLever', 'tileBtn', 'lever', 'miniGauge', 'bigDial', 'drawTopBar', 'drawMissionPanel', 'drawViewIn', 'drawRadioFull', 'drawCabTip', 'drawTutEnd', 'tileView', 'panel', 'button', 'txt', 'wrapText'], miss = need.filter(n => !(all.includes('function ' + n + '(') || all.includes('const ' + n + ' =') || all.includes('let ' + n + ' =') || all.includes(', ' + n + ' = ') || all.includes('; ' + n + ' = ')));
       ok(miss.length === 0, 'fullui.js: mọi hàm vẽ mà drawFull gọi đều được định nghĩa (lần trước thiếu wideBtn làm cả bảng điều khiển không vẽ)', miss); }
     ok(/Tàu kiểm tra không chở khách, không cần đóng cửa/.test(idx) && /atcPen, warnPen, bandPen/.test(sm), 'tàu kiểm tra: lời nhắc đầu chuyến không còn nói đóng cửa; chấm điểm có phạt nấc CHỈ BÁO (không lách ATC bằng nấc CHỈ BÁO)');
@@ -1570,19 +1560,6 @@ if (section('33f. Ghi chéo giữa hai đường chính (xo): dựng lại từ 
       for (const [rear, km, has, nm] of [[false, 732.7, true, 'trước Tappi 200 m'], [false, 732.9, true, 'đúng Tappi'], [false, 755.7, true, 'trước Yoshioka 200 m'], [false, 745.0, false, 'giữa eo biển, xa cả hai'], [false, 700.0, false, 'ngoài hầm']]) { const [a, b] = cnt(rear, km); ok(has ? a > b : a === b, 'cabview ' + nm + ' (km ' + km + '): ' + (has ? 'vẽ sân ga và biển 定点' : 'không vẽ điểm cứu hộ') + ' (' + a + ' so với ' + b + ' khi tắt)', [a, b]); } }
     else ok(false, 'không tìm được chuyến toh Shin-Aomori → Shin-Hakodate-Hokuto để thử vẽ'); }
 }
-if (section('33g. Mưa không rơi trong hầm: cửa sổ hành khách (winview.js), như buồng lái và hình nhìn ngang')) {
-  global.hhmm = global.hhmm || (x => String(x)); global.CanvasRenderingContext2D = global.CanvasRenderingContext2D || function () { }; global.CanvasRenderingContext2D.prototype.roundRect = global.CanvasRenderingContext2D.prototype.roundRect || function () { };
-  require(path.join(DRIVE, 'world.js')); require(path.join(DRIVE, 'strips.js')); require(path.join(DRIVE, 'winlit.js')); require(path.join(DRIVE, 'winview.js'));
-  const L = window.LINES.toh, ix = en => L.stations.findIndex(x => x.en === en), rec = L.trains.find(t => t.d === 'down' && t.s.some(e => e[0] === ix('Shin-Hakodate-Hokuto')) && t.s.some(e => e[0] === ix('Shin-Aomori')));
-  const W = Sim.createWorld('toh', Sim.makeTrip('toh', rec, ix('Shin-Aomori'), ix('Shin-Hakodate-Hokuto')), { diff: 'easy', seed: 1, lead: false, events: false }), T = W.player;
-  const noop = () => { }; let mv = 0; const ctx = new Proxy({}, { get: (t, k) => { if (k === 'moveTo') return () => { mv++; }; return k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop: noop }) : k === 'measureText' ? () => ({ width: 10 }) : (k in t ? t[k] : noop); }, set: (t, k, v) => { t[k] = v; return true; } });
-  const count = (km, rainOn) => { T.x = Sim.sOfKm(km, 'down', L.kmEnd); T.v = 60; W.rainHere = rainOn; mv = 0; global.WinView.draw(ctx, 0, 0, 1920, 618, W, T, { sprites: {}, aud: null, imgs: {} }, 1); return mv; };
-  const inT = Sim.inTunnel(W, Sim.sOfKm(745, 'down', L.kmEnd)), outT = !Sim.inTunnel(W, Sim.sOfKm(690, 'down', L.kmEnd));
-  ok(inT && outT, 'km 745 (hầm Seikan) ở trong hầm, km 690 ở ngoài hầm');
-  { const a = count(745, true), b = count(745, false), c = count(690, true), d = count(690, false);
-    ok(a === b, 'cửa sổ hành khách trong hầm: bật mưa không thêm nét mưa (' + a + ' so với ' + b + ')', [a, b]);
-    ok(c >= d + 80, 'cửa sổ hành khách ngoài hầm: bật mưa thêm nét mưa (' + c + ' so với ' + d + ')', [c, d]); }
-}
 if (section('33h. Kyushu Shinkansen dựng lại từ sơ đồ: ghi chéo từng ga, mã 2-3-0c (Chikugo-Funagoya); vẽ cabview trước/sau và minimap')) {
   global.hhmm = global.hhmm || (x => String(x)); global.CanvasRenderingContext2D = global.CanvasRenderingContext2D || function () { }; global.CanvasRenderingContext2D.prototype.roundRect = global.CanvasRenderingContext2D.prototype.roundRect || function () { };
   const Ly = require(path.join(DRIVE, 'layout.js')), L = window.LINES.tsk, byEn = en => L.stations.find(x => x.en === en), ix = en => L.stations.findIndex(x => x.en === en), xo = en => JSON.stringify(byEn(en).xo);
@@ -1742,8 +1719,8 @@ if (section('33k. Nút giao Takasaki (Joetsu – Hokuriku): ga 6 đường có �
     { const W = frames[0]; let prev = null, cross = [], mono = true, sepPrev = 9; for (let u = 0; u <= 400; u += 4) { const l = Sim.xbLanes(W, sj(W, u)); if (prev !== null) { for (const [k, ln] of [['jU', l.jU], ['jD', l.jD]]) if ((prev.B - prev[k]) * (l.B - ln) < 0) cross.push(k + '@' + u); if (l.B < prev.B - 1e-9) mono = false; } prev = l; }
       ok(cross.length === 2 && cross[0].startsWith('jU') && cross[1].startsWith('jD') && mono, 'B vượt lần lượt đường chính lên rồi đường chính xuống Joetsu (một lần mỗi đường) và đi một chiều sang trái', cross.join()); }
   }
-  // 6) vẽ: cabview trước/sau, minimap, cửa sổ ở cả bốn khung, không lỗi và có vẽ nút giao
-  require(path.join(DRIVE, 'world.js')); require(path.join(DRIVE, 'strips.js')); require(path.join(DRIVE, 'stnroof.js')); require(path.join(DRIVE, 'cabview.js')); require(path.join(DRIVE, 'winview.js'));
+  // 6) vẽ: cabview trước/sau, minimap ở cả bốn khung, không lỗi và có vẽ nút giao
+  require(path.join(DRIVE, 'world.js')); require(path.join(DRIVE, 'strips.js')); require(path.join(DRIVE, 'stnroof.js')); require(path.join(DRIVE, 'cabview.js'));
   const noop = () => { }; let n = 0; const ctx = new Proxy({}, { get: (t, k) => { if (k === 'stroke' || k === 'fill') return () => { n++; }; return k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop: noop }) : k === 'measureText' ? () => ({ width: 10 }) : (k in t ? t[k] : noop); }, set: (t, k, v) => { t[k] = v; return true; } });
   const keepDoc = global.document; global.document = { createElement: () => ({ getContext: () => ctx, width: 0, height: 0 }) }; require(path.join(DRIVE, 'topview.js'));
   const mkW = (lid, d) => { const L = window.LINES[lid], last = L.stations.length - 1, rec = lid === 'hok' ? L.trains.find(t => t.t === 'Hakutaka' && t.d === d && t.s.some(e => e[0] === last && !e[3]) && t.s.some(e => e[0] === 0 && !e[3])) : L.trains.find(t => t.d === d && t.s.some(e => e[0] === last && !e[3]) && t.s.some(e => e[0] === 0 && !e[3])), a = d === 'down' ? 0 : last, b = d === 'down' ? last : 0; return Sim.createWorld(lid, Sim.makeTrip(lid, rec, a, b), { diff: 'easy', seed: 1, lead: false, events: false }); };
@@ -1757,8 +1734,7 @@ if (section('33k. Nút giao Takasaki (Joetsu – Hokuriku): ga 6 đường có �
     for (const u of [-1600, -900, -300, -50, 60, 130, 220, 400, 800]) { const a = draw(off(u)); ok(a > 0, 'cabview ' + lid + ' ' + d + ' tại ngã rẽ' + (u >= 0 ? '+' : '') + u + ' m: vẽ không lỗi', a); }
     { const a = draw(off(220), false); Sim.xbOf = () => -1; const b = draw(off(220), false); Sim.xbOf = origX; ok(a !== b, 'cabview ' + lid + ' ' + d + ': nút giao có vẽ đường Hokuriku lên (khác khi tắt cờ xb)', [a, b]); }
     for (const u of [-900, -300, 60, 220, 800]) { T.x = off(u); T.v = 60; n = 0; let okd = true; try { global.TopView.draw(ctx, 0, 0, 700, 700, W, T, { sprites: {}, tops: {}, aud: null }); } catch (e) { okd = false; } ok(okd && n > 0, 'minimap ' + lid + ' ' + d + ' tại ngã rẽ' + (u >= 0 ? '+' : '') + u + ' m: vẽ không lỗi', n); }
-    { T.x = off(220); T.v = 60; n = 0; global.TopView.draw(ctx, 0, 0, 700, 700, W, T, { sprites: {}, tops: {}, aud: null }); const a = n; Sim.xbOf = () => -1; n = 0; global.TopView.draw(ctx, 0, 0, 700, 700, W, T, { sprites: {}, tops: {}, aud: null }); const b = n; Sim.xbOf = origX; ok(a > b, 'minimap ' + lid + ' ' + d + ': nút giao vẽ thêm đường Hokuriku lên (' + a + ' so với ' + b + ')', [a, b]); }
-    for (const u of [-300, 60, 220, 800]) for (const side of [1, -1]) { T.x = off(u); T.v = 60; let okw = true; try { global.WinView.draw(ctx, 0, 0, 1920, 620, W, T, { sprites: {}, aud: null }, side); } catch (e) { okw = false; } ok(okw, 'cửa sổ ' + lid + ' ' + d + ' (' + (side > 0 ? 'trái' : 'phải') + ') tại ngã rẽ' + (u >= 0 ? '+' : '') + u + ' m: vẽ không lỗi'); } }
+    { T.x = off(220); T.v = 60; n = 0; global.TopView.draw(ctx, 0, 0, 700, 700, W, T, { sprites: {}, tops: {}, aud: null }); const a = n; Sim.xbOf = () => -1; n = 0; global.TopView.draw(ctx, 0, 0, 700, 700, W, T, { sprites: {}, tops: {}, aud: null }); const b = n; Sim.xbOf = origX; ok(a > b, 'minimap ' + lid + ' ' + d + ': nút giao vẽ thêm đường Hokuriku lên (' + a + ' so với ' + b + ')', [a, b]); } }
   // Kumagaya (2-3-1) và Honjo-Waseda (2-2-1), dùng chung hai tuyến: xo theo hình joetsu/010_01 và 010_02
   { const origX = Ly.xovers; for (const lid of ['jts', 'hok']) { const L = window.LINES[lid], byE = en => L.stations.find(x => x.en === en), zs = (en, d) => Ly.xovers(byE(en), d, false).map(x => x.kind + x.z).join();
       ok(JSON.stringify(byE('Kumagaya').xo) === '[["b","s",null,190],["b","r"],["a","s"]]' && JSON.stringify(byE('Honjo-Waseda').xo) === '[]' && byE('Kumagaya').lay === '2-3-1' && byE('Honjo-Waseda').lay === '2-2-1', lid + ': xo Kumagaya (s xa + r gần trước ga, s sau ga) và Honjo-Waseda (không có ghi chéo), mã bố trí không đổi');
@@ -1969,10 +1945,10 @@ if (section('33n. Ga Morioka dựng lại từ sơ đồ và ngã rẽ Akita: nh
       const dF = cnt('snow') - cnt('clear'); ok(dF > 0, 'tuyết: lúc vừa rời Morioka camera vẽ tuyết (' + dF + ' hạt)', dF); }
     global.document = keepDoc6; }
 }
-if (section('33o. Ga Fukushima (2-4-1f) và ngã rẽ Yamagata: hai đường rìa kéo dài, ngã rẽ cách ga 1,0 km, tuyến Yamagata đi theo đường rìa; cabview/minimap/cửa sổ cả ba tuyến hai chiều')) {
+if (section('33o. Ga Fukushima (2-4-1f) và ngã rẽ Yamagata: hai đường rìa kéo dài, ngã rẽ cách ga 1,0 km, tuyến Yamagata đi theo đường rìa; cabview/minimap cả ba tuyến hai chiều')) {
   global.hhmm = global.hhmm || (x => String(x)); global.CanvasRenderingContext2D = global.CanvasRenderingContext2D || function () { }; global.CanvasRenderingContext2D.prototype.roundRect = global.CanvasRenderingContext2D.prototype.roundRect || function () { };
   const Ly = require(path.join(DRIVE, 'layout.js')), LT = window.LINES.toh, LA = window.LINES.aki, LY = window.LINES.yam, ADJ = Ly.ADJ, fk = L => L.stations.find(x => x.en === 'Fukushima');
-  require(path.join(DRIVE, 'world.js')); require(path.join(DRIVE, 'strips.js')); require(path.join(DRIVE, 'stnroof.js')); require(path.join(DRIVE, 'cabview.js')); require(path.join(DRIVE, 'winlit.js')); require(path.join(DRIVE, 'winview.js')); { const kd = global.document; global.document = { createElement: () => ({ getContext: () => ({}), width: 0, height: 0 }) }; require(path.join(DRIVE, 'topview.js')); global.document = kd; }
+  require(path.join(DRIVE, 'world.js')); require(path.join(DRIVE, 'strips.js')); require(path.join(DRIVE, 'stnroof.js')); require(path.join(DRIVE, 'cabview.js')); require(path.join(DRIVE, 'winlit.js')); { const kd = global.document; global.document = { createElement: () => ({ getContext: () => ({}), width: 0, height: 0 }) }; require(path.join(DRIVE, 'topview.js')); global.document = kd; }
   // chuyến có dừng ở Fukushima và có ga dừng liền trước, liền sau (theo chiều chạy)
   const trip3 = (id, dir) => { const Lx = window.LINES[id], iF = Lx.stations.findIndex(x => x.en === 'Fukushima'); for (const rec of Lx.trains) { if (rec.d !== dir) continue; const st = rec.s.filter(e => !e[3]).map(e => e[0]), k = st.indexOf(iF); if (k > 0 && k < st.length - 1) return { Lx, rec, a: st[k - 1], b: st[k + 1] }; if (k < 0 && Lx.id === 'aki') { const j = st.findIndex(i => dir === 'down' ? i > iF : i < iF); if (j > 0) return { Lx, rec, a: st[j - 1], b: st[j] }; } } return null; };      // aki: các chuyến chạy qua Fukushima (không dừng)
   // 1) dữ liệu
@@ -2018,8 +1994,8 @@ if (section('33o. Ga Fukushima (2-4-1f) và ngã rẽ Yamagata: hai đường r�
     for (const [id, dir] of [['toh', 'down'], ['toh', 'up'], ['aki', 'down'], ['aki', 'up'], ['yam', 'down'], ['yam', 'up']]) {
       const tp = trip3(id, dir), Lx = tp.Lx, W = Sim.createWorld(id, Sim.makeTrip(id, tp.rec, tp.a, tp.b), { diff: 'easy', seed: 1, lead: false, events: true }), T = W.player, m = T.M.find(q => Lx.stations[q.i].en === 'Fukushima'), so = m.sOrig !== undefined ? m.sOrig : m.s; let bad = 0, drew = 0;
       for (const off of [-3000, -1500, -1100, -900, -300, 20, 100, 300, 800, 950, 1050, 1300, 1700, 2500]) { T.x = so + off; T.v = 40; const R = { sprites: {}, aud: null, imgs: {} };
-        for (const [nm, fn] of [['cabview', () => global.CabView.draw(ctx, 0, 0, 1920, 618, W, T, R)], ['topview', () => global.TopView && global.TopView.draw(ctx, 0, 0, 300, 300, W, T, R)], ['winview', () => global.WinView && global.WinView.draw(ctx, 0, 0, 800, 400, W, T, R, 1)]]) { n = 0; try { fn(); if (n > 0) drew++; } catch (e) { bad++; console.log('  lỗi vẽ', id, dir, nm, off, String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')); } } }
-      ok(bad === 0 && drew > 14, `vẽ quanh Fukushima ${id} ${dir}: cabview/minimap/cửa sổ không lỗi (${drew} lần có nét vẽ)`, [bad, drew]); }
+        for (const [nm, fn] of [['cabview', () => global.CabView.draw(ctx, 0, 0, 1920, 618, W, T, R)], ['topview', () => global.TopView && global.TopView.draw(ctx, 0, 0, 300, 300, W, T, R)]]) { n = 0; try { fn(); if (n > 0) drew++; } catch (e) { bad++; console.log('  lỗi vẽ', id, dir, nm, off, String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')); } } }
+      ok(bad === 0 && drew > 14, `vẽ quanh Fukushima ${id} ${dir}: cabview/minimap không lỗi (${drew} lần có nét vẽ)`, [bad, drew]); }
     // hai ghi đơn riêng của tuyến Yamagata (z ≈ 1700 / 1900 m sau vạch) phải được vẽ khi tàu yam chiều xuống ở đó (ga phải còn trong danh sách vẽ)
     { const tp = trip3('yam', 'down'), Lx = tp.Lx, W = Sim.createWorld('yam', Sim.makeTrip('yam', tp.rec, tp.a, tp.b), { diff: 'easy', seed: 1, lead: false, events: false }), T = W.player, m = T.M.find(q => Lx.stations[q.i].en === 'Fukushima'), so = m.sOrig !== undefined ? m.sOrig : m.s, st = fk(Lx), keep = st.xo, R = { sprites: {}, aud: null, imgs: {} };
       const cnt = off => { T.x = so + off; T.v = 40; n = 0; global.CabView.draw(ctx, 0, 0, 1920, 618, W, T, R); return n; };
@@ -2129,24 +2105,24 @@ if (section('33q. Ga Omagari (switchback 2-2-0w): mạng đường (ghi gộp, �
   // 4) gặp nhau tại ga: nếu phải chờ tàu ngược chiều thì có thông báo và tính miễn trừ
   { const rec = LAo.trains.find(r => r.d === 'down' && r.s.some(e => e[0] === iTz && !e[3]) && r.s.some(e => e[0] === iAkq && !e[3])), W = Sim.createWorld('aki', Sim.makeTrip('aki', rec, iTz, iAkq), { diff: 'easy', seed: 4, lead: false, events: false }), T = W.player; let k = 0, blocked = 0, msg = ''; while (!T.finished && k++ < 600000) { Sim.tick(W, 0.05, {}, true); const bw = Sim.swWait(W, T); if (bw) { blocked++; msg = bw; } }
     ok(T.finished && typeof Sim.swWait === 'function' && (blocked === 0 || (/Omagari/.test(msg) && T.excused > 0)), 'chuyến Tazawako → Akita: nếu phải chờ tàu ngược chiều ở Omagari thì có thông báo và tính miễn trừ (' + blocked + ' nhịp chờ)', [blocked, T.excused]); }
-  // 5) vẽ cabview/bản đồ nhỏ/cửa sổ quanh Omagari ở cả hai khung và hai chiều: không lỗi; ray của ta luôn gần giữa màn hình
+  // 5) vẽ cabview/bản đồ nhỏ quanh Omagari ở cả hai khung và hai chiều: không lỗi; ray của ta luôn gần giữa màn hình
   { const store = { fillStyle: '' }, polys = []; let pth = []; const base = { beginPath() { pth = []; }, moveTo(x, y) { pth = [[x, y]]; }, lineTo(x, y) { pth.push([x, y]); }, fill() { if (isRail(store.fillStyle)) polys.push(pth.slice()); }, measureText: () => ({ width: 10 }), createLinearGradient: () => ({ addColorStop() { } }), createRadialGradient: () => ({ addColorStop() { } }) };
     const rctx = new Proxy(store, { get: (t, k) => k in t ? t[k] : (k in base ? base[k] : () => { }), set: (t, k, v) => { t[k] = v; return true; } }), keepD = global.document; global.document = { createElement: () => ({ getContext: () => rctx, width: 0, height: 0 }) };
-    require(path.join(DRIVE, 'world.js')); require(path.join(DRIVE, 'strips.js')); require(path.join(DRIVE, 'stnroof.js')); require(path.join(DRIVE, 'cabview.js')); require(path.join(DRIVE, 'winlit.js')); require(path.join(DRIVE, 'winview.js')); require(path.join(DRIVE, 'topview.js'));
+    require(path.join(DRIVE, 'world.js')); require(path.join(DRIVE, 'strips.js')); require(path.join(DRIVE, 'stnroof.js')); require(path.join(DRIVE, 'cabview.js')); require(path.join(DRIVE, 'winlit.js')); require(path.join(DRIVE, 'topview.js'));
     const PWq = 1920; let errs = 0, nDraw = 0, worst = 0, wAt = null;
     for (const [dir, a, b] of [['down', iTz, iAkq], ['up', iAkq, iTz]]) { const rec = LAo.trains.find(r => r.d === dir && r.s.some(e => e[0] === a && !e[3]) && r.s.some(e => e[0] === b && !e[3])), W = Sim.createWorld('aki', Sim.makeTrip('aki', rec, a, b), { diff: 'easy', seed: 4, lead: false, events: false }), T = W.player, sw = W.sw;
       for (const ph of ['A', 'B']) for (const lane of [0, 1]) { sw.ph = ph; sw.lane = lane; sw.ub = 165; Sim.swSync(W);
         for (let off = -2600; off <= 2600; off += 260) { if ((ph === 'A') !== (off <= 0)) continue; T.x = sw.sM + off; T.v = 40; T.phase = 'run'; polys.length = 0;
-          try { global.CabView.draw(rctx, 0, 0, PWq, 618, W, T, { sprites: {}, aud: null, imgs: {} }); nDraw++; global.TopView.draw(rctx, 0, 0, 300, 300, W, T, { sprites: {}, tops: {}, aud: null }); global.WinView.draw(rctx, 0, 0, 400, 300, W, T, { sprites: {}, aud: null }, 1); } catch (e) { errs++; if (errs < 3) console.log('  vẽ lỗi', dir, ph, lane, off, e.message); continue; }
+          try { global.CabView.draw(rctx, 0, 0, PWq, 618, W, T, { sprites: {}, aud: null, imgs: {} }); nDraw++; global.TopView.draw(rctx, 0, 0, 300, 300, W, T, { sprites: {}, tops: {}, aud: null }); } catch (e) { errs++; if (errs < 3) console.log('  vẽ lỗi', dir, ph, lane, off, e.message); continue; }
           polys.length = 0; global.CabView.draw(rctx, 0, 0, PWq, 618, W, T, { sprites: {}, aud: null, imgs: {} }); let ymax = -1e9; for (const q of polys) for (const [, y] of q) if (y > ymax) ymax = y; let best = 1e9; for (const q of polys) for (const [x, y] of q) if (y > ymax - 6) best = Math.min(best, Math.abs(x - PWq / 2)); if (polys.length && best > worst) { worst = best; wAt = [dir, ph, lane, off]; } } } }
     global.document = keepD;
-    ok(errs === 0 && nDraw > 60, `vẽ cabview/bản đồ nhỏ/cửa sổ quanh Omagari (${nDraw} cảnh, ${errs} lỗi)`, [nDraw, errs]);
+    ok(errs === 0 && nDraw > 60, `vẽ cabview/bản đồ nhỏ quanh Omagari (${nDraw} cảnh, ${errs} lỗi)`, [nDraw, errs]);
     ok(worst < 0.13 * PWq, `Omagari: ray của ta gần tâm màn hình ở mọi cảnh (lệch lớn nhất ${worst.toFixed(0)} px ở ${JSON.stringify(wAt)})`, [worst, wAt]); }
 }
-if (section('33r. Ga Omiya (3-4-1o) và ngã rẽ Joetsu/Hokuriku: 6 đường, 3 sân ga đảo, hai đường chính T2/T5, ghi nối và chữ X phía đông, hai đường rìa kéo dài tới ngã rẽ cách ga 1279 m; jts và hok đi theo, toh/yam/aki không; cabview/minimap/cửa sổ hai chiều')) {
+if (section('33r. Ga Omiya (3-4-1o) và ngã rẽ Joetsu/Hokuriku: 6 đường, 3 sân ga đảo, hai đường chính T2/T5, ghi nối và chữ X phía đông, hai đường rìa kéo dài tới ngã rẽ cách ga 1279 m; jts và hok đi theo, toh/yam/aki không; cabview/minimap hai chiều')) {
   global.hhmm = global.hhmm || (x => String(x)); global.CanvasRenderingContext2D = global.CanvasRenderingContext2D || function () { }; global.CanvasRenderingContext2D.prototype.roundRect = global.CanvasRenderingContext2D.prototype.roundRect || function () { };
   const Ly = require(path.join(DRIVE, 'layout.js')), LNS = window.LINES, ADJ = Ly.ADJ, om = L => L.stations.find(x => x.en === 'Omiya');
-  require(path.join(DRIVE, 'world.js')); require(path.join(DRIVE, 'strips.js')); require(path.join(DRIVE, 'stnroof.js')); require(path.join(DRIVE, 'cabview.js')); require(path.join(DRIVE, 'winlit.js')); require(path.join(DRIVE, 'winview.js')); { const kd = global.document; global.document = { createElement: () => ({ getContext: () => ({}), width: 0, height: 0 }) }; require(path.join(DRIVE, 'topview.js')); global.document = kd; }
+  require(path.join(DRIVE, 'world.js')); require(path.join(DRIVE, 'strips.js')); require(path.join(DRIVE, 'stnroof.js')); require(path.join(DRIVE, 'cabview.js')); require(path.join(DRIVE, 'winlit.js')); { const kd = global.document; global.document = { createElement: () => ({ getContext: () => ({}), width: 0, height: 0 }) }; require(path.join(DRIVE, 'topview.js')); global.document = kd; }
   // 1) dữ liệu: mã bố cục, đường rìa dừng, xo rỗng, ngã rẽ fk ở cả năm tuyến
   ok(['toh', 'jts', 'hok', 'yam', 'aki'].every(id => om(LNS[id]).lay === '3-4-1o' && om(LNS[id]).side === (id === 'jts' || id === 'hok' ? 1 : 2) && JSON.stringify(om(LNS[id]).xo) === '[]'), 'Omiya: mã 3-4-1o, xo rỗng; jts, hok dừng ở đường rìa (side 1), toh, yam, aki KHÔNG bao giờ dừng ở đường rìa (side 2)');
   // tàu Tohoku/Hokkaido/Yamagata/Akita không bao giờ dùng hai đường rìa nối Joetsu/Hokuriku (đỗ, xuất phát), cả hai chiều; jts, hok dùng đường rìa
@@ -2212,8 +2188,8 @@ if (section('33r. Ga Omiya (3-4-1o) và ngã rẽ Joetsu/Hokuriku: 6 đường, 
       const W = Sim.createWorld(id, Sim.makeTrip(id, rec, ab.a, ab.b), { diff: 'easy', seed: 1, lead: false, events: true }), T = W.player, m = T.M.find(qq => Lx.stations[qq.i].en === 'Omiya');
       if (!m) { ok(false, `${id} ${dir}: chuyến không có Omiya`); continue; } const so = m.sOrig !== undefined ? m.sOrig : m.s; let bad = 0, drew = 0;
       for (const off of [-3000, -1500, -1100, -900, -700, -400, -100, 20, 100, 300, 600, 900, 1100, 1300, 1500, 1800, 2400]) { T.x = so + off; T.v = 40; const R = { sprites: {}, aud: null, imgs: {} };
-        for (const [nm, fn] of [['cabview', () => global.CabView.draw(ctx, 0, 0, 1920, 618, W, T, R)], ['topview', () => global.TopView && global.TopView.draw(ctx, 0, 0, 300, 300, W, T, R)], ['winview', () => global.WinView && global.WinView.draw(ctx, 0, 0, 800, 400, W, T, R, 1)]]) { n = 0; try { fn(); if (n > 0) drew++; } catch (e) { bad++; console.log('  lỗi vẽ', id, dir, nm, off, String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')); } } }
-      ok(bad === 0 && drew > 15, `vẽ quanh Omiya ${id} ${dir}: cabview/minimap/cửa sổ không lỗi (${drew} lần có nét vẽ)`, [bad, drew]); }
+        for (const [nm, fn] of [['cabview', () => global.CabView.draw(ctx, 0, 0, 1920, 618, W, T, R)], ['topview', () => global.TopView && global.TopView.draw(ctx, 0, 0, 300, 300, W, T, R)]]) { n = 0; try { fn(); if (n > 0) drew++; } catch (e) { bad++; console.log('  lỗi vẽ', id, dir, nm, off, String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')); } } }
+      ok(bad === 0 && drew > 15, `vẽ quanh Omiya ${id} ${dir}: cabview/minimap không lỗi (${drew} lần có nét vẽ)`, [bad, drew]); }
     global.document = keepDoc; }
   // 6) chạy tự động qua Omiya hết chuyến ngắn, ba tuyến hai chiều: không lỗi, không lùi, tới đúng ga
   for (const [id, dir] of [['toh', 'down'], ['toh', 'up'], ['jts', 'down'], ['jts', 'up'], ['hok', 'down'], ['hok', 'up']]) {
@@ -2356,7 +2332,7 @@ if (section('33r. Tàu đỗ ở Omagari đổi mặt và lùi ra (không xuyên
     } }
 }
 
-if (section('25b. Bầu trời (sky.js): vẽ không lỗi ở mọi giờ và thời tiết, không dùng bộ ngẫu nhiên, mây cần document, cabview/winview móc đúng')) {
+if (section('25b. Bầu trời (sky.js): vẽ không lỗi ở mọi giờ và thời tiết, không dùng bộ ngẫu nhiên, mây cần document, cabview móc đúng')) {
   require(path.join(DRIVE, 'sky.js'));
   const noop = () => {}, mkCtx = () => new Proxy({}, { get: (t, k) => k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop: noop }) : k === 'measureText' ? () => ({ width: 10 }) : (k in t ? t[k] : noop), set: (t, k, v) => { t[k] = v; return true; } });
   ok(typeof Sky === 'object' && typeof Sky.draw === 'function' && typeof Sky.horStr === 'function', 'Sky.draw và Sky.horStr có sẵn');
@@ -2377,9 +2353,8 @@ if (section('25b. Bầu trời (sky.js): vẽ không lỗi ở mọi giờ và t
   Math.random = rnd; ok(usedRandom === 0, 'bầu trời không dùng Math.random (không lệch phát lại, không nhấp nháy ngẫu nhiên)', usedRandom);
   for (let h = 0; h < 24; h += 0.25) { const s = Sky.skyAt(h); if (![s.top, s.mid, s.hor].every(c => c.length === 3 && c.every(v => v >= 0 && v <= 255))) { ok(false, 'skyAt(' + h + ') ra màu ngoài 0–255', s); break; } }
   ok(/^rgb\(\d+,\d+,\d+\)$/.test(Sky.horStr(17.7)), 'horStr trả chuỗi rgb(r,g,b) để cabview.rgbOf đọc được', Sky.horStr(17.7));
-  { const fs = require('fs'), cv2 = fs.readFileSync(path.join(DRIVE, 'cabview.js'), 'utf8'), wv = fs.readFileSync(path.join(DRIVE, 'winview.js'), 'utf8'), ix = fs.readFileSync(path.join(DRIVE, 'index.html'), 'utf8');
+  { const fs = require('fs'), cv2 = fs.readFileSync(path.join(DRIVE, 'cabview.js'), 'utf8'), ix = fs.readFileSync(path.join(DRIVE, 'index.html'), 'utf8');
     ok(/skyO = root\.Sky \? \{ x: px - 60/.test(cv2) && /root\.Sky\.draw\(ctx, skyO\)/.test(cv2) && /root\.Sky\.horStr\(hour\)/.test(cv2), 'cabview.js dựng skyO một lần, gọi Sky.draw và lấy màu chân trời từ Sky.horStr');
-    ok(/skyO = root\.Sky \? \{ x: ox0 - 160/.test(wv) && /root\.Sky\.draw\(ctx, skyO\)/.test(wv) && /flip: side < 0/.test(wv), 'winview.js dựng skyO một lần, gọi Sky.draw, đảo trục ở cửa sổ phải');
     ok(ix.indexOf('<script src="sky.js"></script>') > 0 && ix.indexOf('sky.js') < ix.indexOf('cabview.js'), 'index.html nạp sky.js trước cabview.js'); }
   // mây đen báo mưa: chỉ khi vùng mưa còn phía trước và gần; sương: vẽ không lỗi, không vẽ khi đã qua buổi sáng
   { const brg = () => 262, W0 = { t: 100, zones: [], hazPlan: [] }, T0 = { x: 50000 };
@@ -2422,11 +2397,11 @@ if (section('25b. Bầu trời (sky.js): vẽ không lỗi ở mọi giờ và t
     ok(!e3, 'compose / rim / shadow / face / railGlint chạy không lỗi ở mọi giờ, mọi hướng, cả hai chiều trục' + (e3 ? ' → ' + e3.message : ''), e3 && e3.stack);
     const rimOps = (hour, az) => { let strokes = 0; const c = new Proxy({}, { get: (t, k) => k === 'stroke' ? () => { strokes++; } : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop: noop }) : (k in t ? t[k] : noop), set: (t, k, v) => { t[k] = v; return true; } }); Sky.rim(c, mk(hour, az), [0, 190, 300, 185, 600, 195, 900, 190]); return strokes; };
     ok(rimOps(17.6, 262) === 1 && rimOps(17.6, 262 + 180) === 0 && rimOps(23.5, 180) === 0, 'viền núi chỉ vẽ khi mặt trời thấp ở phía trước (ngược sáng)'); }
-  { const fs = require('fs'), cv3 = fs.readFileSync(path.join(DRIVE, 'cabview.js'), 'utf8'), wv3 = fs.readFileSync(path.join(DRIVE, 'winview.js'), 'utf8');
-    ok(!/Phú Sĩ/.test(cv3) && !/Phú Sĩ/.test(wv3), 'đã bỏ núi Phú Sĩ khỏi cabview.js và winview.js (quyết định 2026-12-01)');
-    ok(/root\.Sky\.fog\(ctx/.test(cv3) && /root\.Sky\.fog\(ctx/.test(wv3) && /Sky\.storm\(W, T/.test(cv3) && /Sky\.storm\(W, T/.test(wv3), 'cabview.js và winview.js gọi Sky.fog và Sky.storm');
-    ok(/Sky\.compose\(ctx, skyO\)/.test(cv3) && /Sky\.compose\(ctx, skyO\)/.test(wv3) && /Sky\.rim\(ctx, skyO, rp\)/.test(cv3) && /Sky\.rim\(ctx, skyO, rp\)/.test(wv3), 'cabview.js và winview.js gọi Sky.compose và Sky.rim');
-    ok(/SHW && plan\.cols/.test(cv3) && /shadowE\(/.test(wv3) && /Sky\.face\(skyO, col\)/.test(wv3) && /railC/.test(cv3) && /railGlint\(skyO\)/.test(cv3), 'bóng cột (cabview), bóng nhà/cây/cột và mặt nhà (winview), ray ánh nắng (cabview) đã nối vào'); }
+  { const fs = require('fs'), cv3 = fs.readFileSync(path.join(DRIVE, 'cabview.js'), 'utf8');
+    ok(!/Phú Sĩ/.test(cv3), 'đã bỏ núi Phú Sĩ khỏi cabview.js (quyết định 2026-12-01)');
+    ok(/root\.Sky\.fog\(ctx/.test(cv3) && /Sky\.storm\(W, T/.test(cv3), 'cabview.js gọi Sky.fog và Sky.storm');
+    ok(/Sky\.compose\(ctx, skyO\)/.test(cv3) && /Sky\.rim\(ctx, skyO, rp\)/.test(cv3), 'cabview.js gọi Sky.compose và Sky.rim');
+    ok(/SHW && plan\.cols/.test(cv3) && /railC/.test(cv3) && /railGlint\(skyO\)/.test(cv3), 'bóng cột (cabview), ray ánh nắng (cabview) đã nối vào'); }
 }
 if (section('25c. ATC và vật cản lấy từ lịch toàn quốc: tàu đang rẽ vào ga có đường tránh (trong 2,5 km tới vạch dừng) không chắn tàu thông qua')) {
   const LNs = window.LINES, Lt = LNs.toh, NC = window.NatCat;

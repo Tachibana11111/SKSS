@@ -382,3 +382,16 @@ Nguồn và phân tích từng nét: `docs/data/haisen/tokaido_plan.html` (sinh 
 - **Trụ cầu cạn:** đoạn trên cao (`v`) và cầu (`b`) có hai cột + xà mũ cách 30 m (lưới tuyệt đối), chỉ vẽ phần nằm NGOÀI hình chiếu mặt cầu (cắt `evenodd`) để không xuyên mặt cầu khi đường cong. [?] chưa xác nhận bằng mắt ở đường cong gắt.
 - **Biển tên ga mới (`StnRoof.drawSign`, 13/12/2026) [I: người dùng chốt qua mockup `docs/mockups/bien_ten_ga*.html`]:** hộp đèn hai mặt treo SONG SONG đường ray giữa sân ga, đáy cao 3,8 m, dài 4 m, cao 1,25 m, hai ty mảnh treo từ mái 5,4 m, thân hộp đen kín (không hở giữa hai mặt). **Mỗi sân ga một biển, cùng vị trí dọc đường** (đối xứng). Mặt biển: logo JR (assets/jr_*.png theo công ty), kanji, hiragana (`STATION_KANA`), romaji (`en`), dải màu tuyến + móc mũi tên hai đầu, tên ga kề; mặt sau là bản đảo của mặt trước. **Hướng mặt (đã từng bị lật gương):** bên nào thấy theo vị trí TRÊN MÀN HÌNH (`P(xc,2,zc)[0] < c.cx`) chứ không theo dấu của toạ độ sân ga, vì toạ độ ga tính từ đường của ta. Biển vẽ cho mọi ga (cả ga không dừng), các vị trí cách vạch dừng 70/170/270 m phía trước và 30 m phía sau; không còn biển vuông góc và cột đồng hồ thừa ngoài sân ga (lọc theo `pb`/`pf`). Biển không dịch (giống biển thật: luôn Nhật + romaji), nên không có chuỗi `_t` mới. Màu tuyến/công ty là suy đoán theo km từng tuyến [?].
 - **Chưa làm / hạn chế [?]:** cảnh 3D Three.js không đụng; hộp mái chỉ vẽ mặt dưới; sân đảo giữa hai đường chỉ có một biển; chi phí vẽ: ga lớn khoảng +4 ms/khung (đo thô).
+
+## Bỏ cửa sổ hành khách và nền sáng của bản đồ (27/12/2026)
+
+- `winview.js` đã xoá; `Strips.prepare` / `Strips.tile` (chỉ nó dùng) cũng bỏ. Mọi chỗ nhắc `winview.js`, `WinView` hay "cửa sổ bên" ở các mục phía trên là lịch sử, không còn đúng.
+- `Sky` giờ chỉ buồng lái gọi; `Sky.face` và cờ `flip` còn trong `sky.js` nhưng không nơi nào trong game dùng.
+- `natmap.js` chỉ còn nền tối (bỏ `V.light`, nút đổi nền, cài đặt `natLight`). `SLOT_NATP` trong `fullui.js` cao 352 px (trước 232).
+- Ô bản đồ toàn quốc (`NatMap.drawMini`) bám tàu ta ngay từ đầu (trước đó hai lệnh `V.sel = null; V.fit = true` bị lọt vào chú thích nên ô hiện cả nước tới khi mở bản đồ lớn). Vòng quanh tàu ta chỉ nở giãn khi bản đồ toàn quốc là khung chính; ở ô nhỏ đứng yên.
+
+## Bố cục bảng điều khiển mới (27/12/2026)
+
+- Trái → phải trong `fullui.js`: bản đồ toàn quốc 284×284 (`SLOT_NATP`, cần ATC ở dưới) · cần phanh · đồng hồ · cần ga · nút điều khiển + TIMS · điện đàm (x = 1460, rộng 448).
+- Bản đồ nhìn từ trên đè lên khung chính: `TOPV_L` (góc trên trái), tàu kiểm tra dùng `TOPV_R` (góc dưới phải, tránh hai bảng đo). Không còn ghi bán kính. Ô hướng dẫn nằm dưới nó.
+- Bỏ nút và phím O ẩn/hiện điện đàm (`ui.radio`). Bỏ luôn chế độ tập trung (`ui.focus`): đã không còn phím hay nút nào bật được.

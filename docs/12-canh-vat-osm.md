@@ -67,7 +67,7 @@ Bố cục do người dùng phác và chốt (mockup `docs/mockups/catenary_sup
 - Các làn cách nhau < 2 m (chưa tách khỏi ghi) coi là một làn.
 - Test: mục 33b (13 trường hợp + 4800 bố cục ngẫu nhiên: cột không nằm giữa dây, mọi đường đều có chỗ treo).
 
-**Chưa có / hạn chế:** chưa có dữ liệu loại giá ở từng đoạn thật; chưa mô phỏng dây cứng trong hầm, cột đổi kiểu ở đoạn chuyển compound sang simple; khung cửa sổ hành khách (`winview.js`) vẫn dùng cột OSM.
+**Chưa có / hạn chế:** chưa có dữ liệu loại giá ở từng đoạn thật; chưa mô phỏng dây cứng trong hầm, cột đổi kiểu ở đoạn chuyển compound sang simple.
 
 ## Mặt đầu/đuôi tàu ướm theo mũi tàu (2026-11-14)
 
@@ -83,7 +83,7 @@ Trước đây tàu ngược chiều, tàu phía trước, tàu vượt và tàu
 
 ## Nền đất: tấm bê tông và hàng rào thép (2026-11-15)
 
-Đoạn đường trên **nền đất** (kết cấu `g`; không phải cầu cạn `v`, cầu `b`, hầm `t`, và không ở vùng ga) có hai thứ mới trong khung buồng lái (`cabview.js`) và cửa sổ hành khách (`winview.js`); luật nằm ở `Sim.slabAt` / `Sim.fenceAt` (`sim.js`):
+Đoạn đường trên **nền đất** (kết cấu `g`; không phải cầu cạn `v`, cầu `b`, hầm `t`, và không ở vùng ga) có hai thứ mới trong khung buồng lái (`cabview.js`); luật nằm ở `Sim.slabAt` / `Sim.fenceAt` (`sim.js`):
 
 - **Tấm bê tông nằm dưới lớp đá dăm:** rộng từ chân hàng rào trái tới chân hàng rào phải (đường đôi 14,1 m, đường đơn 9,8 m), màu bê tông xám (RGB ≈ 142,142,136 ban ngày). **Lớp đá dăm có tà vẹt vẽ đè lên không đổi**: dải ±2,1 m quanh tim mỗi đường, màu nền sẫm của đường ray, dùng chung với ga, cầu cạn và cầu. Cầu, hầm và ga không có tấm bê tông.
 - **Hàng rào thép:** cao `FENCE_H` = 3,6 m (ngang tàu), mắt lưới mờ để vẫn thấy cảnh phía sau, cọc mỗi 5 m. **Nằm ngoài cột giá đỡ điện, cách cột `FENCE_OFF` = 1,0 m.** Cột giá đỡ nằm ở `xr + 1,0` = **3,9 m** cách tim đường ngoài cùng (2,9 m là mép hành lang) nên hàng rào ở 4,9 m: đường đôi rộng 14,1 m giữa hai hàng rào, đường đơn 9,8 m. (Bản mockup đầu ghi cột ở 2,9 m là nhầm mép hành lang với vị trí cột.)

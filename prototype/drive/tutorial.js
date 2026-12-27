@@ -7,7 +7,7 @@
   };
   const dist = (W, T) => { const j = root.Sim.nextTarget(T); return T.M[j].s - T.x; };
   const LESSONS = [
-    { id: 'basic', title: _t('Bài 1 · Khởi hành, lái, dừng đúng vạch'), line: 'tsk', from: 15, to: 16, diff: 'easy', weather: 'clear', seed: 11, radio: false,
+    { id: 'basic', title: _t('Bài 1 · Khởi hành, lái, dừng đúng vạch'), line: 'tsk', from: 15, to: 16, diff: 'easy', weather: 'clear', seed: 11,
       steps: [
         { text: _t('Trưởng tàu sẽ tự đóng cửa sau khoảng 10 giây. Chờ các toa trong bảng TIMS chuyển sang màu xanh.'), hint: 'TIMS', check: (W, T) => T.door === 'closed' },
         { text: _t('Các toa đã xanh. Cần phanh đang ở B7: nhấn S nhiều lần để hạ về N, rồi nhấn ↓ để kéo cần ga. Tàu sẽ khởi hành.'), hint: 'S, ↓', check: (W, T) => T.phase === 'run' },
@@ -52,7 +52,7 @@
   function cfg(i) {
     const L = LESSONS[i], rec = pickTrain(L.from, L.to); if (!rec) return null;
     S.lesson = i; S.step = 0; S.st = {}; S.passedAt = -1; S.banner = '';
-    return { radio: L.radio !== false, lineId: L.line, rec, from: L.from, to: L.to, diff: L.diff, weather: L.weather, seed: L.seed, events: false, lead: !!L.lead, title: L.title };
+    return { lineId: L.line, rec, from: L.from, to: L.to, diff: L.diff, weather: L.weather, seed: L.seed, events: false, lead: !!L.lead, title: L.title };
   }
   function active() { return S.lesson >= 0 && S.lesson < LESSONS.length; }
   function enter(W, T) { const st = LESSONS[S.lesson].steps[S.step]; S.st = {}; if (st.init) st.init(S.st); if (st.onEnter) st.onEnter(W, T); S.enteredAt = W.t; S.entered = true; }
@@ -66,20 +66,25 @@
     if (st.check(W, T, S.st)) { S.passedAt = now; S.banner = ''; }
   }
   function skip(W, T) { if (!active()) return; const L = LESSONS[S.lesson]; if (S.step < L.steps.length) { S.step++; S.entered = false; S.passedAt = -1; S.banner = ''; if (S.step >= L.steps.length) S.done[L.id] = true; } }
-  // ngắt dòng theo bề rộng: chữ La-tinh theo từ, chữ Nhật/Hán theo từng ký tự (không có dấu cách); từ dài quá bề rộng thì cắt theo ký tự
+  // ngắt dòng theo bề rộng: chữ La-tinh theo từ, chữ Nhật/Hán theo từng ký tự (không có dấu cách); từ dài quá bề rộng thì cắt theo ký tự.
+  // Cấm tắc (kinsoku): dấu câu / ngoặc đóng không đứng đầu dòng (kéo chữ liền trước xuống theo), ngoặc mở không đứng cuối dòng.
   function wrapLines(ctx, text, maxW) {
     const toks = String(text).match(/[\u3000-\u9FFF\uFF00-\uFFEF]|[^\s\u3000-\u9FFF\uFF00-\uFFEF]+|\s+/g) || [], out = []; let line = '';
     const fit = t => ctx.measureText(t).width <= maxW;
     for (const tk of toks) {
       if (/^\s+$/.test(tk)) { if (line) line += ' '; continue; }
       if (fit(line + tk)) { line += tk; continue; }
+      let carry = '';      // phần cuối dòng hiện tại phải xuống cùng chữ mới
+      { const last = /(?:[\u3000-\u9FFF\uFF00-\uFFEF]|[^\s\u3000-\u9FFF\uFF00-\uFFEF]+)\s*$/, take = () => { const m = last.exec(line); if (!m || !line.slice(0, m.index).trim()) return false; carry = m[0] + carry; line = line.slice(0, m.index); return true; };
+        if (/^[、。，．・：；！？）」』】〕％ー:;!?)%]/.test(tk)) take(); while (/[（「『【〔(]\s*$/.test(line) && take()); }
       if (line.trim()) { out.push(line.trimEnd()); line = ''; }
-      if (fit(tk)) { line = tk; continue; }
+      if (fit(carry + tk)) { line = carry + tk; continue; }
+      if (carry) line = carry;
       for (const ch of tk) { if (fit(line + ch)) line += ch; else { out.push(line); line = ch; } }
     }
     if (line.trim()) out.push(line.trimEnd()); return out;
   }
-  // ô hướng dẫn (viền vàng): đặt dưới khung điện đàm; ph = chiều cao ô; chữ thân bài tự chọn cỡ lớn nhất vừa ô, dòng dài thì xuống dòng (cả ba ngôn ngữ)
+  // ô hướng dẫn (viền vàng): đặt dưới bản đồ nhìn từ trên; ph = chiều cao ô; chữ thân bài tự chọn cỡ lớn nhất vừa ô, dòng dài thì xuống dòng (cả ba ngôn ngữ)
   function draw(ctx, px, py, pw, W, T, ph) {
     if (!active()) return; const L = LESSONS[S.lesson], n = L.steps.length, done = S.step >= n, h = ph || 112, pad = 14, mw = pw - 2 * pad;
     ctx.save(); ctx.fillStyle = 'rgba(14,22,34,.92)'; ctx.strokeStyle = '#ffc247'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(px, py, pw, h, 10); ctx.fill(); ctx.stroke();

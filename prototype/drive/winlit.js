@@ -1,5 +1,5 @@
 // Ô cửa sổ sáng đèn của các đoàn tàu (cam trước/sau, 2D view) khi trời tối, trong hầm hoặc mưa tuyết dày.
-// Vị trí các ô lấy từ chính dải ảnh toa (điểm ảnh tối trong thân toa, cùng cách đo kích cỡ cửa sổ ở winview.js), lưu theo từng dải để dùng lại; nếu ảnh không đọc được điểm ảnh (mở bằng file://) thì bỏ qua êm.
+// Vị trí các ô lấy từ chính dải ảnh toa (điểm ảnh tối trong thân toa, điểm ảnh tối, quy ra mét theo pxPerMeter), lưu theo từng dải để dùng lại; nếu ảnh không đọc được điểm ảnh (mở bằng file://) thì bỏ qua êm.
 (function (root) {
   const hs = (a, b) => { const x = Math.sin(a * 12.9898 + (b || 0) * 78.233) * 43758.5453; return x - Math.floor(x); };
   function detect(sp) {

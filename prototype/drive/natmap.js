@@ -13,7 +13,7 @@
   const SHARED = { jts: [[0, 2, 'tohoku']], hok: [[0, 2, 'tohoku'], [2, 5, 'joetsu']], yam: [[0, 8, 'tohoku']], aki: [[0, 17, 'tohoku']] };      // đoạn đi chung: lấy màu tuyến cha
   const MEDIUM = ['Omiya', 'Takasaki', 'Fukushima', 'Morioka', 'Shin-Osaka', 'Hakata', 'Shin-Aomori'];
   const KX = Math.cos(36.5 * Math.PI / 180), BYKEY = {}; for (const s of SEGS) BYKEY[s.key] = s;
-  const V = { cx: 138.5, cy: 37.4, s: 44, light: false, sel: null, drag: null, rect: [0, 0, 1, 1], ready: false };
+  const V = { cx: 138.5, cy: 37.4, s: 44, sel: null, drag: null, rect: [0, 0, 1, 1], ready: false };
   let ST = null, CAT = null;
   const NC = () => root.NatCat;
 
@@ -89,80 +89,79 @@
 
   function draw(ctx, x, y, w, h, W, T, o) {
     if (!ST && !build()) { ctx.fillStyle = '#0b0f14'; ctx.fillRect(x, y, w, h); return; }
-    const r = V.rect = [x, y, w, h], dk = !V.light, txt0 = o.txt, btn0 = o.button, mini = !!o.mini, U = mini ? 1 : 1.35;      // U: hệ số phóng chữ và phần tử (bản đồ lớn dễ đọc hơn; ô nhỏ giữ nguyên)
+    const r = V.rect = [x, y, w, h], txt0 = o.txt, btn0 = o.button, mini = !!o.mini, U = mini ? 1 : 1.35;      // U: hệ số phóng chữ và phần tử (bản đồ lớn dễ đọc hơn; ô nhỏ giữ nguyên)
     const txt = U === 1 ? txt0 : (t, tx, ty, col, f, al) => txt0(t, tx, ty, col, f ? f.replace(/(\d+)px/, (m, n) => Math.round(n * U) + 'px') : f, al), btn = (bx0, by0, bw0, bh0, lab, fn, on, col, fs, icon) => btn0(bx0, by0, Math.round(bw0 * U), Math.round(bh0 * U), lab, fn, on, col, Math.round((fs || 12) * U), icon, true);
     NC().step(W); const H = W.haz || { cells: [], quakes: [] }, wt = W.t, kmPx = V.s / 111;
     if (!V.fit) { V.fit = true; V.s = h / 15.5; V.cx = 137.6; V.cy = 38.0; }
     ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
-    // nền đất liền (≈ 8.700 điểm, chiếm ~85% thời gian vẽ bản đồ): chỉ vẽ lại khi bản đồ dời/phóng/đổi nền; còn lại dán từ canvas đệm
+    // nền đất liền (≈ 8.700 điểm, chiếm ~85% thời gian vẽ bản đồ): chỉ vẽ lại khi bản đồ dời/phóng; còn lại dán từ canvas đệm
     const land = (c, rr) => {
-    c.fillStyle = dk ? '#0d1a28' : '#cfe3f3'; c.fillRect(rr[0], rr[1], rr[2], rr[3]);
+    c.fillStyle = '#0d1a28'; c.fillRect(rr[0], rr[1], rr[2], rr[3]);
     const M = root.JPMAP; if (M) {
       c.beginPath(); for (const p of M) for (const ring of p.r) { for (let i = 0; i < ring.length; i += 2) { const q = P(ring[i] / 1000, ring[i + 1] / 1000, rr); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.closePath(); }
-      c.fillStyle = dk ? '#1c2b3b' : '#f3f0e6'; c.fill('evenodd'); c.strokeStyle = dk ? '#2c3f54' : '#c9c4b4'; c.lineWidth = 0.8; c.stroke();
+      c.fillStyle = '#1c2b3b'; c.fill('evenodd'); c.strokeStyle = '#2c3f54'; c.lineWidth = 0.8; c.stroke();
     }
     const NT = root.JPMAP_NT; if (NT) {      // Lãnh thổ phương Bắc (Nhật coi là của mình, Nga quản lý): tô nhạt hơn, viền nét đứt
       c.beginPath(); for (const p of NT) { const ring = p.r; for (let i = 0; i < ring.length; i += 2) { const q = P(ring[i] / 1000, ring[i + 1] / 1000, rr); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.closePath(); }
-      c.fillStyle = dk ? 'rgba(28,43,59,.55)' : 'rgba(243,240,230,.6)'; c.fill(); c.save(); c.setLineDash([3, 2]); c.strokeStyle = dk ? '#4d647c' : '#a59f8c'; c.lineWidth = 0.9; c.stroke(); c.restore();
+      c.fillStyle = 'rgba(28,43,59,.55)'; c.fill(); c.save(); c.setLineDash([3, 2]); c.strokeStyle = '#4d647c'; c.lineWidth = 0.9; c.stroke(); c.restore();
     }
     };
-    const SC = typeof QS === 'number' ? QS : 1, lk = [x, y, w, h, V.cx.toFixed(5), V.cy.toFixed(5), V.s.toFixed(3), dk ? 1 : 0, SC].join('|'), LCs = V._land || (V._land = {}), LC = LCs[mini ? 1 : 0] || (LCs[mini ? 1 : 0] = {});
+    const SC = typeof QS === 'number' ? QS : 1, lk = [x, y, w, h, V.cx.toFixed(5), V.cy.toFixed(5), V.s.toFixed(3), SC].join('|'), LCs = V._land || (V._land = {}), LC = LCs[mini ? 1 : 0] || (LCs[mini ? 1 : 0] = {});
     if (typeof document !== 'undefined' && document.createElement && document.createElement.call) {
       if (LC.key !== lk) { if (!LC.cv) LC.cv = document.createElement('canvas'); const pw = Math.max(1, Math.round(w * SC)), ph = Math.max(1, Math.round(h * SC)); if (LC.cv.width !== pw || LC.cv.height !== ph) { LC.cv.width = pw; LC.cv.height = ph; } const g = LC.cv.getContext('2d'); g.setTransform(SC, 0, 0, SC, 0, 0); g.clearRect(0, 0, w, h); land(g, [0, 0, w, h]); LC.key = lk; }
       ctx.drawImage(LC.cv, x, y, w, h);
     } else land(ctx, r);
     for (const cl of H.cells) { if (wt < cl.t0 || wt > cl.t1) continue; const q = P(cl.lon, cl.lat, r), rad = cl.r * kmPx; if (q[0] + rad < x || q[0] - rad > x + w || q[1] + rad < y || q[1] - rad > y + h) continue;
       const col = cl.kind === 'rain' ? '59,130,246' : cl.kind === 'snow' ? '226,238,255' : '170,180,190'; ctx.fillStyle = 'rgba(' + col + ',.2)'; ctx.beginPath(); ctx.arc(q[0], q[1], rad, 0, 7); ctx.fill();
-      ctx.strokeStyle = 'rgba(' + col + ',.6)'; ctx.lineWidth = 1; ctx.setLineDash(cl.kind === 'wind' ? [5, 4] : []); ctx.stroke(); ctx.setLineDash([]); txt(cl.kind === 'rain' ? _t('mưa lớn') : cl.kind === 'snow' ? _t('tuyết') : _t('gió mạnh'), q[0], q[1] + 4, dk ? 'rgba(220,235,255,.9)' : 'rgba(20,40,80,.9)', '11px system-ui', 'center'); }
+      ctx.strokeStyle = 'rgba(' + col + ',.6)'; ctx.lineWidth = 1; ctx.setLineDash(cl.kind === 'wind' ? [5, 4] : []); ctx.stroke(); ctx.setLineDash([]); txt(cl.kind === 'rain' ? _t('mưa lớn') : cl.kind === 'snow' ? _t('tuyết') : _t('gió mạnh'), q[0], q[1] + 4, 'rgba(220,235,255,.9)', '11px system-ui', 'center'); }
     const z = Math.min(1.8, Math.max(0.8, Math.sqrt(V.s / 44)));
     for (const sg of SEGS) { const L = root.LINES[sg.line]; if (!L) continue; ctx.beginPath(); for (let i = sg.a; i <= sg.b && i < L.stations.length; i++) { if (i > sg.a && root.Layout && L.meta && L.meta.refugeInfo) for (const w of L.meta.refugeInfo) if (w.km > L.stations[i - 1].km && w.km < L.stations[i].km) { const qw = P(w.lon, w.lat, r); ctx.lineTo(qw[0], qw[1]); } const q = P(L.stations[i].lon, L.stations[i].lat, r); i === sg.a ? ctx.moveTo(q[0], q[1]) : ctx.lineTo(q[0], q[1]); }
-      ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = dk ? 'rgba(255,255,255,.55)' : 'rgba(0,0,0,.4)'; ctx.lineWidth = 5.4 * z * (U > 1 ? 1.2 : 1); ctx.stroke(); ctx.strokeStyle = sg.col; ctx.lineWidth = 3.2 * z * (U > 1 ? 1.2 : 1); ctx.stroke(); }
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 5.4 * z * (U > 1 ? 1.2 : 1); ctx.stroke(); ctx.strokeStyle = sg.col; ctx.lineWidth = 3.2 * z * (U > 1 ? 1.2 : 1); ctx.stroke(); }
     // ga: Tokyo to (pha màu cả 10 tuyến), ga rẽ nhánh/đổi tuyến vừa, còn lại nhỏ
     const names = Object.keys(ST), lab = V.s > 120;
     for (const en of names) { const s = ST[en], q = P(s.lon, s.lat, r); if (q[0] < x - 20 || q[0] > x + w + 20 || q[1] < y - 20 || q[1] > y + h + 20) continue;
       const rad = (s.big ? 8 : s.mid ? 5.2 : 3.2) * z * (U > 1 ? 1.3 : 1);
       if (s.big) { const n = SEGS.length; for (let k = 0; k < n; k++) { ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.arc(q[0], q[1], rad, k / n * 6.2832 - 1.5708, (k + 1) / n * 6.2832 - 1.5708); ctx.closePath(); ctx.fillStyle = SEGS[k].col; ctx.fill(); } ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(q[0], q[1], rad, 0, 7); ctx.stroke(); }
-      else { ctx.beginPath(); ctx.arc(q[0], q[1], rad, 0, 7); ctx.fillStyle = s.col; ctx.fill(); ctx.strokeStyle = dk ? '#fff' : '#223'; ctx.lineWidth = 1.2; ctx.stroke(); }
+      else { ctx.beginPath(); ctx.arc(q[0], q[1], rad, 0, 7); ctx.fillStyle = s.col; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke(); }
       if (V.sel && V.sel.jp === s.jp) { ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(q[0], q[1], rad + 4, 0, 7); ctx.stroke(); }
       if (s.big || s.mid || lab || (V.sel && V.sel.jp === s.jp)) {
-        const col = dk ? '#e8eef5' : '#1b2633', kana = I18N.lang === 'ja' && root.STATION_KANA && root.STATION_KANA[s.jp];
+        const col = '#e8eef5', kana = I18N.lang === 'ja' && root.STATION_KANA && root.STATION_KANA[s.jp];
         if (kana) txt(kana, q[0] + rad + 4, q[1] + 3 - (s.big ? 13 : 11) * U, col, '7px system-ui');      // furigana phía trên chữ kanji
         txt(_s(s), q[0] + rad + 4, q[1] + 4, col, (s.big ? 'bold 13px' : '11px') + ' system-ui'); } }
     // điểm cứu hộ (定点) trong hầm Seikan (cực bắc Honshu: mũi Tappi, cực nam Hokkaido: mũi Yoshioka): hình thoi xanh, nhãn khi phóng to
     { const seen = new Set(); for (const sg of SEGS) { const L = root.LINES[sg.line]; if (!L || !L.meta || !L.meta.refugeInfo || seen.has(sg.line)) continue; seen.add(sg.line);
       for (const rf of L.meta.refugeInfo) { const q = P(rf.lon, rf.lat, r); if (q[0] < x - 20 || q[0] > x + w + 20 || q[1] < y - 20 || q[1] > y + h + 20) continue; const rad = 3.6 * z * (U > 1 ? 1.3 : 1);
-        ctx.save(); ctx.translate(q[0], q[1]); ctx.rotate(Math.PI / 4); ctx.fillStyle = '#4cd68a'; ctx.strokeStyle = dk ? '#fff' : '#223'; ctx.lineWidth = 1.2; ctx.fillRect(-rad, -rad, rad * 2, rad * 2); ctx.strokeRect(-rad, -rad, rad * 2, rad * 2); ctx.restore();
-        if (lab) { const nm = root.Layout.refugeName(rf), cl = dk ? '#9ff0c0' : '#145a35'; if (nm.kana) txt(nm.kana, q[0] + rad + 6, q[1] - 7 * U, cl, '7px system-ui'); txt(nm.name, q[0] + rad + 6, q[1] + 4, cl, '11px system-ui'); } } } }
+        ctx.save(); ctx.translate(q[0], q[1]); ctx.rotate(Math.PI / 4); ctx.fillStyle = '#4cd68a'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.fillRect(-rad, -rad, rad * 2, rad * 2); ctx.strokeRect(-rad, -rad, rad * 2, rad * 2); ctx.restore();
+        if (lab) { const nm = root.Layout.refugeName(rf), cl = '#9ff0c0'; if (nm.kana) txt(nm.kana, q[0] + rad + 6, q[1] - 7 * U, cl, '7px system-ui'); txt(nm.name, q[0] + rad + 6, q[1] + 4, cl, '11px system-ui'); } } } }
     // tàu: tam giác chỉ hướng
     const tr = gather(W, T), hits = []; V.trains = hits; V.all = tr;      // V.all: mọi đoàn đang có trên bản đồ (kể cả ngoài khung nhìn) cho ô tìm tàu
     for (const t of tr) { const q = P(t.s.lon, t.s.lat, r); if (q[0] < x - 20 || q[0] > x + w + 20 || q[1] < y - 20 || q[1] > y + h + 20) continue; const ang = Math.atan2(t.s.dy, t.s.dx), sz = (t.me ? 8.5 : 5.2) * z * (U > 1 ? 1.3 : 1);
       if (t.held) { ctx.strokeStyle = 'rgba(255,80,60,.9)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(q[0], q[1], 9 * z, 0, 7); ctx.stroke(); }
       const shk = t.d && wt - (t.d.shake - W.trip.t0 * 0 ) < 6 && t.d.shake > -1e8 && wt >= t.d.shake ? (Math.random() - 0.5) * 4 : 0; q[0] += shk; q[1] += shk;
-      ctx.save(); ctx.translate(q[0], q[1]); ctx.rotate(ang); ctx.beginPath(); ctx.moveTo(sz, 0); ctx.lineTo(-sz * 0.8, sz * 0.7); ctx.lineTo(-sz * 0.8, -sz * 0.7); ctx.closePath(); ctx.fillStyle = t.s.dwell || !t.s.moving && !t.me ? (dk ? '#8896a6' : '#6b7886') : t.col; ctx.fill(); ctx.strokeStyle = t.me ? '#fff' : dk ? 'rgba(255,255,255,.85)' : 'rgba(20,30,40,.85)'; ctx.lineWidth = t.me ? 2.2 : 1; ctx.stroke(); ctx.restore();
-      if (t.me || t.fgn) { const k = 1 + 0.25 * Math.sin(performance.now() / 300); ctx.strokeStyle = t.fgn ? 'rgba(74,163,255,.95)' : 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(q[0], q[1], 15 * z * k, 0, 7); ctx.stroke(); }
+      ctx.save(); ctx.translate(q[0], q[1]); ctx.rotate(ang); ctx.beginPath(); ctx.moveTo(sz, 0); ctx.lineTo(-sz * 0.8, sz * 0.7); ctx.lineTo(-sz * 0.8, -sz * 0.7); ctx.closePath(); ctx.fillStyle = t.s.dwell || !t.s.moving && !t.me ? ('#8896a6') : t.col; ctx.fill(); ctx.strokeStyle = t.me ? '#fff' : 'rgba(255,255,255,.85)'; ctx.lineWidth = t.me ? 2.2 : 1; ctx.stroke(); ctx.restore();
+      if (t.me || t.fgn) { const k = mini ? 1 : 1 + 0.25 * Math.sin(performance.now() / 300);      // vòng chỉ nở giãn khi bản đồ toàn quốc là khung chính; ở ô nhỏ đứng yên
+        ctx.strokeStyle = t.fgn ?'rgba(74,163,255,.95)' : 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(q[0], q[1], 15 * z * k, 0, 7); ctx.stroke(); }
       hits.push({ x: q[0], y: q[1], t }); }
     for (const qk of H.quakes) { const age = wt - qk.t; if (age < 0 || age > 420) continue; const q = P(qk.lon, qk.lat, r), fade = Math.max(0, Math.min(1, (420 - age) / 120)), rp = NC().VP * age * kmPx, rs = NC().VS * age * kmPx;
       ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(255,210,74,' + 0.85 * fade + ')'; ctx.beginPath(); ctx.arc(q[0], q[1], rp, 0, 7); ctx.stroke(); ctx.lineWidth = 2.6; ctx.strokeStyle = 'rgba(255,70,50,' + 0.9 * fade + ')'; ctx.beginPath(); ctx.arc(q[0], q[1], rs, 0, 7); ctx.stroke();
       ctx.strokeStyle = '#ff3b30'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(q[0] - 7, q[1] - 7); ctx.lineTo(q[0] + 7, q[1] + 7); ctx.moveTo(q[0] + 7, q[1] - 7); ctx.lineTo(q[0] - 7, q[1] + 7); ctx.stroke();
-      txt(_t('ĐỘNG ĐẤT M') + qk.mag.toFixed(1) + _t(' · sâu ') + Math.round(qk.depth) + ' km · shindo ~' + Math.max(1, Math.round(NC().shindoAt(qk, 0))), q[0] + 12, q[1] - 10, dk ? '#ff8a7a' : '#a01808', 'bold 12px system-ui');
-      txt(_t('sóng P (vàng, đi trước) · sóng S (đỏ, theo sau)'), q[0] + 12, q[1] + 6, dk ? '#e8d27a' : '#665500', '10px system-ui'); }
+      txt(_t('ĐỘNG ĐẤT M') + qk.mag.toFixed(1) + _t(' · sâu ') + Math.round(qk.depth) + ' km · shindo ~' + Math.max(1, Math.round(NC().shindoAt(qk, 0))), q[0] + 12, q[1] - 10, '#ff8a7a', 'bold 12px system-ui');
+      txt(_t('sóng P (vàng, đi trước) · sóng S (đỏ, theo sau)'), q[0] + 12, q[1] + 6, '#e8d27a', '10px system-ui'); }
     if (!mini) {
     // chú giải và nút
-    const bwU = Math.round(120 * U), bx = x + w - 390 - bwU, lx = x + 14, rowH = Math.round(17 * U); let ly = y + h - 14 - SEGS.length * rowH; ctx.fillStyle = dk ? 'rgba(8,12,18,.78)' : 'rgba(255,255,255,.82)'; ctx.fillRect(lx - 8, ly - 20 * U, Math.round(150 * U), SEGS.length * rowH + 26 * U);
+    const bwU = Math.round(120 * U), bx = x + w - 390 - bwU, lx = x + 14, rowH = Math.round(17 * U); let ly = y + h - 14 - SEGS.length * rowH; ctx.fillStyle = 'rgba(8,12,18,.78)'; ctx.fillRect(lx - 8, ly - 20 * U, Math.round(150 * U), SEGS.length * rowH + 26 * U);
     if (o.pick) { const sw = 150, sh = 28, gy = Math.round(6 * U), y2 = ly - Math.round(20 * U) - Math.round(sh * U) - gy, y1 = y2 - Math.round(sh * U) - gy;      // hai ô chọn có tìm kiếm (ga, tàu) rộng bằng ô chú giải, nằm ngay trên nó
       btn(lx - 8, y1, sw, sh, _t('Tìm ga…'), () => o.pick('station', { x: lx - 8, y: y1, w: Math.round(sw * U), h: Math.round(sh * U) }), true, '#2a6fd6', 12, 'search');
       btn(lx - 8, y2, sw, sh, _t('Tìm tàu…'), () => o.pick('train', { x: lx - 8, y: y2, w: Math.round(sw * U), h: Math.round(sh * U) }), true, '#2a6fd6', 12, 'search'); }
-    txt(_t('Tuyến'), lx, ly - 4, dk ? '#8aa0b5' : '#445', 'bold 11px system-ui'); for (const sg of SEGS) { ctx.fillStyle = sg.col; ctx.fillRect(lx, ly + 6 * U, 22 * U, 5 * U); txt(I18N.lang === 'ja' && SEGJA[sg.key] || sg.name, lx + 30 * U, ly + 12 * U, dk ? '#e8eef5' : '#1b2633', '11px system-ui'); ly += rowH; }
-    // ba nút vuông ở góc trên phải: định vị tàu của tôi · nền sáng/tối · đóng (D); biểu tượng vẽ bằng nét
+    txt(_t('Tuyến'), lx, ly - 4, '#8aa0b5', 'bold 11px system-ui'); for (const sg of SEGS) { ctx.fillStyle = sg.col; ctx.fillRect(lx, ly + 6 * U, 22 * U, 5 * U); txt(I18N.lang === 'ja' && SEGJA[sg.key] || sg.name, lx + 30 * U, ly + 12 * U, '#e8eef5', '11px system-ui'); ly += rowH; }
+    // hai nút vuông ở góc trên phải: định vị tàu của tôi · đóng (D); biểu tượng vẽ bằng nét
     const sq = 32, ss = Math.round(sq * U), ex = x + w - ss - 10, ey = y + 10, ic = (px, py, col, fn) => {
       ctx.save(); ctx.translate(px + ss / 2, py + ss / 2); ctx.scale(U, U); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2; ctx.lineCap = 'round'; fn(0, 0); ctx.restore(); };
     btn(ex, ey, sq, sq, '', () => { o.close(); }, true, '#7a2d2d', 13);
     ic(ex, ey, '#fff', (cx, cy) => { ctx.beginPath(); ctx.moveTo(cx - 7, cy - 7); ctx.lineTo(cx + 7, cy + 7); ctx.moveTo(cx + 7, cy - 7); ctx.lineTo(cx - 7, cy + 7); ctx.stroke(); });
-    const lx2 = ex - ss - 8; btn(lx2, ey, sq, sq, '', () => { V.light = !V.light; o.save && o.save(V.light); }, false, null, 13);
-    ic(lx2, ey, '#dbe6f2', (cx, cy) => { ctx.beginPath(); ctx.arc(cx, cy, 9, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(cx, cy, 9, Math.PI / 2, Math.PI * 1.5); ctx.closePath(); ctx.fill(); });
-    const px2 = lx2 - ss - 8; btn(px2, ey, sq, sq, '', () => { const me = tr.find(t => t.me); if (me) { V.cx = me.s.lon; V.cy = me.s.lat; V.s = Math.max(V.s, 160); } }, true, '#2a8f5a', 13);
+    const px2 = ex - ss - 8; btn(px2, ey, sq, sq, '', () => { const me = tr.find(t => t.me); if (me) { V.cx = me.s.lon; V.cy = me.s.lat; V.s = Math.max(V.s, 160); } }, true, '#2a8f5a', 13);
     ic(px2, ey, '#fff', (cx, cy) => { ctx.beginPath(); ctx.arc(cx, cy, 6.5, 0, 7); ctx.stroke(); ctx.beginPath(); for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) { ctx.moveTo(cx + dx * 9, cy + dy * 9); ctx.lineTo(cx + dx * 13, cy + dy * 13); } ctx.stroke(); ctx.beginPath(); ctx.arc(cx, cy, 2, 0, 7); ctx.fill(); });
-    txt(_t('BẢN ĐỒ TOÀN QUỐC · ') + hhmm(W.trip.t0 + W.t) + _t(' · con lăn: zoom · kéo: di chuyển · bấm ga/tàu: chi tiết'), x + 14, y + 22, dk ? '#cfe0f0' : '#1b2633', 'bold 13px system-ui');
+    txt(_t('BẢN ĐỒ TOÀN QUỐC · ') + hhmm(W.trip.t0 + W.t) + _t(' · con lăn: zoom · kéo: di chuyển · bấm ga/tàu: chi tiết'), x + 14, y + 22, '#cfe0f0', 'bold 13px system-ui');
     // thẻ chi tiết
     if (V.sel && V.sel.dev) {      // thẻ xác nhận dịch chuyển (chế độ nhà phát triển): tàu ma sẽ xuất hiện ở điểm này, tốc độ 0
       const S0 = V.sel, cd = S0.cands[S0.ci % S0.cands.length], Lx = root.LINES[cd.line], fz = n => Math.round(n * U), mw = (str, f) => { ctx.font = f; return ctx.measureText(str).width; };
@@ -175,8 +174,8 @@
       const cw = Math.round(Math.max(fz(280), Math.min(Math.max(mw(title, 'bold ' + fz(15) + 'px system-ui') + 24, ...rows.map(q => mw(q[0], fz(12) + 'px system-ui') + fz(26) + 14), btnW * U + 24), fz(640)))), rh = Math.round(18 * U), ch = Math.round(40 * U) + rows.length * rh + Math.round(40 * U), ax = [S0.lon, S0.lat];
       const q0 = P(ax[0], ax[1], r); ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(q0[0], q0[1], 8 * U, 0, 7); ctx.moveTo(q0[0] - 13 * U, q0[1]); ctx.lineTo(q0[0] + 13 * U, q0[1]); ctx.moveTo(q0[0], q0[1] - 13 * U); ctx.lineTo(q0[0], q0[1] + 13 * U); ctx.stroke();
       let cx = q0[0] + 18, cy = q0[1] + 18; if (cx + cw > x + w - 8) cx = q0[0] - 18 - cw; if (cy + ch > y + h - 8) cy = y + h - 8 - ch; cx = Math.max(x + 8, cx); cy = Math.max(y + 8, cy);
-      ctx.fillStyle = dk ? 'rgba(8,12,18,.92)' : 'rgba(255,255,255,.94)'; ctx.fillRect(cx, cy, cw, ch); ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 1; ctx.strokeRect(cx, cy, cw, ch);
-      txt(title, cx + 12, cy + 22 * U, dk ? '#fff' : '#111', 'bold 15px system-ui'); rows.forEach((q, i) => { ctx.fillStyle = q[1]; ctx.fillRect(cx + 12, cy + 33 * U + i * rh, 8 * U, 8 * U); txt(q[0], cx + 26 * U, cy + 41 * U + i * rh, dk ? '#e8eef5' : '#1b2633', '12px system-ui'); });
+      ctx.fillStyle = 'rgba(8,12,18,.92)'; ctx.fillRect(cx, cy, cw, ch); ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 1; ctx.strokeRect(cx, cy, cw, ch);
+      txt(title, cx + 12, cy + 22 * U, '#fff', 'bold 15px system-ui'); rows.forEach((q, i) => { ctx.fillStyle = q[1]; ctx.fillRect(cx + 12, cy + 33 * U + i * rh, 8 * U, 8 * U); txt(q[0], cx + 26 * U, cy + 41 * U + i * rh, '#e8eef5', '12px system-ui'); });
       let bx = cx + 12; labs.forEach((l, i) => { btn(bx / 1 - 0, cy + ch - Math.round(34 * U), bws[i], 26, l[0], l[1], true, l[2], 12, l[3]); bx += Math.round((bws[i] + 8) * U); });
     }
     const selT = V.sel && V.sel.tk ? tr.find(t => (t.me ? 'me' : t.c.key) === V.sel.tk) : null; if (V.sel && V.sel.tk && !selT) V.sel = null;
@@ -195,9 +194,9 @@
       const showBk = !!(selT && selT.me && o.back), showCk = !showBk && !!(selT && o.checkin), showEn = showCk && !!o.enter && !selT.me && !selT.fgn && !(selT.s && selT.s.dwell === 'end'), wCk = bwOf(lbCk), wEn = bwOf(lbEn), wBk = bwOf(lbBk);
       const btnRow = showBk ? wBk : showCk ? wCk + (showEn ? 8 + wEn : 0) : 0;
       let need = Math.max(mw(title, 'bold ' + fz(15) + 'px system-ui') + 24, mw(sub, fz(12) + 'px system-ui') + 24, ...rows.map(q => mw(q[0], fz(12) + 'px system-ui') + fz(26) + 14), (btnRow ? btnRow * U + 24 : 0));
-      const cw = Math.round(Math.max(fz(280), Math.min(need, fz(640)))), rh = Math.round(18 * U), ch = Math.round(54 * U) + rows.length * rh + (rows.length ? 6 : 0) + (btnRow ? Math.round(34 * U) : 0), ax = V.sel.en ? P(V.sel.lon, V.sel.lat, r) : (() => { const hh = (V.trains || []).find(h => h.t === selT); return hh ? [hh.x, hh.y] : [x + 30, y + 60]; })(); let cx = ax[0] + 16, cy = ax[1] + 16; if (cx + cw > x + w - 8) cx = ax[0] - 16 - cw; if (cy + ch > y + h - 8) cy = y + h - 8 - ch; cx = Math.max(x + 8, cx); cy = Math.max(y + 8, cy); ctx.fillStyle = dk ? 'rgba(8,12,18,.9)' : 'rgba(255,255,255,.92)'; ctx.fillRect(cx, cy, cw, ch); ctx.strokeStyle = '#4aa3ff'; ctx.lineWidth = 1; ctx.strokeRect(cx, cy, cw, ch);
-      const bc = selT && !V.sel.en && root.TRAIN_COL && root.TRAIN_COL[selT.me ? (W.trip.rec && W.trip.rec.t) : selT.c.rec.t], tcol = bc ? (dk ? bc : 'rgb(' + [1, 3, 5].map(k => Math.round(parseInt(bc.slice(k, k + 2), 16) * .55)).join(',') + ')') : (dk ? '#fff' : '#111');      // tên chuyến nhuộm màu mác tàu (nền sáng: sẫm đi cho đọc được); các dòng chữ nhỏ bên dưới giữ nguyên
-      txt(title, cx + 12, cy + 22 * U, tcol, 'bold 15px system-ui'); txt(sub, cx + 12, cy + 42 * U, dk ? '#8aa0b5' : '#445', '12px system-ui'); rows.forEach((q, i) => { ctx.fillStyle = q[1]; ctx.fillRect(cx + 12, cy + 55 * U + i * rh, 8 * U, 8 * U); txt(q[0], cx + 26 * U, cy + 63 * U + i * rh, dk ? '#e8eef5' : '#1b2633', '12px system-ui'); });
+      const cw = Math.round(Math.max(fz(280), Math.min(need, fz(640)))), rh = Math.round(18 * U), ch = Math.round(54 * U) + rows.length * rh + (rows.length ? 6 : 0) + (btnRow ? Math.round(34 * U) : 0), ax = V.sel.en ? P(V.sel.lon, V.sel.lat, r) : (() => { const hh = (V.trains || []).find(h => h.t === selT); return hh ? [hh.x, hh.y] : [x + 30, y + 60]; })(); let cx = ax[0] + 16, cy = ax[1] + 16; if (cx + cw > x + w - 8) cx = ax[0] - 16 - cw; if (cy + ch > y + h - 8) cy = y + h - 8 - ch; cx = Math.max(x + 8, cx); cy = Math.max(y + 8, cy); ctx.fillStyle = 'rgba(8,12,18,.9)'; ctx.fillRect(cx, cy, cw, ch); ctx.strokeStyle = '#4aa3ff'; ctx.lineWidth = 1; ctx.strokeRect(cx, cy, cw, ch);
+      const bc = selT && !V.sel.en && root.TRAIN_COL && root.TRAIN_COL[selT.me ? (W.trip.rec && W.trip.rec.t) : selT.c.rec.t], tcol = bc || '#fff';      // tên chuyến nhuộm màu mác tàu; các dòng chữ nhỏ bên dưới giữ nguyên
+      txt(title, cx + 12, cy + 22 * U, tcol, 'bold 15px system-ui'); txt(sub, cx + 12, cy + 42 * U, '#8aa0b5', '12px system-ui'); rows.forEach((q, i) => { ctx.fillStyle = q[1]; ctx.fillRect(cx + 12, cy + 55 * U + i * rh, 8 * U, 8 * U); txt(q[0], cx + 26 * U, cy + 63 * U + i * rh, '#e8eef5', '12px system-ui'); });
       if (showBk) btn(cx + 12, cy + ch - Math.round(32 * U), wBk, 26, lbBk, () => o.back(), true, '#2a8f5a', 12, 'back');
       else if (showCk) { btn(cx + 12, cy + ch - Math.round(32 * U), wCk, 26, lbCk, () => o.checkin(selT), true, '#2a8f5a', 12, 'pin');
         if (showEn) btn(cx + 12 + Math.round((wCk + 8) * U), cy + ch - Math.round(32 * U), wEn, 26, lbEn, () => o.enter(selT), true, '#2a6fd6', 12, 'train'); }      // chụp cảnh buồng lái phía trước của đoàn này ngay lúc bấm (xem tạm, không lưu)
@@ -209,7 +208,7 @@
   function drawMini(ctx, x, y, w, h, W, T, o) {
     if (!ST && !build()) return; const L = root.LINES[W.lineId]; if (!L) return;
     const sv = { cx: V.cx, cy: V.cy, s: V.s, rect: V.rect, sel: V.sel, trains: V.trains, fit: V.fit, drag: V.drag }, fW = o.focus ? o.focus.W : W, fT = o.focus ? o.focus.T : T, fL = root.LINES[fW.lineId] || L, km = root.Sim.kmOfS(fT.x, fW.dir, fW.line.kmEnd), a = NC().atKm(fL, Math.max(fL.stations[0].km, Math.min(fL.stations[fL.stations.length - 1].km, km)));
-    V.cx = a.lon; V.cy = a.lat; V.s = h / 0.55;      // ~60 km theo chiều cao ô: chỉ quan tâm tàu của ta và tàu gặp trên đường; muốn xem rộng thì hoán đổi (D) V.sel = null; V.fit = true;
+    V.cx = a.lon; V.cy = a.lat; V.s = h / 0.55; V.sel = null; V.fit = true;      // ~60 km theo chiều cao ô: chỉ quan tâm tàu của ta và tàu gặp trên đường; muốn xem rộng thì hoán đổi (M). fit = true: không cho draw() đặt lại về khung cả nước
     try { draw(ctx, x, y, w, h, W, T, Object.assign({}, o, { mini: true })); } finally { Object.assign(V, sv); }
   }
   // tương tác: kéo, zoom, bấm
@@ -246,5 +245,5 @@
     else { const t = (V.all || []).find(x => (x.me ? 'me' : x.c.key) === key); if (!t) return; V.sel = { tk: key }; V.cx = t.s.lon; V.cy = t.s.lat; }
     V.s = 120000; V.fit = true;      // phóng to hết cỡ tới điểm tìm thấy
   }
-  root.NatMap = { V, nearLines, shownDelay, follow, searchItems, focus, stationRows, stations: () => ST, draw, drawMini, wheel, down, move, up, click, setLight: v => { V.light = !!v; }, playerCol: (W, T) => { const L = root.LINES && root.LINES[W.lineId]; if (!L) return null; const km = root.Sim.kmOfS(root.Sim.mapX(T), W.dir, W.line.kmEnd); return colAt(W.lineId, atKm(L, Math.max(L.stations[0].km, Math.min(L.stations[L.stations.length - 1].km, km))).idx); }, colors: () => SEGS.map(s => [s.key, s.name, s.col]), colAt, SEGS };
+  root.NatMap = { V, nearLines, shownDelay, follow, searchItems, focus, stationRows, stations: () => ST, draw, drawMini, wheel, down, move, up, click, playerCol: (W, T) => { const L = root.LINES && root.LINES[W.lineId]; if (!L) return null; const km = root.Sim.kmOfS(root.Sim.mapX(T), W.dir, W.line.kmEnd); return colAt(W.lineId, atKm(L, Math.max(L.stations[0].km, Math.min(L.stations[L.stations.length - 1].km, km))).idx); }, colors: () => SEGS.map(s => [s.key, s.name, s.col]), colAt, SEGS };
 })(typeof window !== 'undefined' ? window : globalThis);

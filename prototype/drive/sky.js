@@ -1,9 +1,9 @@
-// Bầu trời dùng chung cho buồng lái (cabview.js backdrop) và cửa sổ hành khách (winview.js).
+// Bầu trời dùng chung cho buồng lái (cabview.js backdrop).
 // Gồm: gradient 3 màu theo mốc giờ, quầng cam chân trời quanh hướng mặt trời, hai lớp mây trôi (ảnh dựng sẵn, cuộn theo phương vị),
 // mặt trời có quầng, mặt trăng có pha, sao lấp lánh, dải ngân hà mờ. Chỉ là lớp vẽ nền: không đụng tới sim, bố trí ga hay đường ray.
 // Mọi con số màu/giờ là [I] (dựng từ mockup prototype/drive/_sky_mock.html, chưa đối chiếu ảnh thật). Phương vị mặt trời là xấp xỉ:
 // phía nam lúc 12:00, quay 15°/giờ, độ cao tối đa 58° (không tính mùa và vĩ độ).
-// Phương vị nhìn: cabview = hướng chạy của tàu (layout.js bearingAt); winview = hướng chạy ∓ 90° (cửa sổ trái/phải), có đảo trục khi vẽ cửa sổ phải.
+// Phương vị nhìn: cabview = hướng chạy của tàu (layout.js bearingAt).
 (function (root) {
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
   const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -249,7 +249,7 @@
   function railGlint(o) { if (!OPT.rail) return 0; const L = light(o); return L.sAlt <= 0 ? 0 : clamp(L.dir * Math.pow(Math.max(0, L.cs), 3) * (0.3 + 0.7 * L.low), 0, 1); }
   // 19: bóng đổ: null khi không có nắng trực tiếp; { a (độ đậm), mx, mz } = bóng đổ mỗi mét cao theo ngang màn hình và theo chiều sâu (xem light)
   function shadow(o) { if (!OPT.shadow) return null; const L = light(o); if (L.dir < 0.08 || L.sAlt < 2) return null; return { a: 0.3 * L.dir, mx: L.mx, mz: L.mz, Lg: L.Lg }; }
-  // màu của một bề mặt mặt trước (nhà gần trong winview): c = [r,g,b] → [r,g,b] đã cộng ánh nắng nếu quay về phía mặt trời, tối đi nếu ngược sáng
+  // màu của một bề mặt mặt trước (nhà gần): c = [r,g,b] → [r,g,b] đã cộng ánh nắng nếu quay về phía mặt trời, tối đi nếu ngược sáng
   function face(o, c) { if (!OPT.face) return c; const L = light(o); if (L.dir < 0.04 || L.sAlt <= 0) return c; const f = L.fl * L.dir * (0.4 + 0.6 * L.low); if (f > 0) { const m = 1 + 0.25 * f, s = 0.22 * f * 255; return [c[0] * m + L.sunCol[0] / 255 * s, c[1] * m + L.sunCol[1] / 255 * s * 0.9, c[2] * m + L.sunCol[2] / 255 * s * 0.75]; } const m = 1 + 0.3 * f; return [c[0] * m, c[1] * m, c[2] * m]; }
   // ======== Đèn pha: chỉ dùng để hắt sáng lên giá đỡ dây điện (2/12/2026) [I] ========
   // Hai dải gradient cũ của cabview vẫn là phần chiếu sáng mặt đường; các thử nghiệm làm lại cả mặt đường, nền, quầng sáng đều bị người dùng chê (giả hơn bản cũ) nên đã gỡ.
