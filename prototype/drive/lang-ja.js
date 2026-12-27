@@ -772,6 +772,7 @@ I18N.add("ja", {
 "Hủy": "キャンセル",
 "Đổi tuyến": "路線を変更",
 "Omagari: chờ {0} (ngược chiều) vào ga rồi mới được rời ga ({1} s)": "大曲：対向の{0}が到着するまで待ってから発車します（{1}秒）",
+"Omagari: đổi đầu tàu, rời ga lúc {0} (còn {1} s)": "大曲：進行方向の切り替え。{0}に発車（残り{1}秒）",
 "Đổi đầu tàu tại Omagari: góc nhìn chuyển sang đuôi tàu (đầu tàu mới), chắn cuối nằm sau lưng.": "大曲で進行方向が変わります：視点が列車の後端（新しい先頭）に切り替わり、車止めは背後になります。",
 "Chạy lùi": "後退",
 "LÙI": "後退",

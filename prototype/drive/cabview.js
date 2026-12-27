@@ -286,7 +286,7 @@
     const railStrip = (xf, z0, z1, sleepers, yf) => {
       z0 = Math.max(z0, zMin); z1 = Math.min(z1, zLim); if (z1 <= z0) return;
       if (sleepers) { const ga = ctx.globalAlpha, aS = sharp(0.6), aC = sharp(0.625); ctx.globalAlpha = ga * aS;
-        if (aS > 0) for (let k = Math.ceil((T.x + z0) / 0.6), z = k * 0.6 - T.x; z < Math.min(z1, 90); k++, z = k * 0.6 - T.x) { if (inSlab(z)) continue; const X = xf(z), yo = yf ? yf(z) : 0, p = P(X - 1.2, yo, z), q = P(X + 1.2, yo, z), d = P(X + 1.2, yo, z + 0.2), e = P(X - 1.2, yo, z + 0.2); if (d[1] - q[1] < 0.35 && z > 25) continue; quad(p, q, d, e, sleeperC);
+        if (aS > 0) for (let k = Math.ceil((T.x + z0) / 0.6), z = k * 0.6 - T.x; z < Math.min(z1, 90); k++, z = k * 0.6 - T.x) { if (inSlab(z)) continue; const X = xf(z), yo = yf ? yf(z) : 0, p = P(X - 1.2, yo, z), q = P(X + 1.2, yo, z), d = P(X + 1.2, yo, z + 0.2), e = P(X - 1.2, yo, z + 0.2); if (q[1] - d[1] < 0.35 && z > 25) continue; quad(p, q, d, e, sleeperC);
           if (z < 28) for (const sx of [-GAUGE / 2, GAUGE / 2]) { const c0 = P(X + sx - 0.11, yo + 0.04, z + 0.03), c1 = P(X + sx + 0.11, yo + 0.04, z + 0.03), c2 = P(X + sx + 0.11, yo + 0.04, z + 0.17), c3 = P(X + sx - 0.11, yo + 0.04, z + 0.17); quad(c0, c1, c2, c3, clipC); } }
         ctx.globalAlpha = ga * aC;
         if (slabRuns.length && aC > 0) for (let k = Math.ceil((T.x + z0) / 0.625), z = k * 0.625 - T.x; z < Math.min(z1, 28); k++, z = k * 0.625 - T.x) { if (!inSlab(z)) continue; const X = xf(z), yo = (yf ? yf(z) : 0) + 0.06; for (const sx of [-GAUGE / 2, GAUGE / 2]) { const c0 = P(X + sx - 0.12, yo, z), c1 = P(X + sx + 0.12, yo, z), c2 = P(X + sx + 0.12, yo, z + 0.16), c3 = P(X + sx - 0.12, yo, z + 0.16); quad(c0, c1, c2, c3, clipC); } } ctx.globalAlpha = ga; }      // tà vẹt PC cách 0,6 m (nền đất) / kẹp ray trên tấm bê tông cách 0,625 m
@@ -444,10 +444,10 @@
       const col = mixc([58, 66, 76], [160, 168, 178], day * (1 - wx * 0.3)), ta = Math.max(z0, 0.8), tb = Math.min(z1, ZF);
       for (const side of [1, -1]) {
         const fo = z => 0.5 + (1.0 + S.FENCE_OFF - 0.5) * (1 - LAY.smooth(q.d - FA, q.d - FA + 120, z) * (1 - LAY.smooth(q.d + FB - 120, q.d + FB, z))), e = z => side > 0 ? xr(z) + fo(z) : xl(z) - fo(z);      // bam mep nen ga (xr/xl), cung do lech voi hang rao thuong
-        for (let a = q.d + Math.floor((ta - q.d) / 6) * 6; a < tb; a += 6) { const b = a + 6, zm = (a + b) / 2; if (b <= 0.8) continue;      // tru neo theo ga (khong truot theo tau)
-          sink.push({ z: Math.max(zm, ZN + 0.01), fn: () => { const ea = e(a), eb = e(b), w = Math.max(1, 0.07 * c.f / Math.max(a, 2)); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w;
-            for (const h of [1.1, 0.55]) { const pa = P(ea, h, a), pb = P(eb, h, b); ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke(); }
-            const p0 = P(ea, 0, a), p1 = P(ea, 1.1, a); ctx.lineWidth = w * 1.4; ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke(); ctx.restore(); } }); } }
+        for (let a = q.d + Math.floor((ta - q.d) / 6) * 6; a < tb; a += 6) { const b = a + 6, a1 = Math.max(a, ZN), zm = (a + b) / 2; if (b <= a1) continue;      // tru neo theo ga (khong truot theo tau); thanh lan can cat o ZN: diem sau camera chieu lat thanh chu X
+          sink.push({ z: Math.max(zm, ZN + 0.01), fn: () => { const ea = e(a1), eb = e(b), w = Math.max(1, 0.07 * c.f / a1); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w;
+            for (const h of [1.1, 0.55]) { const pa = P(ea, h, a1), pb = P(eb, h, b); ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke(); }
+            if (a >= ZN) { const p0 = P(ea, 0, a), p1 = P(ea, 1.1, a); ctx.lineWidth = w * 1.4; ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke(); } ctx.restore(); } }); } }
     };
     const SRwin = (spc, ea, eb, a, b, h, stl) => {      // cua so tren tuong ria (ga co co "tuong rao ria"): o kinh sang theo gio/den, vet nang xien qua cua so len san (chi ga mai kin, troi quang), den trong nha hat ra ngoai ban dem
       const y0 = Math.max(1.0, h * 0.3), y1 = h - 0.5; if (y1 - y0 < 0.5) return; const sg = spc.sg, yf = spc.rim ? 0 : PH, base = mixc([60, 84, 112], [104, 156, 198], day * (1 - wx * 0.3)), frm = mixc([22, 26, 32], [74, 82, 92], day * (1 - wx * 0.3)), od = Math.floor((T.x + a) / 12);

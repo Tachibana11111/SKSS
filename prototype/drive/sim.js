@@ -688,7 +688,7 @@
     const W = T.W, hold = T.holds[T.k];
     if (hold != null && W.t < hold) return _t('Đang giữ tàu theo lệnh điều độ (còn {0} s)', Math.ceil(hold - W.t));
     const gz = T.ghost ? null : gateZone(T); if (gz) return _t('Giữ tàu: {0} phía trước (còn {1} s)', gz.label, Math.ceil(gz.tB - W.t));
-    if (W.mission && T === W.player) { const m = T.M[T.k]; if (m && m.stop && T.k > 0 && T.k < T.M.length - 1 && m.dep != null && W.t < m.dep) return _t('Đường đơn: chờ tàu ngược chiều qua đoạn phía trước, rời ga lúc {0} (còn {1} s)', todS(W.trip.t0 + m.dep), Math.ceil(m.dep - W.t)); }      // điểm chờ của tàu kiểm tra ở ga tránh (inspectPlan): giữ tàu tới giờ kế hoạch
+    if (W.mission && T === W.player) { const m = T.M[T.k]; if (m && m.stop && T.k > 0 && T.k < T.M.length - 1 && m.dep != null && W.t < m.dep) return W.sw && m.i === W.sw.i ? _t('Omagari: đổi đầu tàu, rời ga lúc {0} (còn {1} s)', todS(W.trip.t0 + m.dep), Math.ceil(m.dep - W.t)) : _t('Đường đơn: chờ tàu ngược chiều qua đoạn phía trước, rời ga lúc {0} (còn {1} s)', todS(W.trip.t0 + m.dep), Math.ceil(m.dep - W.t)); }      // điểm chờ của tàu kiểm tra ở ga tránh (inspectPlan): giữ tàu tới giờ kế hoạch
     { const jb = joinBlock(T); if (jb) return jb; }
     { const ow = swWait(W, T); if (ow) return ow; }      // hai tàu ngược chiều gặp nhau tại Omagari: tàu nào tới trước chờ tàu kia vào ga (tối đa 20 phút sau giờ đi)
     if (T === W.player && !T.isLead && !T.foreign && !T.ghost && root.NatCat && root.NatCat.singleBusy) { const sb = root.NatCat.singleBusy(W, T); if (sb && T.sbSince == null) T.sbSince = W.t; if (sb) return _t('Đường đơn: chờ {0} (ngược chiều) qua đoạn phía trước rồi mới được rời ga', sb); }
@@ -1330,14 +1330,22 @@
   }
   // Kế hoạch tàu kiểm tra trên ĐƯỜNG ĐƠN (tuyến mini): đi tới đầu mỗi khối (giữa hai ga tránh / biên đoạn đơn); nếu khối đó sẽ bị chuyến khách NGƯỢC chiều chiếm trong lúc ta đi qua (giãn 2 phút) thì DỪNG CHỜ ở ga đầu khối (thêm 60 s cho hãm/tăng tốc), tới khi hết xung đột.
   // Trả { t0, waits: [{ i, arr, dep }] }: chờ ngay ở ga xuất phát thì lùi t0; còn lại là các điểm dừng trong lịch nhiệm vụ.
+  // tàu kiểm tra đi XUYÊN qua Omagari (switchback) phải dừng đổi đầu như mọi tàu; Omagari ở đầu/cuối đoạn thì chặng tự bắt đầu/kết thúc ở đó [I: đỗ 180 s, thêm 30 s hãm và 30 s tăng tốc]
+  const SW_STOP = 180;
+  const swStn = (L, lo, hi) => { const Ly = root.Layout, i = Ly ? L.stations.findIndex(x => x.lay === Ly.OMA) : -1; return i > lo && i < hi ? i : -1; };
+  const swStop = (i, t) => ({ i, arr: Math.round(t + 30), dep: Math.round(t + 30 + SW_STOP) });
   function inspectPlan(L, vehKey, fromI, toI) {
     let t0 = inspectEarliest(L, vehKey, fromI, toI); if (t0 == null) return { t0: null, waits: [] };
-    if (!L.single || !L.single.length) return { t0, waits: [] };
-    const dir = toI > fromI ? 'down' : 'up', P = inspectProfile(L, vehKey, fromI, toI), lo = Math.min(fromI, toI), hi = Math.max(fromI, toI), waits = [];
-    const bl = singleBlocks(L).filter(q => Math.min(q.ia, q.ib) >= lo && Math.max(q.ia, q.ib) <= hi).sort((x, y) => dir === 'down' ? x.ia - y.ia : y.ib - x.ib); let delay = 0;
+    const dir = toI > fromI ? 'down' : 'up', lo = Math.min(fromI, toI), hi = Math.max(fromI, toI), sw = swStn(L, lo, hi), single = !!(L.single && L.single.length);
+    if (!single && sw < 0) return { t0, waits: [] };
+    const P = inspectProfile(L, vehKey, fromI, toI), waits = []; let delay = 0, swDone = sw < 0;
+    const swAdd = () => { waits.push(swStop(sw, t0 + P.tt[sw] + delay)); delay += SW_STOP + 60; swDone = true; };
+    const bl = !single ? [] : singleBlocks(L).filter(q => Math.min(q.ia, q.ib) >= lo && Math.max(q.ia, q.ib) <= hi).sort((x, y) => dir === 'down' ? x.ia - y.ia : y.ib - x.ib);
     for (const q of bl) { const A = dir === 'down' ? q.ia : q.ib, B = dir === 'down' ? q.ib : q.ia, d = P.tt[B] - P.tt[A], clash = x => q.occ.some(([od, a, c]) => od !== dir && x < c + 120 && x + d > a - 120);
+      if (!swDone && (dir === 'down' ? A >= sw : A <= sw)) swAdd();
       const base = t0 + P.tt[A] + delay; let w = 0; while (clash(base + w) && w < 10800) w += 30;
       if (w > 0) { if (A === fromI) { t0 += w; } else { w += 60; waits.push({ i: A, arr: Math.round(base), dep: Math.round(base + w) }); delay += w; } } }
+    if (!swDone) swAdd();
     return { t0, waits };
   }
   // các khối đường đơn của tuyến (giữa hai ga tránh `loop === 1` hoặc biên đoạn đơn) kèm khoảng thời gian mỗi chuyến khách chiếm khối: [chiều, giờ rời ga đầu khối, giờ tới ga cuối khối]; nhớ theo tuyến
@@ -1358,7 +1366,7 @@
   function makeMission(lineId, a, b, c, d, e) {
     const stations = Array.isArray(a) ? a : [a, b], vehKey = Array.isArray(a) ? b : c, leg = Array.isArray(a) ? (c || 0) : 0, carry = Array.isArray(a) ? d : null;
     const L = lineOf(lineId), fromI = stations[leg], toI = stations[leg + 1], count = stations.length - 1; if (!INSPECT[vehKey] || toI === undefined || fromI === toI || !L.stations[fromI] || !L.stations[toI]) return null;
-    const dir = toI > fromI ? 'down' : 'up', step = dir === 'down' ? 1 : -1, lo = Math.min(fromI, toI), hi = Math.max(fromI, toI), win = inspectWindow(L, lo, hi, dir), plan = leg > 0 && carry ? { t0: ceil5(carry), waits: [] } : inspectPlan(L, vehKey, fromI, toI), t0 = plan.t0, waitAt = Object.fromEntries(plan.waits.map(w => [w.i, w])), waitTot = plan.waits.reduce((a, w) => a + (w.dep - w.arr), 0);
+    const dir = toI > fromI ? 'down' : 'up', step = dir === 'down' ? 1 : -1, lo = Math.min(fromI, toI), hi = Math.max(fromI, toI), win = inspectWindow(L, lo, hi, dir), sw = swStn(L, lo, hi), plan = leg > 0 && carry ? { t0: ceil5(carry), waits: sw < 0 ? [] : [swStop(sw, ceil5(carry) + inspectProfile(L, vehKey, fromI, toI).tt[sw])] } : inspectPlan(L, vehKey, fromI, toI), t0 = plan.t0, waitAt = Object.fromEntries(plan.waits.map(w => [w.i, w])), waitTot = plan.waits.reduce((a, w) => a + (w.dep - w.arr), 0);
     const km = i => L.stations[i].km, distM = Math.abs(km(toI) - km(fromI)) * 1000, s = [];
     for (let i = fromI; i !== toI + step; i += step) s.push(i === fromI ? [i, null, t0, 0] : i === toI ? [i, t0 + Math.round(distM / (190 / 3.6)) + 180 + waitTot, null, 0] : waitAt[i] ? [i, waitAt[i].arr, waitAt[i].dep, 0] : [i, null, null, 1]);
     const rec = { t: INSPECT[vehKey].name, n: _t('nhiệm vụ'), d: dir, v: vehKey, s, src: 'M', mir: 0 }, trip = makeTrip(lineId, rec, fromI, toI);
@@ -1560,6 +1568,7 @@
       W.sw = { i, k, sM, lane, ph, ub: T.veh.len + 12 }; if (!W.termPick) W.termPick = {};
     }
     const w = W.sw; if (w.pend && w.ph === 'A' && T.phase === 'dwell' && T.door === 'closed') swFlip(T); else if (w.pend && (T.phase !== 'dwell' || T.door !== 'closed')) w.pend = false;
+    if (W.mission && w.ph === 'A' && T.phase === 'dwell' && T.v < 0.05 && W.t - T.arrT >= 8) swFlip(T);      // tàu kiểm tra không mở/đóng cửa: đổi đầu vài giây sau khi đỗ
     if (!W.termPick) W.termPick = {}; const code = Ly.omPkCode(w.ph, w.lane); if (W.termPick[w.i] !== code) { W.termPick[w.i] = code; if (W.dwInfo) W.dwInfo = {}; if (W._crossSt) W._crossSt = {}; }
   }
   function swWait(W, T) {      // lý do chưa được rời Omagari (tàu ngược chiều chưa vào ga) hoặc null

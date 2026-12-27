@@ -772,6 +772,7 @@ I18N.add("en", {
 "Hủy": "Cancel",
 "Đổi tuyến": "Change line",
 "Omagari: chờ {0} (ngược chiều) vào ga rồi mới được rời ga ({1} s)": "Omagari: wait for {0} (opposite direction) to arrive before leaving ({1} s)",
+"Omagari: đổi đầu tàu, rời ga lúc {0} (còn {1} s)": "Omagari: changing ends; departs at {0} ({1} s left)",
 "Đổi đầu tàu tại Omagari: góc nhìn chuyển sang đuôi tàu (đầu tàu mới), chắn cuối nằm sau lưng.": "Changing ends at Omagari: the view switches to the rear of the train (the new front); the buffer stop is now behind you.",
 "Chạy lùi": "Reverse",
 "LÙI": "REV",
