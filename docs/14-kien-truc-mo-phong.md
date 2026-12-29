@@ -398,6 +398,13 @@ Nguồn và phân tích từng nét: `docs/data/haisen/tokaido_plan.html` (sinh 
 
 ## Cột chữ Y ở sân ga đảo (29/12/2026)
 
-- `stnroof.js`: sân ga có hai cạnh sát ray (`edges.length === 2`) dùng một cột chữ Y giữa sân (`YC`: thân 0,4 m, chẻ ở 4,6 m, hai tay thẳng tới đúng hai điểm đầu cột cũ, nên mái và thanh chéo không đổi). Sân một bên ray giữ hai cột.
+- `stnroof.js`: sân ga có hai cạnh sát ray (`edges.length === 2`) dùng một cột chữ Y giữa sân (`YC`: thân 0,4 m, chẻ ở 4,6 m, hai tay thẳng tới đúng hai điểm đầu cột cũ, nên mái và thanh chéo không đổi). Sân một bên ray giữ hai cột, TRỪ ga không có tường bao (`Sim.stationWall` = false, tức đoạn mini Yamagata/Akita): ở đó mọi sân ga đều dùng cột chữ Y, đặt giữa hai điểm đầu cột cũ.
 - Đoạn có thang cầu bộ hành (tuyến Yamagata, Akita) giữ hai cột: `cabview.js` đưa các khoảng `stairs` vào `drawRoof`.
 - Biển tên ga, bảng giờ, biển số đường và cột đồng hồ giữa sân được đặt vào chính giữa một nhịp 5 m (`StnRoof.signZ`).
+
+## Cầu bộ hành mới ở ga đoạn mini (29/12/2026)
+
+- `cabview.js` vẽ cầu bọc kín có cửa sổ (đáy 7,9 m, chỉ nối từ thang sân này sang thang sân kia), mỗi sân hai thang bọc kín xuống hai chiều; `StnRoof.bridgeZone` / `stairX` cho vị trí thang và lỗ khoét mái.
+- Vùng cầu (giữa hai chân thang): mái ga phủ liền có lỗ, không cột (thêm một khung cột ở mỗi chân thang), không biển tên ga / bảng giữa sân, không giá điện; đoạn dây điện phía trước cầu được vẽ lại sau cầu.
+- Ga đoạn mini (`Sim.miniStation`) dùng ghế băng ba chỗ có lưng tựa. Các tuyến khác chưa đổi ghế.
+- Ga đoạn mini không có cửa chắn sân ga (mọi mép sân). Lối lên thang cầu bộ hành vẽ lòng thang có bậc, không còn ô tối.

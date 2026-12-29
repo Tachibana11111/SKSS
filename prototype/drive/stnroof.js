@@ -10,7 +10,7 @@
   const key = (L, stn) => stn.en === 'Sendai' && L.id === 'tsk' ? 'Sendai@tsk' : stn.en;
   function flags(L, stn) { const k = key(L, stn); return { roof: ROOF.has(k), win: WIN.has(k) }; }
   const BY = 5.4, PH = 1.25;
-  // sân ga đảo (hai bên đều là ray): một cột chữ Y ở giữa sân thay hai cột (29/12/2026) [I: người dùng chốt qua mockup docs/mockups/chan_dam_y.html: tay thẳng, thân 0,4 m, chẻ ở 4,6 m]
+  // một cột chữ Y thay hai cột ở sân ga đảo (hai bên đều là ray) và ở MỌI sân ga của ga không có tường bao (đoạn mini Yamagata, Akita); ga có tường thì sân một bên ray giữ hai cột (29/12/2026) [I: người dùng chốt qua mockup docs/mockups/chan_dam_y.html: tay thẳng, thân 0,4 m, chẻ ở 4,6 m]
   const YC = { w: 0.4, fork: 4.6 };
   // biển treo giữa sân ga đặt lọt giữa hai khung cột (khung neo mỗi 5 m theo toạ độ tuyệt đối): z (m trước camera) gần nhất ở chính giữa một nhịp
   const signZ = (Tx, z) => Math.floor((Tx + z) / 5) * 5 + 2.5 - Tx;
@@ -61,6 +61,27 @@
     if (!fl.hasWall || Pl.edges.length !== 1) return Pl; const E = Pl.edges[0], sgw = E.inn, far = sgw > 0 ? Pl.hi : Pl.lo, T = sgw > 0 ? Math.max(...A.tx) : Math.min(...A.tx), ext = sgw > 0 ? A.xmaxP : A.xminP;
     if ((far - T) * sgw <= 0.05 || Math.abs(far - ext) > 0.02) return Pl;      // phải là mép ngoài cùng của ga, ngoài mọi đường
     const xc = far + sgw * 0.75; return Object.assign({}, Pl, { cols: [E.cn, xc], f0: Math.min(E.cn, xc), f1: Math.max(E.cn, xc), wallX: xc }); }
+  // cầu bộ hành đoạn mini (30/12/2026) [I: người dùng chốt qua mockup docs/mockups/ga_cau_bo_hanh_3d.html]: cầu bọc kín có cửa sổ, mỗi sân có thang xuống cả hai chiều; mái ga phủ liền, khoét lỗ cho thang, không cột, không biển tên ga và không giá điện trong vùng cầu
+  const FBR = { bd: 3.2, y0: 7.9, yd: 8.15, hw: 1.0, off: 1.45 }; FBR.run = (FBR.yd - PH) / 0.55; FBR.half = FBR.bd / 2 + FBR.run;
+  // tim thang trên từng sân của st.plats: sân dùng cột chữ Y thì lệch 1,45 m khỏi tim cột (về phía giữa ga), sân hai cột thì ở giữa sân
+  function stairX(st, hasWall) {
+    const A = plan(st), mids = st.plats.map(p => (p.xa + p.xb) / 2), mid = (Math.min(...mids) + Math.max(...mids)) / 2;
+    const pe = A.pls.flatMap(z => [z.lo, z.hi]); A.xminP = Math.min(...pe); A.xmaxP = Math.max(...pe);
+    return st.plats.map(p => { const lo = Math.min(p.xa, p.xb), hi = Math.max(p.xa, p.xb), c = (lo + hi) / 2, P0 = A.pls.find(z => Math.abs(z.lo - lo) < 0.02 && Math.abs(z.hi - hi) < 0.02); if (!P0) return c;
+      const Pl = outerCol(A, P0, { hasWall }); if (!(Pl.edges.length === 2 || !hasWall)) return c; const cx = (Math.min(...Pl.cols) + Math.max(...Pl.cols)) / 2; return cx + (mid >= cx ? 1 : -1) * FBR.off; });
+  }
+  // vùng cầu đặt tại zc (m trước camera) và các lỗ khoét mái cho thang; mái kín cao hơn nên lỗ dài hơn
+  function bridgeZone(st, zc, hasWall, closed) {
+    const A = plan(st), t0 = 0.22, t1 = Math.min(0.98, ((closed ? (A.RIDGE || 7.8) + 0.3 : 5.55) - PH) / (FBR.yd - PH)), zN = zc - FBR.half, zF = zc + FBR.half, xs = stairX(st, hasWall), holes = [];
+    for (const x of xs) { const x0 = x - FBR.hw - 0.12, x1 = x + FBR.hw + 0.12; holes.push({ x0, x1, za: zN + FBR.run * t0, zb: zN + FBR.run * t1 }, { x0, x1, za: zF - FBR.run * t1, zb: zF - FBR.run * t0 }); }
+    return { za: zN, zb: zF, zc, xs, holes };
+  }
+  // đoạn thẳng (x1,y1)-(x2,y2) sau khi bỏ các khoảng x bị khoét
+  function cutX(x1, y1, x2, y2, hs) {
+    const lo = Math.min(x1, x2), hi = Math.max(x1, x2), yAt = x => Math.abs(x2 - x1) < 1e-6 ? y1 : y1 + (y2 - y1) * (x - x1) / (x2 - x1); let iv = [[lo, hi]];
+    for (const h of hs) iv = iv.flatMap(([a, b]) => h.x1 <= a || h.x0 >= b ? [[a, b]] : [[a, h.x0], [h.x1, b]].filter(q => q[1] - q[0] > 0.01));
+    return iv.map(([a, b]) => [a, yAt(a), b, yAt(b)]);
+  }
   function drawRoof(env, q, fl) {
     const A = plan(q.st); if (A.skip || !A.pls.length) return; const { ctx, P, quad, sink, mixc, Tx, ZN, ZF } = env, closed = fl.roof, st = q.st;
     const za = Math.max(q.d - st.pb, 0.8), zb = Math.min(q.d + st.pf, ZF); if (zb <= za) return; const k = env.day * (1 - env.wx * 0.3), stL = Math.max(env.stL(q), closed ? 0.28 : 0);
@@ -74,23 +95,32 @@
       else pts = [[E.cn, BY], [E.e, E.ye]];
       edgeList.push({ Pl, E, pts }); }
     const plate = (pts, a, b, fill) => { for (let i = 0; i + 1 < pts.length; i++) quad(P(pts[i][0], pts[i][1], a), P(pts[i + 1][0], pts[i + 1][1], a), P(pts[i + 1][0], pts[i + 1][1], b), P(pts[i][0], pts[i][1], b), fill); };
-    for (let a = za; a < zb; a += 30) { const b = Math.min(zb, a + 30), a0 = Math.max(a, ZN); if (b <= ZN) continue;
-      sink.push({ z: b, fn: () => { const b1 = b + 0.4;
+    const zones = fl.zones || [], holes = zones.flatMap(z => z.holes), inZ = z => zones.some(Z => z > Z.za - 2 && z < Z.zb + 2);
+    const cuts = [za, zb]; for (let a = za + 30; a < zb; a += 30) cuts.push(a);      // ranh các tấm mái: mỗi 30 m, thêm ở mép lỗ và mỗi 4 m trong vùng cầu (để thang xen đúng trước/sau mái)
+    for (const h of holes) cuts.push(h.za, h.zb); for (const Z of zones) for (let a = Z.za; a <= Z.zb; a += 4) cuts.push(a);
+    const cs = [...new Set(cuts.filter(z => z >= za && z <= zb))].sort((u, v) => u - v);
+    for (let ci = 0; ci + 1 < cs.length; ci++) { const a = cs[ci], b = cs[ci + 1], a0 = Math.max(a, ZN); if (b <= ZN || b - a < 0.01) continue;
+      const hs = holes.filter(h => (a + b) / 2 > h.za && (a + b) / 2 < h.zb), b1 = zones.length && inZ((a + b) / 2) ? b + 0.02 : b + 0.4;
+      sink.push({ z: b, fn: () => {
+        const strip = (x1, y1, x2, y2, fill) => { for (const [xa, ya, xb, yb] of cutX(x1, y1, x2, y2, hs)) quad(P(xa, ya, a0), P(xb, yb, a0), P(xb, yb, b1), P(xa, ya, b1), fill); };
         for (const Pl of PLs) {
-          quad(P(Pl.f0, BY, a0), P(Pl.f1, BY, a0), P(Pl.f1, BY, b1), P(Pl.f0, BY, b1), under);      // mái phẳng (trần)
-          for (const it of edgeList) if (it.Pl === Pl) plate(it.pts, a0, b1, under); }
+          strip(Pl.f0, BY, Pl.f1, BY, under);      // mái phẳng (trần)
+          for (const it of edgeList) if (it.Pl === Pl) for (let k = 0; k + 1 < it.pts.length; k++) strip(it.pts[k][0], it.pts[k][1], it.pts[k + 1][0], it.pts[k + 1][1], under); }
         // đèn huỳnh quang dưới hai đầu mái phẳng + quầng sáng trên sân ga
         for (const Pl of PLs) { const ti = Pl.edges.length === 1 ? 1.2 : 0.35;
-          for (const xt of [Pl.f0 + ti, Pl.f1 - ti]) { quad(P(xt - 0.13, BY - 0.03, a0), P(xt + 0.13, BY - 0.03, a0), P(xt + 0.13, BY - 0.03, b1), P(xt - 0.13, BY - 0.03, b1), tubeC);
+          for (const xt of [Pl.f0 + ti, Pl.f1 - ti]) { if (hs.some(h => xt > h.x0 - 0.15 && xt < h.x1 + 0.15)) continue;
+            quad(P(xt - 0.13, BY - 0.03, a0), P(xt + 0.13, BY - 0.03, a0), P(xt + 0.13, BY - 0.03, b1), P(xt - 0.13, BY - 0.03, b1), tubeC);
             if (stL > 0.03) { quad(P(xt - 0.5, BY - 0.04, a0), P(xt + 0.5, BY - 0.04, a0), P(xt + 0.5, BY - 0.04, b1), P(xt - 0.5, BY - 0.04, b1), 'rgba(240,247,255,' + (0.22 * stL).toFixed(3) + ')');
               for (const [hw, al] of [[2.6, 0.04], [1.8, 0.04], [1.1, 0.045], [0.55, 0.045]]) { const xa2 = Math.max(xt - hw, Pl.lo), xb2 = Math.min(xt + hw, Pl.hi); if (xb2 > xa2) quad(P(xa2, PH + 0.02, a0), P(xb2, PH + 0.02, a0), P(xb2, PH + 0.02, b1), P(xa2, PH + 0.02, b1), 'rgba(240,247,255,' + (al * stL).toFixed(3) + ')'); } } } } } }); }
     // cột dầm: mỗi 5 m một khung neo theo toạ độ tuyệt đối (không trượt theo tàu); chỉ vẽ chi tiết trong 420 m trước mặt
-    for (let kk = Math.ceil((Tx + Math.max(za, ZN)) / 5), z = kk * 5 - Tx; z < Math.min(zb, 420); kk++, z = kk * 5 - Tx) { const zq = z;
-      sink.push({ z: zq, fn: () => { const s = env.c.f / zq, stair = !!(fl.stairs && fl.stairs.some(r => zq >= r[0] && zq <= r[1])), isY = Pl => !stair && Pl.edges.length === 2;      // đoạn có thang cầu bộ hành ở giữa sân: giữ hai cột (cách tim sân 1,8 m, ngoài bề rộng thang)
+    const frames = []; for (let kk = Math.ceil((Tx + Math.max(za, ZN)) / 5), z = kk * 5 - Tx; z < Math.min(zb, 420); kk++, z = kk * 5 - Tx) if (!inZ(z)) frames.push(z);
+    for (const Z of zones) for (const z of [Z.za - 0.15, Z.zb + 0.15]) if (z > Math.max(za, ZN) && z < Math.min(zb, 420)) frames.push(z);      // khung cuối của mái ngay hai chân thang (thang đặt lệch bên nên không bị cột chắn)
+    for (const zq of frames) {
+      sink.push({ z: zq, fn: () => { const s = env.c.f / zq, isY = Pl => Pl.edges.length === 2 || fl.hasWall === false;      // cột chữ Y: sân ga đảo, và mọi sân ga ở ga không có tường (đoạn mini)
         ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, 0.3 * s); ctx.beginPath();
         for (const Pl of PLs) { for (const x of Pl.cols) { if (x === Pl.wallX || isY(Pl)) continue; const a = P(x, PH, zq), b = P(x, BY, zq); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); } const a = P(Math.min(...Pl.cols), BY, zq), b = P(Math.max(...Pl.cols), BY, zq); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
         ctx.stroke();
-        for (const Pl of PLs) if (isY(Pl)) { const xc = (Pl.lo + Pl.hi) / 2, seg = (x0, y0, x1, y1, w) => { const a = P(x0, y0, zq), b = P(x1, y1, zq); ctx.lineWidth = Math.max(1, w * s); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); };
+        for (const Pl of PLs) if (isY(Pl)) { const xc = (Math.min(...Pl.cols) + Math.max(...Pl.cols)) / 2, seg = (x0, y0, x1, y1, w) => { const a = P(x0, y0, zq), b = P(x1, y1, zq); ctx.lineWidth = Math.max(1, w * s); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); };
           seg(xc, PH, xc, PH + 0.18, YC.w + 0.28); seg(xc, PH, xc, YC.fork, YC.w); for (const x of Pl.cols) seg(xc, YC.fork - 0.05, x, BY - 0.05, 0.24); }      // đế, thân, hai tay thẳng
         if (PLs.some(Pl => Pl.wallX !== undefined)) { ctx.strokeStyle = wallC; ctx.lineWidth = Math.max(1, 0.3 * s); ctx.beginPath(); for (const Pl of PLs) if (Pl.wallX !== undefined) { const a = P(Pl.wallX, PH, zq), b = P(Pl.wallX, BY, zq); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); } ctx.stroke(); } ctx.strokeStyle = rib; ctx.lineWidth = Math.max(1, 0.07 * s); ctx.beginPath(); for (const it of edgeList) for (let i = 0; i + 1 < it.pts.length; i++) { const a = P(it.pts[i][0], it.pts[i][1] - 0.02, zq), b = P(it.pts[i + 1][0], it.pts[i + 1][1] - 0.02, zq); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); } ctx.stroke(); } }); }
   }
@@ -157,6 +187,6 @@
     for (let k = 0; k < N; k++) { const u0 = k / N, u1 = (k + 1) / N, lp = (p, r, u) => [p[0] + (r[0] - p[0]) * u, p[1] + (r[1] - p[1]) * u], t0 = lp(TL, TR, u0), t1 = lp(TL, TR, u1), b0 = lp(BL, BR, u0);
       ctx.save(); ctx.transform((t1[0] - t0[0]) / tw, (t1[1] - t0[1]) / tw, (b0[0] - t0[0]) / tex.height, (b0[1] - t0[1]) / tex.height, t0[0], t0[1]); ctx.drawImage(tex, k * tw, 0, tw + 1, tex.height, 0, 0, tw + 1, tex.height); ctx.restore(); }
     if (env.night > 0.3 && typeof ctx.createRadialGradient === 'function') { const c0 = [(TL[0] + BR[0]) / 2, (TL[1] + BR[1]) / 2], r = Math.max(24, wpx * 0.8), gg = ctx.createRadialGradient(c0[0], c0[1], 0, c0[0], c0[1], r); gg.addColorStop(0, 'rgba(255,252,240,' + (0.16 * Math.min(1, env.night)).toFixed(3) + ')'); gg.addColorStop(1, 'rgba(255,252,240,0)'); ctx.fillStyle = gg; ctx.fillRect(c0[0] - r, c0[1] - r, 2 * r, 2 * r); } }
-  root.StnRoof = { YC, signZ, flags, plan, outerCol, drawRoof, drawSupport, wallSpec, wallTop, closedAt, drawSign, SG };
+  root.StnRoof = { FBR, stairX, bridgeZone, cutX, YC, signZ, flags, plan, outerCol, drawRoof, drawSupport, wallSpec, wallTop, closedAt, drawSign, SG };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.StnRoof;
 })(typeof window !== 'undefined' ? window : globalThis);
