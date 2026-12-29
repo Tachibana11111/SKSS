@@ -10,6 +10,10 @@
   const key = (L, stn) => stn.en === 'Sendai' && L.id === 'tsk' ? 'Sendai@tsk' : stn.en;
   function flags(L, stn) { const k = key(L, stn); return { roof: ROOF.has(k), win: WIN.has(k) }; }
   const BY = 5.4, PH = 1.25;
+  // sân ga đảo (hai bên đều là ray): một cột chữ Y ở giữa sân thay hai cột (29/12/2026) [I: người dùng chốt qua mockup docs/mockups/chan_dam_y.html: tay thẳng, thân 0,4 m, chẻ ở 4,6 m]
+  const YC = { w: 0.4, fork: 4.6 };
+  // biển treo giữa sân ga đặt lọt giữa hai khung cột (khung neo mỗi 5 m theo toạ độ tuyệt đối): z (m trước camera) gần nhất ở chính giữa một nhịp
+  const signZ = (Tx, z) => Math.floor((Tx + z) / 5) * 5 + 2.5 - Tx;
   function twoAssign(tr, plats) {      // hai sân ga liền kề có từ 3 đường ở giữa: sân ga đứng trước trong dữ liệu nhận cặp gần nó nhất, sân ga kia nhận phần còn lại (cặp, hoặc một đường lẻ dùng giá đôi một bên)
     const adjT = e => tr.some(t => Math.abs(Math.abs(t - e) - 1.75) < 0.1), pls = plats.map((p, idx) => ({ lo: Math.min(p.xa, p.xb), hi: Math.max(p.xa, p.xb), idx })).sort((u, v) => u.lo - v.lo), m = new Map();
     for (let i = 0; i + 1 < pls.length; i++) { const A = pls[i], B = pls[i + 1], mid = tr.filter(t => t > A.hi && t < B.lo).sort((u, v) => u - v); if (mid.length < 3 || !adjT(A.hi) || !adjT(B.lo)) continue;
@@ -82,9 +86,13 @@
               for (const [hw, al] of [[2.6, 0.04], [1.8, 0.04], [1.1, 0.045], [0.55, 0.045]]) { const xa2 = Math.max(xt - hw, Pl.lo), xb2 = Math.min(xt + hw, Pl.hi); if (xb2 > xa2) quad(P(xa2, PH + 0.02, a0), P(xb2, PH + 0.02, a0), P(xb2, PH + 0.02, b1), P(xa2, PH + 0.02, b1), 'rgba(240,247,255,' + (al * stL).toFixed(3) + ')'); } } } } } }); }
     // cột dầm: mỗi 5 m một khung neo theo toạ độ tuyệt đối (không trượt theo tàu); chỉ vẽ chi tiết trong 420 m trước mặt
     for (let kk = Math.ceil((Tx + Math.max(za, ZN)) / 5), z = kk * 5 - Tx; z < Math.min(zb, 420); kk++, z = kk * 5 - Tx) { const zq = z;
-      sink.push({ z: zq, fn: () => { const s = env.c.f / zq; ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, 0.3 * s); ctx.beginPath();
-        for (const Pl of PLs) { for (const x of Pl.cols) { if (x === Pl.wallX) continue; const a = P(x, PH, zq), b = P(x, BY, zq); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); } const a = P(Math.min(...Pl.cols), BY, zq), b = P(Math.max(...Pl.cols), BY, zq); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
-        ctx.stroke(); if (PLs.some(Pl => Pl.wallX !== undefined)) { ctx.strokeStyle = wallC; ctx.lineWidth = Math.max(1, 0.3 * s); ctx.beginPath(); for (const Pl of PLs) if (Pl.wallX !== undefined) { const a = P(Pl.wallX, PH, zq), b = P(Pl.wallX, BY, zq); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); } ctx.stroke(); } ctx.strokeStyle = rib; ctx.lineWidth = Math.max(1, 0.07 * s); ctx.beginPath(); for (const it of edgeList) for (let i = 0; i + 1 < it.pts.length; i++) { const a = P(it.pts[i][0], it.pts[i][1] - 0.02, zq), b = P(it.pts[i + 1][0], it.pts[i + 1][1] - 0.02, zq); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); } ctx.stroke(); } }); }
+      sink.push({ z: zq, fn: () => { const s = env.c.f / zq, stair = !!(fl.stairs && fl.stairs.some(r => zq >= r[0] && zq <= r[1])), isY = Pl => !stair && Pl.edges.length === 2;      // đoạn có thang cầu bộ hành ở giữa sân: giữ hai cột (cách tim sân 1,8 m, ngoài bề rộng thang)
+        ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, 0.3 * s); ctx.beginPath();
+        for (const Pl of PLs) { for (const x of Pl.cols) { if (x === Pl.wallX || isY(Pl)) continue; const a = P(x, PH, zq), b = P(x, BY, zq); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); } const a = P(Math.min(...Pl.cols), BY, zq), b = P(Math.max(...Pl.cols), BY, zq); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+        ctx.stroke();
+        for (const Pl of PLs) if (isY(Pl)) { const xc = (Pl.lo + Pl.hi) / 2, seg = (x0, y0, x1, y1, w) => { const a = P(x0, y0, zq), b = P(x1, y1, zq); ctx.lineWidth = Math.max(1, w * s); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); };
+          seg(xc, PH, xc, PH + 0.18, YC.w + 0.28); seg(xc, PH, xc, YC.fork, YC.w); for (const x of Pl.cols) seg(xc, YC.fork - 0.05, x, BY - 0.05, 0.24); }      // đế, thân, hai tay thẳng
+        if (PLs.some(Pl => Pl.wallX !== undefined)) { ctx.strokeStyle = wallC; ctx.lineWidth = Math.max(1, 0.3 * s); ctx.beginPath(); for (const Pl of PLs) if (Pl.wallX !== undefined) { const a = P(Pl.wallX, PH, zq), b = P(Pl.wallX, BY, zq); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); } ctx.stroke(); } ctx.strokeStyle = rib; ctx.lineWidth = Math.max(1, 0.07 * s); ctx.beginPath(); for (const it of edgeList) for (let i = 0; i + 1 < it.pts.length; i++) { const a = P(it.pts[i][0], it.pts[i][1] - 0.02, zq), b = P(it.pts[i + 1][0], it.pts[i + 1][1] - 0.02, zq); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); } ctx.stroke(); } }); }
   }
   // một mối nối 50 m: thanh chéo + bộ treo (đường đôi / giá đôi một bên), khung ống (đường rìa đơn), tay đòn đơn cắm riêng; qSt = ga chứa mối nối. col/insc: màu thép / sứ.
   function drawSupport(env, q, zq, col, insc) {
@@ -149,6 +157,6 @@
     for (let k = 0; k < N; k++) { const u0 = k / N, u1 = (k + 1) / N, lp = (p, r, u) => [p[0] + (r[0] - p[0]) * u, p[1] + (r[1] - p[1]) * u], t0 = lp(TL, TR, u0), t1 = lp(TL, TR, u1), b0 = lp(BL, BR, u0);
       ctx.save(); ctx.transform((t1[0] - t0[0]) / tw, (t1[1] - t0[1]) / tw, (b0[0] - t0[0]) / tex.height, (b0[1] - t0[1]) / tex.height, t0[0], t0[1]); ctx.drawImage(tex, k * tw, 0, tw + 1, tex.height, 0, 0, tw + 1, tex.height); ctx.restore(); }
     if (env.night > 0.3 && typeof ctx.createRadialGradient === 'function') { const c0 = [(TL[0] + BR[0]) / 2, (TL[1] + BR[1]) / 2], r = Math.max(24, wpx * 0.8), gg = ctx.createRadialGradient(c0[0], c0[1], 0, c0[0], c0[1], r); gg.addColorStop(0, 'rgba(255,252,240,' + (0.16 * Math.min(1, env.night)).toFixed(3) + ')'); gg.addColorStop(1, 'rgba(255,252,240,0)'); ctx.fillStyle = gg; ctx.fillRect(c0[0] - r, c0[1] - r, 2 * r, 2 * r); } }
-  root.StnRoof = { flags, plan, outerCol, drawRoof, drawSupport, wallSpec, wallTop, closedAt, drawSign, SG };
+  root.StnRoof = { YC, signZ, flags, plan, outerCol, drawRoof, drawSupport, wallSpec, wallTop, closedAt, drawSign, SG };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.StnRoof;
 })(typeof window !== 'undefined' ? window : globalThis);

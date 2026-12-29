@@ -395,3 +395,9 @@ Nguồn và phân tích từng nét: `docs/data/haisen/tokaido_plan.html` (sinh 
 - Trái → phải trong `fullui.js`: bản đồ toàn quốc 284×284 (`SLOT_NATP`, cần ATC ở dưới) · cần phanh · đồng hồ · cần ga · nút điều khiển + TIMS · điện đàm (x = 1460, rộng 448).
 - Bản đồ nhìn từ trên đè lên khung chính: `TOPV_L` (góc trên trái), tàu kiểm tra dùng `TOPV_R` (góc dưới phải, tránh hai bảng đo). Không còn ghi bán kính. Ô hướng dẫn nằm dưới nó.
 - Bỏ nút và phím O ẩn/hiện điện đàm (`ui.radio`). Bỏ luôn chế độ tập trung (`ui.focus`): đã không còn phím hay nút nào bật được.
+
+## Cột chữ Y ở sân ga đảo (29/12/2026)
+
+- `stnroof.js`: sân ga có hai cạnh sát ray (`edges.length === 2`) dùng một cột chữ Y giữa sân (`YC`: thân 0,4 m, chẻ ở 4,6 m, hai tay thẳng tới đúng hai điểm đầu cột cũ, nên mái và thanh chéo không đổi). Sân một bên ray giữ hai cột.
+- Đoạn có thang cầu bộ hành (tuyến Yamagata, Akita) giữ hai cột: `cabview.js` đưa các khoảng `stairs` vào `drawRoof`.
+- Biển tên ga, bảng giờ, biển số đường và cột đồng hồ giữa sân được đặt vào chính giữa một nhịp 5 m (`StnRoof.signZ`).

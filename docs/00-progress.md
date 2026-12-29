@@ -120,3 +120,4 @@ Cập nhật lần cuối: 2026-11-14 (prototype 0.4 + 7 tuyến; chế độ t�
 - **(2026-12-26) Bỏ dải "sông" giả:** vị trí đoạn cầu `b` trong dữ liệu kết cấu là đặt ngẫu nhiên [I] (tsk: 30/78 đoạn không có nước dưới ray). Khung buồng lái giờ chỉ vẽ nước ở chỗ OpenStreetMap có nước dưới đường ray, đoạn `b` có tường như cầu cạn, bản đồ nhỏ không tô dải xanh cho `b`. Dữ liệu kết cấu không đổi; cửa sổ hông (winview.js) chưa đổi.
 - **(2026-12-27) Bỏ cửa sổ hành khách và nền sáng của bản đồ toàn quốc:** theo quyết định của người dùng; bản đồ toàn quốc trong bảng điều khiển kéo dài xuống chỗ hai ô cửa sổ. README ba ngôn ngữ và ảnh chụp cập nhật cùng lượt.
 - **(2026-12-27) Sắp lại bảng điều khiển** theo bố cục người dùng đưa: điện đàm vào bảng điều khiển, bản đồ nhìn từ trên đè lên khung chính; README và ảnh chụp cập nhật.
+- **(2026-12-29) Cột chữ Y ở sân ga đảo** (chốt qua mockup `docs/mockups/chan_dam_y.html`); biển treo giữa sân lọt giữa hai khung cột.
