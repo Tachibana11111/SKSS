@@ -408,3 +408,16 @@ Nguồn và phân tích từng nét: `docs/data/haisen/tokaido_plan.html` (sinh 
 - Vùng cầu (giữa hai chân thang): mái ga phủ liền có lỗ, không cột (thêm một khung cột ở mỗi chân thang), không biển tên ga / bảng giữa sân, không giá điện; đoạn dây điện phía trước cầu được vẽ lại sau cầu.
 - Ga đoạn mini (`Sim.miniStation`) dùng ghế băng ba chỗ có lưng tựa. Các tuyến khác chưa đổi ghế.
 - Ga đoạn mini không có cửa chắn sân ga (mọi mép sân). Lối lên thang cầu bộ hành vẽ lòng thang có bậc, không còn ô tối.
+
+## Ga tiêu chuẩn: cửa chắn đặc, cửa hầm, ghế, nút khẩn (29/12/2026)
+
+- [I: người dùng chốt qua mockup `docs/mockups/ga_tieu_chuan_3d.html`] Cửa chắn trắng đặc cao 1,3 m ở mọi mép sân có đường chạy sát (kể cả đường đánh dấu thông qua, như sân giữa ở Tokyo), kéo tới sát camera để phủ hết rìa màn hình; chỉ cánh trượt là kính. Cửa đơn cách vạch dừng 3,5 m và 396,5 m, chỗ nối toa (25 m, 50 m, …) một cửa rộng 8,5 m.
+- Thứ tự vẽ: tường chia đoạn 5 m, `z` xếp lớp = mép gần nhất của đoạn, nên mọi vật phía sau tường đã vẽ trước và bị che đúng.
+- Mỗi sân (rộng từ 5,5 m) có hai cửa hầm đi xuống: `StnRoof.PIT` (cách vạch dừng 273,6–282 m và 133–141,4 m), tường đặc 1,3 m, miệng quay vào nhau, biển 出口. Không có ở đoạn mini và ga ngầm. Ở sân đảo, khung có miệng hầm thay cột chữ Y bằng hai cột thẳng.
+- Ghế năm chỗ mỗi 25 m (sân đảo đôi quay lưng); ghế mini giữ ba chỗ. Nút dừng khẩn gắn lên cột dầm mỗi 50 m ở mọi ga (`StnRoof.colsAt`).
+- Mọi vật trên sân ga neo theo toạ độ ga, không chạy theo tàu.
+
+## Tiếng chuông khi số ATC đổi (29/12/2026)
+
+- [I: người dùng chọn phương án A trong mockup `docs/mockups/am_thanh_atc.html`] `audio.js`: `GameAudio.atcStep` quyết định tiếng từ số ATC đang hiện (bậc 5 km/h), lý do giới hạn và giờ mô phỏng; `ATC_SOUNDS` là bảy tiếng tổng hợp.
+- Mỗi chu trình giảm hoặc tăng chỉ kêu ở bước đầu (chu trình hết khi số đứng yên 6 s); số tăng mà vẫn còn bị hạn chế thì im. Phanh hộ và cảnh báo nấc CHỈ BÁO giữ `atcAlarm`. Không kêu khi ATC cắt, ở nấc CHẠY CHẬM hoặc khi đỗ ở ga.

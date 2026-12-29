@@ -18,7 +18,7 @@
         { text: _t('Kéo lại cho tốc độ gần 200 km/h (↓), rồi nhấn C để bật chạy tốc độ không đổi (tàu tự giữ tốc độ).'), hint: '↓, C', check: (W, T) => T.cs },
         { text: _t('Tắt chế độ đó bằng cách đạp phanh nhẹ: nhấn W (B1), rồi nhả S.'), hint: 'W S', init: st => { st.hit = false; }, check: (W, T, st) => { if (T.bk >= 1) st.hit = true; return !T.cs && st.hit && T.bk === 0; } },
         { text: _t('Sắp tới Shin-Osaka. Nhìn dòng "Gợi ý" và thanh khoảng cách: về N (↑) rồi bắt đầu phanh dần bằng W (B3–B5) khi tới điểm gợi ý.'), hint: 'W', check: (W, T) => T.phase === 'run' && dist(W, T) < 1500 },
-        { text: _t('Dừng đúng vạch xanh, mục tiêu ±2 m. Ở cuối chỉ dùng nấc thấp (B1–B2). Nếu lệch nhiều, nhấn R để thử lại.'), hint: 'W S', check: (W, T) => T.results.length >= 1 && Math.abs(T.results[T.results.length - 1].err) <= 5, note: (W, T) => T.results.length ? (Math.abs(T.results[T.results.length - 1].err) <= 2 ? _t('Rất tốt!') : _t('Hơi lệch, nhấn R để thử lại cho ±2 m.')) : '' }
+        { text: _t('Dừng đúng vị trí, mục tiêu ±2 m (xem số mét còn lại ở bảng giữa phía trên). Ở cuối chỉ dùng nấc thấp (B1–B2). Nếu lệch nhiều, nhấn R để thử lại.'), hint: 'W S', check: (W, T) => T.results.length >= 1 && Math.abs(T.results[T.results.length - 1].err) <= 5, note: (W, T) => T.results.length ? (Math.abs(T.results[T.results.length - 1].err) <= 2 ? _t('Rất tốt!') : _t('Hơi lệch, nhấn R để thử lại cho ±2 m.')) : '' }
       ] },
     { id: 'gear', title: _t('Bài 2 · Thiết bị: mưa, nhắc lệnh, cảnh báo đường'), line: 'tsk', from: 12, to: 16, diff: 'normal', weather: 'clear', seed: 12,
       steps: [

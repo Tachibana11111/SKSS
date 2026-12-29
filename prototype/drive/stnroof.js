@@ -62,6 +62,11 @@
     if ((far - T) * sgw <= 0.05 || Math.abs(far - ext) > 0.02) return Pl;      // phải là mép ngoài cùng của ga, ngoài mọi đường
     const xc = far + sgw * 0.75; return Object.assign({}, Pl, { cols: [E.cn, xc], f0: Math.min(E.cn, xc), f1: Math.max(E.cn, xc), wallX: xc }); }
   // cầu bộ hành đoạn mini (30/12/2026) [I: người dùng chốt qua mockup docs/mockups/ga_cau_bo_hanh_3d.html]: cầu bọc kín có cửa sổ, mỗi sân có thang xuống cả hai chiều; mái ga phủ liền, khoét lỗ cho thang, không cột, không biển tên ga và không giá điện trong vùng cầu
+  // ga tiêu chuẩn (29/12/2026) [I: người dùng chốt qua mockup docs/mockups/ga_tieu_chuan_3d.html]: mỗi sân hai cửa hầm đi xuống, quay mặt vào nhau; at = khoảng cách sau vạch dừng (m), cửa thứ hai mở về phía tàu tới
+  const PIT = { hw: 1.4, iw: 1.2, h: 1.3, at: [[273.6, 282], [133, 141.4]] };
+  // cột của từng sân (để gắn nút dừng khẩn lên đúng cột): y = cột chữ Y (sân đảo, và mọi sân ở ga không tường)
+  function colsAt(st, hasWall) { const A = plan(st); if (A.skip || !A.pls.length) return []; const pe = A.pls.flatMap(z => [z.lo, z.hi]); A.xminP = Math.min(...pe); A.xmaxP = Math.max(...pe);
+    return A.pls.map(P0 => { const Pl = outerCol(A, P0, { hasWall }); return { lo: Pl.lo, hi: Pl.hi, cols: Pl.cols, wallX: Pl.wallX, y: Pl.edges.length === 2 || !hasWall, xc: (Math.min(...Pl.cols) + Math.max(...Pl.cols)) / 2 }; }); }
   const FBR = { bd: 3.2, y0: 7.9, yd: 8.15, hw: 1.0, off: 1.45 }; FBR.run = (FBR.yd - PH) / 0.55; FBR.half = FBR.bd / 2 + FBR.run;
   // tim thang trên từng sân của st.plats: sân dùng cột chữ Y thì lệch 1,45 m khỏi tim cột (về phía giữa ga), sân hai cột thì ở giữa sân
   function stairX(st, hasWall) {
@@ -120,7 +125,8 @@
         ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, 0.3 * s); ctx.beginPath();
         for (const Pl of PLs) { for (const x of Pl.cols) { if (x === Pl.wallX || isY(Pl)) continue; const a = P(x, PH, zq), b = P(x, BY, zq); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); } const a = P(Math.min(...Pl.cols), BY, zq), b = P(Math.max(...Pl.cols), BY, zq); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
         ctx.stroke();
-        for (const Pl of PLs) if (isY(Pl)) { const xc = (Math.min(...Pl.cols) + Math.max(...Pl.cols)) / 2, seg = (x0, y0, x1, y1, w) => { const a = P(x0, y0, zq), b = P(x1, y1, zq); ctx.lineWidth = Math.max(1, w * s); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); };
+        const pitted = Pl => (fl.pits || []).some(h => h.x > Pl.lo && h.x < Pl.hi && zq > h.z0 - 0.7 && zq < h.z1 + 0.7);
+        for (const Pl of PLs) if (isY(Pl) && !pitted(Pl)) { const xc = (Math.min(...Pl.cols) + Math.max(...Pl.cols)) / 2, seg = (x0, y0, x1, y1, w) => { const a = P(x0, y0, zq), b = P(x1, y1, zq); ctx.lineWidth = Math.max(1, w * s); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); };
           seg(xc, PH, xc, PH + 0.18, YC.w + 0.28); seg(xc, PH, xc, YC.fork, YC.w); for (const x of Pl.cols) seg(xc, YC.fork - 0.05, x, BY - 0.05, 0.24); }      // đế, thân, hai tay thẳng
         if (PLs.some(Pl => Pl.wallX !== undefined)) { ctx.strokeStyle = wallC; ctx.lineWidth = Math.max(1, 0.3 * s); ctx.beginPath(); for (const Pl of PLs) if (Pl.wallX !== undefined) { const a = P(Pl.wallX, PH, zq), b = P(Pl.wallX, BY, zq); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); } ctx.stroke(); } ctx.strokeStyle = rib; ctx.lineWidth = Math.max(1, 0.07 * s); ctx.beginPath(); for (const it of edgeList) for (let i = 0; i + 1 < it.pts.length; i++) { const a = P(it.pts[i][0], it.pts[i][1] - 0.02, zq), b = P(it.pts[i + 1][0], it.pts[i + 1][1] - 0.02, zq); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); } ctx.stroke(); } }); }
   }
@@ -187,6 +193,6 @@
     for (let k = 0; k < N; k++) { const u0 = k / N, u1 = (k + 1) / N, lp = (p, r, u) => [p[0] + (r[0] - p[0]) * u, p[1] + (r[1] - p[1]) * u], t0 = lp(TL, TR, u0), t1 = lp(TL, TR, u1), b0 = lp(BL, BR, u0);
       ctx.save(); ctx.transform((t1[0] - t0[0]) / tw, (t1[1] - t0[1]) / tw, (b0[0] - t0[0]) / tex.height, (b0[1] - t0[1]) / tex.height, t0[0], t0[1]); ctx.drawImage(tex, k * tw, 0, tw + 1, tex.height, 0, 0, tw + 1, tex.height); ctx.restore(); }
     if (env.night > 0.3 && typeof ctx.createRadialGradient === 'function') { const c0 = [(TL[0] + BR[0]) / 2, (TL[1] + BR[1]) / 2], r = Math.max(24, wpx * 0.8), gg = ctx.createRadialGradient(c0[0], c0[1], 0, c0[0], c0[1], r); gg.addColorStop(0, 'rgba(255,252,240,' + (0.16 * Math.min(1, env.night)).toFixed(3) + ')'); gg.addColorStop(1, 'rgba(255,252,240,0)'); ctx.fillStyle = gg; ctx.fillRect(c0[0] - r, c0[1] - r, 2 * r, 2 * r); } }
-  root.StnRoof = { FBR, stairX, bridgeZone, cutX, YC, signZ, flags, plan, outerCol, drawRoof, drawSupport, wallSpec, wallTop, closedAt, drawSign, SG };
+  root.StnRoof = { PIT, colsAt, lineColorOf, FBR, stairX, bridgeZone, cutX, YC, signZ, flags, plan, outerCol, drawRoof, drawSupport, wallSpec, wallTop, closedAt, drawSign, SG };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.StnRoof;
 })(typeof window !== 'undefined' ? window : globalThis);

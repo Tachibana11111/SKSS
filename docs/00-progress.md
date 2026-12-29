@@ -122,3 +122,4 @@ Cập nhật lần cuối: 2026-11-14 (prototype 0.4 + 7 tuyến; chế độ t�
 - **(2026-12-27) Sắp lại bảng điều khiển** theo bố cục người dùng đưa: điện đàm vào bảng điều khiển, bản đồ nhìn từ trên đè lên khung chính; README và ảnh chụp cập nhật.
 - **(2026-12-29) Cột chữ Y ở sân ga đảo** (chốt qua mockup `docs/mockups/chan_dam_y.html`); biển treo giữa sân lọt giữa hai khung cột.
 - **(2026-12-29) Cầu bộ hành mới và ghế băng có lưng tựa ở ga đoạn mini** (chốt qua mockup `docs/mockups/ga_cau_bo_hanh_3d.html`).
+- **(2026-12-29) Ga tiêu chuẩn: cửa chắn đặc 1,3 m, hai cửa hầm mỗi sân, ghế năm chỗ, nút khẩn gắn cột** (chốt qua mockup `docs/mockups/ga_tieu_chuan_3d.html`). Kèm: bỏ vạch đích và biển khoảng cách, bỏ thanh đáy cửa hầm và tiếng bộp hầm, chuông riêng cho từng loại đổi số ATC. Bộ test: 197.878 lượt kiểm, 0 lỗi.

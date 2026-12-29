@@ -94,8 +94,6 @@
   GameAudio.prototype.brakeApply = function () { this.burst(0.18, 0.12, 4200, 0.8, 'highpass'); this.tone(90, 0.12, 'sine', 0.1); };
   GameAudio.prototype.compressor = function () { for (let i = 0; i < 20; i++) this.burst(0.09, 0.1, 160, 1, 'lowpass', i * 0.2); };
   GameAudio.prototype.insulator = function () { this.tone(75, 0.3, 'sine', 0.22); this.burst(0.22, 0.2, 400, 1, 'lowpass'); };
-  GameAudio.prototype.tunnelBoom = function () { this.tone(55, 0.6, 'sine', 0.35, 0, 38); this.burst(0.7, 0.25, 300, 1, 'lowpass'); this.burst(0.5, 0.12, 2500, 1, 'bandpass', 0, 600); };
-  GameAudio.prototype.tunnelExit = function () { this.burst(0.35, 0.18, 1800, 1, 'bandpass', 0, 5000); this.tone(70, 0.3, 'sine', 0.12); };
   GameAudio.prototype.oppose = function (sp) { const g = 0.15 + 0.3 * sp; this.burst(0.9, g, 500, 0.8, 'bandpass', 0, 3200); this.burst(0.9, g, 3200, 0.8, 'bandpass', 0.55, 400); this.tone(50, 0.3, 'sine', 0.3 * sp, 0.45, 35); };
   // tàu ngược chiều vượt (khoảng 2,3 s sau lúc gọi): thường phát đoạn thu thật; chế độ ù cabin thì đoạn thu nhỏ còn 1/4 và thêm tiếng tổng hợp trầm (xung áp suất + thụp), như nghe trong thân tàu kín [I]
   GameAudio.prototype.opposePass = function (sp) { const g = 0.35 + 0.4 * sp; if (this.cabin) { this.playClip(g * 0.25, 0, 5.5); this.opposeCabin(sp, 2.1); } else this.playClip(g, 0, 5.5); };
@@ -120,6 +118,44 @@
   GameAudio.prototype.doorOpen = function () { this.airRelease(0.16); this.burst(0.15, 0.3, 260, 2, 'lowpass', 0.5); this.tone(95, 1.6, 'sine', 0.05, 0.6); };
   GameAudio.prototype.platformBell = function () { for (let i = 0; i < 10; i++) this.tone(1900, 0.09, 'square', 0.05, i * 0.16); };
   GameAudio.prototype.buzzer = function () { this.tone(160, 0.5, 'sawtooth', 0.15); this.tone(155, 0.5, 'square', 0.08, 0.55); };
+  // ---- tiếng chuông khi số ATC đổi (29/12/2026) [I: người dùng chọn phương án A trong mockup docs/mockups/am_thanh_atc.html]; phanh hộ và cảnh báo nấc CHỈ BÁO vẫn là atcAlarm ----
+  const bellT = (a, freq, dur, gain, delay) => { if (!a.ready) return; const c = a.ctx, t = c.currentTime + (delay || 0);      // tiếng chuông: ngân rồi tắt dần, thêm hai bội âm cho ra chất kim loại
+    for (const [m, k, len] of [[1, 1, 1], [2.76, 0.28, 0.45], [5.4, 0.1, 0.2]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = freq * m; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain * k, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur * len); o.connect(g); g.connect(a.master); o.start(t); o.stop(t + dur * len + 0.05); } };
+  GameAudio.ATC_SOUNDS = {
+    line: a => bellT(a, 1568, 1.1, 0.22),                                                                    // giới hạn tuyến đổi: chuông đơn
+    stop: a => { bellT(a, 988, 0.9, 0.24); bellT(a, 784, 1.2, 0.24, 0.32); },                                // giảm dần để dừng ga: ping-pong
+    lead: a => { a.tone(660, 0.14, 'square', 0.08); a.tone(660, 0.14, 'square', 0.08, 0.22); },              // tàu phía trước: hai bíp trầm
+    turnout: a => { a.tone(900, 0.05, 'triangle', 0.3); a.tone(900, 0.05, 'triangle', 0.3, 0.13); },         // ghi vào/ra đường ga: cốc cốc
+    slow: a => { for (let i = 0; i < 2; i++) { a.tone(880, 0.16, 'triangle', 0.24, i * 0.4); a.tone(660, 0.18, 'triangle', 0.24, i * 0.4 + 0.18); } },      // chạy chậm: hai tông lặp
+    emer: a => { for (let i = 0; i < 8; i++) a.tone(i % 2 ? 1000 : 1400, 0.09, 'square', 0.1, i * 0.1); },   // dừng khẩn: cao thấp dồn dập
+    clear: a => { bellT(a, 784, 0.5, 0.14); bellT(a, 1047, 0.9, 0.14, 0.16); }                               // hết hạn chế: hai nốt nhẹ
+  };
+  // quyết định phát tiếng nào khi số ATC đổi. a = trạng thái giữ giữa các khung (a.v chưa có = vừa khởi tạo, không kêu); v = số đang hiện (bậc 5 km/h); why = lý do giới hạn; t = giờ mô phỏng (giây).
+  // Một chu trình giảm (hoặc tăng) chỉ kêu ở bước đầu; chu trình kết thúc khi số đứng yên 6 s. Trong một lần tụt, mỗi lý do chỉ kêu một lần (trừ giới hạn tuyến: mỗi lần đổi đều kêu).
+  GameAudio.atcStep = function (a, v, why, t) {
+    const cls = why === 'line' || why === 'stop' || why === 'lead' || why === 'turnout' ? why : why === 'atcfault' || (why === 'eqk' && v === 0) ? 'emer' : 'slow';
+    if (a.v === undefined) { a.v = v; a.ref = v; a.dir = 0; a.t = t; a.low = cls; a.heard = {}; a.last = {}; return null; }
+    if (a.dir && t - a.t > 6) { a.dir = 0; a.ref = a.v; }
+    if (v === a.v) { a.low = cls === 'line' && a.dir < 0 ? a.low : cls; return null; }
+    const up = v > a.v, was = a.v, wasLow = a.low; a.v = v; a.t = t;
+    const fire = k => { if (a.last[k] !== undefined && t - a.last[k] < 8) return null; a.last[k] = t; return k; };
+    if (v === 0 && was > 0 && cls !== 'stop' && cls !== 'lead' && cls !== 'turnout') { a.dir = -1; a.ref = 0; return fire('emer'); }
+    if (up) {
+      if (v - a.ref < 10 && a.dir <= 0) return null;                    // dao động nhỏ (bám tàu trước): không tính
+      if (cls !== 'line' && cls !== 'stop') { a.ref = v; a.heard = {}; a.dir = 0; return null; }      // số tăng nhưng vẫn đang bị hạn chế (còn trong ghi, tàu trước còn gần): chưa kêu, giữ lý do cũ để kêu khi hết hạn chế
+      a.ref = v; a.heard = {}; const first = a.dir !== 1; a.dir = 1; a.low = cls;
+      return first ? fire(wasLow !== 'line' && wasLow !== 'stop' ? 'clear' : 'line') : null;
+    }
+    a.ref = Math.min(a.ref, v); const first = a.dir !== -1; a.dir = -1; a.low = cls;
+    if (!first) return null;
+    if (cls !== 'line') { if (a.heard[cls]) return null; a.heard[cls] = 1; }
+    return fire(cls);
+  };
+  GameAudio.prototype.atcChime = function (W, T, p, active) {
+    if (T.phase !== 'run' || T.atcOn === false || T.atcMode === 1 || T.ghost) { p.atcSnd = null; return; }
+    const a = p.atcSnd || (p.atcSnd = {}), k = GameAudio.atcStep(a, Math.floor(T.allowed * 3.6 / 5) * 5, T.why, W.t);      // cùng cách làm tròn với số trên bảng điều khiển
+    if (k && active) GameAudio.ATC_SOUNDS[k](this);
+  };
   GameAudio.prototype.atcAlarm = function () { for (let i = 0; i < 3; i++) this.tone(1200, 0.12, 'square', 0.1, i * 0.2); };
   GameAudio.prototype.eew = function () { for (let i = 0; i < 6; i++) { this.tone(932, 0.16, 'sine', 0.22, i * 0.34); this.tone(698, 0.16, 'sine', 0.22, i * 0.34 + 0.17); } };
   GameAudio.prototype.eb = function () { this.burst(1.2, 0.35, 6000, 0.8, 'highpass'); this.tone(900, 0.2, 'square', 0.12); this.tone(700, 0.2, 'square', 0.12, 0.25); };
@@ -313,9 +349,8 @@
     if (p.pw !== undefined && T.pw !== p.pw) { this.click(0.16); if (p.pw === 0 && T.pw > 0 && T.phase === 'run') this.contactor(); }
     if (p.bk !== undefined && T.bk !== p.bk) { this.click(0.14); if (T.bk > p.bk) this.brakeApply(); else if (T.bk === 0 && p.bk > 0 && v > 1) this.airRelease(0.1); }
     if (T.bk === 8 && p.bk !== 8) this.eb();
-    // ---- cách điện đoạn và hầm ----
+    // ---- cách điện đoạn ----  (tiếng bộp khi vào và ra hầm đã bỏ, 29/12/2026; trong hầm tiếng chạy vẫn ù hơn)
     if (v > 40) { const sec = Math.floor(T.x / 20000); if (p.sec !== undefined && sec !== p.sec) this.insulator(); p.sec = sec; } else p.sec = undefined;
-    if (inTun && !p.tun && v > 30) this.tunnelBoom(); if (!inTun && p.tun && v > 30) this.tunnelExit();
     // ---- sự kiện ----
     if ((T.hornN || 0) !== (p.hornN || 0)) this.horn();      // đếm số lần bấm còi, không dựa vào T.horn (bấm một lần rồi giảm về 0 trong 0,1 s: khung hình chậm sẽ bỏ lỡ)
     if (T.atc && !p.atc) this.atcAlarm();
@@ -336,8 +371,9 @@
     if (W.fireActive && !p.fire) { for (let i = 0; i < 8; i++) this.tone(i % 2 ? 1400 : 1100, 0.18, 'square', 0.12, i * 0.2); } p.fire = W.fireActive;
     if ((W.wires || []).length > (p.wires || 0)) { this.burst(1.2, 0.4, 3000, 0.6, 'bandpass'); this.tone(90, 0.5, 'sawtooth', 0.12); } p.wires = (W.wires || []).length;
     if (W.paEvent !== undefined && W.paEvent !== p.pa) { this.tone(880, 0.15, 'sine', 0.14); this.tone(1175, 0.35, 'sine', 0.14, 0.18); } p.pa = W.paEvent;
+    this.atcChime(W, T, p, active);
     this.announce(W, T, p);
-    this.prev = Object.assign(p, { horn: T.horn, hornN: T.hornN, atc: T.atc, atcWarn: T.atcWarn, door: T.door, phase: T.phase, eqk: W.eqkActive, finished: T.finished, pw: T.pw, bk: T.bk, tun: inTun });
+    this.prev = Object.assign(p, { horn: T.horn, hornN: T.hornN, atc: T.atc, atcWarn: T.atcWarn, door: T.door, phase: T.phase, eqk: W.eqkActive, finished: T.finished, pw: T.pw, bk: T.bk });
   };
   GameAudio.prototype.inTunnel = function (W, T) {
     return root.Sim.inTunnel(W, T.x);

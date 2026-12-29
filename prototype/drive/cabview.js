@@ -531,6 +531,11 @@
       }
     };
     const bridgesFor = q => { for (const Z of zonesOf(q)) drawBridge(q, Z); };
+    // miệng hầm đi xuống ở ga tiêu chuẩn (không có ở đoạn mini và ga ngầm, nơi thang đi lên)
+    const pitMemo = new Map(), pitsOf = q => { let r = pitMemo.get(q); if (r) return r; r = []; const PIT = root.StnRoof && root.StnRoof.PIT;
+      if (PIT && zExit === null && !S.miniStation(L, L.stations[q.m.i]) && S.structAt(L, km(q.d)) !== 't') for (const p of q.st.plats) { if (p.xb - p.xa < 5.5) continue; PIT.at.forEach(([b0, b1], n) => { if (b1 < q.st.pb - 2) r.push({ p, x: (p.xa + p.xb) / 2, z0: q.d - b1, z1: q.d - b0, nearOpen: n === 1 }); }); }
+      pitMemo.set(q, r); return r; };
+    const inPit = (q, x, z) => pitsOf(q).some(h => Math.abs(x - h.x) < root.StnRoof.PIT.hw + 0.35 && z > h.z0 - 0.6 && z < h.z1 + 0.6);
     const SR = root.StnRoof || null, SRenv = SR ? { dir: W.dir, L, ctx, P, quad, get sink() { return sink; }, mixc, Tx: T.x, ZN, ZF, c, day, wx, night, wall: true, stL: qq => S.structAt(L, km(qq.d)) === 't' ? 1 : Math.min(1, Math.max(0, (night - 0.1) * 1.4) + wx * 0.3) } : null;
     const drawStations = () => {
     for (const q of sts) {
@@ -549,7 +554,7 @@
       const dwellHere = T.phase === 'dwell' && T.k === i, openDoors = dwellHere && T.door === 'open';
       const lerpA = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t), stL = S.structAt(L, km(d)) === 't' ? 1 : Math.min(1, Math.max(0, (night - 0.1) * 1.4) + wx * 0.3);      // mức sáng của đèn ga (dải huỳnh quang dưới mái): 0 ban ngày, lên dần lúc chạng vạng, 1 ban đêm và ở ga ngầm; trời xấu bật sớm hơn
       const topc = mixc(lerpA([40, 52, 68], [138, 146, 160], stL * 0.85), [146, 142, 134], day * (1 - wx * 0.3));
-      if (SR) SR.drawRoof(SRenv, q, Object.assign({}, SR.flags(L, L.stations[m.i]), { hasWall: !!S.stationWall(L, L.stations[m.i]), zones: zonesOf(q) }));      // mai + cot dam 5 m + den ga (mai kin neu ga co co)
+      if (SR) SR.drawRoof(SRenv, q, Object.assign({}, SR.flags(L, L.stations[m.i]), { hasWall: !!S.stationWall(L, L.stations[m.i]), zones: zonesOf(q), pits: pitsOf(q) }));      // mai + cot dam 5 m + den ga (mai kin neu ga co co)
       for (const p of st.plats) {
         const isOurs = q.stopHere && st.plat === p;
         // mặt trên, mặt đứng hai mép, vạch vàng an toàn ở mép kề đường
@@ -566,7 +571,7 @@
         // hành khách trên sân ga (vơi dần khi lên tàu)
         const gone = dwellHere && isOurs ? clamp((T.openT || 0) / 22, 0, 1) : 0, count = Math.round((isOurs ? 30 : q.stopHere ? 14 : 5) * (p.xb - p.xa) / 9 * clamp(0.5 + st.tracks.length * 0.28, 0.6, 2.4)), sd = Math.round(p.xa);       // ga lớn (nhiều đường) đông người hơn ga nhỏ
         for (let k = 0; k < count; k++) { if (hash(i * 977 + k * 13 + 5 + sd) < gone) continue; const zz = (d - PB + 20) + hash(i * 131 + k * 7 + 1 + sd) * (PB - 10), X = lerp(p.xa + 1.0, p.xb - 1.0, hash(i * 53 + k * 11 + 3 + sd)); if (zz < ZN || zz > 700) continue;
-          if (onStair(q, X, zz)) continue;
+          if (onStair(q, X, zz) || inPit(q, X, zz)) continue;
           sink.push({ z: zz, fn: () => { const s = c.f / zz, a = P(X, PH, zz); ctx.fillStyle = personColor(k + i); ctx.fillRect(a[0] - 0.22 * s, a[1] - 1.45 * s, 0.44 * s, 0.75 * s); ctx.strokeStyle = '#1a2230'; ctx.lineWidth = Math.max(1, 0.1 * s); ctx.beginPath(); ctx.moveTo(a[0] - 0.1 * s, a[1] - 0.7 * s); ctx.lineTo(a[0] - 0.1 * s, a[1]); ctx.moveTo(a[0] + 0.1 * s, a[1] - 0.7 * s); ctx.lineTo(a[0] + 0.1 * s, a[1]); ctx.stroke(); ctx.fillStyle = '#d9b99b'; ctx.beginPath(); ctx.arc(a[0], a[1] - 1.58 * s, 0.12 * s, 0, 7); ctx.fill(); } }); }
         // ---- chi tiết sân ga: gạch nổi ở mép, đèn cột, ghế, máy bán hàng, cầu thang, số toa trên nền, đồng hồ (chỉ vẽ khi ở gần để nhẹ)
         { const adjs = [p.xa, p.xb].filter(e => st.tracks.some(t => Math.abs(Math.abs(t.x - e) - PEDGE) < 0.01)), xm = (p.xa + p.xb) / 2, wdt = p.xb - p.xa, zA = Math.max(z0, ZN), zB = Math.min(z1, 260), litA = night > 0.25 ? 1 : 0;
@@ -574,22 +579,24 @@
           for (const e of adjs) { const inward = e === p.xa ? 1 : -1;       // gạch cảnh báo nổi ở mép (hàng chấm) và số toa trên nền
             for (let zz = Math.ceil((zA - d) / 0.9) * 0.9 + d; zz < Math.min(zB, 70); zz += 0.9) { const zq = zz; sink.push({ z: zq, fn: () => { const a = P(e + inward * 0.12, PH, zq), b = P(e + inward * 0.5, PH, zq + 0.35); ctx.fillStyle = 'rgba(150,118,20,.75)'; ctx.fillRect(Math.min(a[0], b[0]), b[1], Math.max(1, Math.abs(b[0] - a[0])), Math.max(1, a[1] - b[1])); } }); }
             if (isOurs) for (let car = 1; car <= 16; car++) { const zz = q.d - sgR * ((car - 0.5) * 25) + 0; if (zz < ZN || zz > 150 || car * 25 > PB) continue; sink.push({ z: zz, fn: () => { const a = P(e + inward * 1.4, PH, zz), s = c.f / zz; if (s < 1.2) return; ctx.fillStyle = 'rgba(240,240,240,.85)'; ctx.font = 'bold ' + Math.min(26, 0.7 * s) + 'px system-ui'; ctx.textAlign = 'center'; ctx.fillText(String(car), a[0], a[1]); } }); } }
-          if (S.miniStation(L, L.stations[m.i])) {      // ghế băng ba chỗ có lưng tựa (29/12/2026): sân đảo hai ghế quay lưng vào nhau, sân một bên sát mép ngoài nhìn ra ray; mỗi 15 m, giữa hai khung cột, tránh thang
-            const zone0 = zonesOf(q)[0], xsP = zone0 ? zone0.xs[st.plats.indexOf(p)] : null, list = [];
-            if (adjs.length >= 2) { const side = xsP === null || xsP >= xm ? -1 : 1, bx = xm + side * 1.45; list.push([bx - 0.28, -1], [bx + 0.28, 1]); }
+          { // ghế băng có lưng tựa (29/12/2026): đoạn mini ghế ba chỗ mỗi 15 m; ga tiêu chuẩn ghế năm chỗ mỗi 25 m. Sân đảo hai ghế quay lưng vào nhau, sân một bên sát mép ngoài nhìn ra ray; giữa hai khung cột, tránh thang và miệng hầm
+            const mini = S.miniStation(L, L.stations[m.i]), zone0 = zonesOf(q)[0], xsP = zone0 ? zone0.xs[st.plats.indexOf(p)] : null, list = [], HL = mini ? 0.9 : 1.375;
+            if (adjs.length >= 2) { if (mini) { const side = xsP === null || xsP >= xm ? -1 : 1, bx = xm + side * 1.45; list.push([bx - 0.28, -1], [bx + 0.28, 1]); } else list.push([xm - 0.3, -1], [xm + 0.3, 1]); }
             else if (adjs.length === 1) { const e = adjs[0], far = e === p.xa ? p.xb : p.xa, face = e > far ? 1 : -1; list.push([far + face * 0.6, face]); }
-            const seat = mixc(lerpA([18, 34, 60], [46, 96, 150], stL * 0.85), [52, 112, 176], day * (1 - wx * 0.3)), seat2 = mixc(lerpA([12, 24, 44], [34, 72, 116], stL * 0.85), [38, 84, 134], day * (1 - wx * 0.3));
-            for (let k = Math.ceil((T.x + zA - 2.5) / 15), zz = k * 15 + 2.5 - T.x; zz < Math.min(zB, 190); k++, zz = k * 15 + 2.5 - T.x) for (const [bx, face] of list) { if (zz - 0.9 < ZN + 0.5 || onStair(q, bx, zz - 0.9) || onStair(q, bx, zz + 0.9)) continue;
-              sink.push({ z: zz, fn: () => { const z0 = zz - 0.9, z1 = zz + 0.9, xB = bx - face * 0.27, xF = bx + face * 0.23, q4 = (a, b, c2, d2, fill) => quad(P(a[0], a[1], a[2]), P(b[0], b[1], b[2]), P(c2[0], c2[1], c2[2]), P(d2[0], d2[1], d2[2]), fill);
-                for (const lz of [z1 - 0.15, z0 + 0.15]) q4([bx - 0.18, PH, lz], [bx + 0.18, PH, lz], [bx + 0.18, PH + 0.42, lz], [bx - 0.18, PH + 0.42, lz], dark);
+            list.sort((u, v) => Math.abs(v[0] - c.lane) - Math.abs(u[0] - c.lane));
+            const seat = mixc(lerpA([18, 34, 60], [46, 96, 150], stL * 0.85), [52, 112, 176], day * (1 - wx * 0.3)), seat2 = mixc(lerpA([12, 24, 44], [34, 72, 116], stL * 0.85), [38, 84, 134], day * (1 - wx * 0.3)), arm = mixc(lerpA([50, 56, 64], [170, 178, 188], stL * 0.85), [186, 192, 198], day * (1 - wx * 0.3));
+            const zsB = []; if (mini) for (let k = Math.ceil((T.x + zA - 2.5) / 15), zz = k * 15 + 2.5 - T.x; zz < Math.min(zB, 190); k++, zz = k * 15 + 2.5 - T.x) zsB.push(zz);
+            else for (let bb = 7.5; bb < PB - 3; bb += 25) { const zz = SR ? SR.signZ(T.x, d - bb) : d - bb; if (zz > zA && zz < Math.min(zB, 250)) zsB.push(zz); }
+            for (const zz of zsB) for (const [bx, face] of list) { if (zz - HL < ZN + 0.5 || onStair(q, bx, zz - HL) || onStair(q, bx, zz + HL) || inPit(q, bx, zz - HL) || inPit(q, bx, zz + HL)) continue;
+              sink.push({ z: zz, fn: () => { const z0 = zz - HL, z1 = zz + HL, xB = bx - face * 0.27, xF = bx + face * 0.23, q4 = (a, b, c2, d2, fill) => quad(P(a[0], a[1], a[2]), P(b[0], b[1], b[2]), P(c2[0], c2[1], c2[2]), P(d2[0], d2[1], d2[2]), fill);
+                for (const lz of mini ? [z1 - 0.15, z0 + 0.15] : [z1 - 0.2, zz, z0 + 0.2]) q4([bx - 0.18, PH, lz], [bx + 0.18, PH, lz], [bx + 0.18, PH + 0.42, lz], [bx - 0.18, PH + 0.42, lz], dark);
                 q4([xB, PH + 0.55, z0], [xB, PH + 0.55, z1], [xB - face * 0.06, PH + 1.0, z1], [xB - face * 0.06, PH + 1.0, z0], seat);      // lưng tựa
                 q4([xB, PH + 0.47, z0], [xF, PH + 0.47, z0], [xF, PH + 0.47, z1], [xB, PH + 0.47, z1], seat);      // mặt ghế
                 q4([xF, PH + 0.4, z0], [xF, PH + 0.47, z0], [xF, PH + 0.47, z1], [xF, PH + 0.4, z1], seat2);
                 q4([xB, PH + 0.4, z0], [xF, PH + 0.4, z0], [xF, PH + 0.47, z0], [xB, PH + 0.47, z0], seat2); q4([xB, PH + 0.47, z0], [xB + face * 0.07, PH + 0.47, z0], [xB + face * 0.01, PH + 1.0, z0], [xB - face * 0.06, PH + 1.0, z0], seat2);      // đầu hồi phía camera
+                if (!mini && zz < 90) for (let n = 5; n >= 0; n--) { const az = z0 + n * 0.55; q4([xB, PH + 0.66, az], [xF, PH + 0.66, az], [xF, PH + 0.7, az], [xB, PH + 0.7, az], arm); }      // tay vịn chia năm chỗ
               } }); }
-          } else for (let zz = Math.ceil((zA - d) / 38) * 38 + d + 9; zz < zB; zz += 38) { const zq = zz, bx = xm + (hash(Math.round(zq) + sd * 3) < 0.5 ? -1 : 1) * Math.min(wdt * 0.28, 1.9);       // ghế dài hoặc máy bán hàng
-            const kind = hash(Math.round(zq / 38) + sd) < 0.55 ? 'bench' : 'vend';
-            if (kind === 'bench') sink.push({ z: zq, fn: () => { const a = P(bx - 0.35, PH + 0.45, zq), b = P(bx + 0.35, PH, zq + 2.2); ctx.fillStyle = grey; ctx.fillRect(Math.min(a[0], b[0]), a[1], Math.abs(b[0] - a[0]), Math.max(1, b[1] - a[1])); } }); }      // may ban hang xanh / do da bo (13/12/2026): chi con ghe dai
+          }
           // ---- thiết bị an toàn và thông tin trên sân ga: VẬT CỐ ĐỊNH theo toạ độ ga, mọi vị trí tính bằng khoảng cách b (m) phía sau vạch dừng, camera tính z = dm − sgR·b (không kẹp theo camera nên không bị kéo lê)
           { const zAt = b => q.d - sgR * b, midC = (x0, x1) => (x0 + x1) / 2, fogK = day * (1 - wx * 0.3);
             const redC = mixc([90, 20, 20], [212, 44, 40], fogK), whiteC = mixc([120, 124, 130], [240, 240, 236], fogK), blueC = mixc([14, 36, 70], [24, 80, 150], fogK), signBg = mixc([8, 10, 14], [20, 24, 30], fogK), yellowC = mixc([120, 100, 20], [240, 200, 40], fogK), binC = mixc([22, 40, 30], [60, 110, 80], fogK);
@@ -597,11 +604,41 @@
             const box = (x, y0, y1, hw, z, col) => quad(P(x - hw, y0, z), P(x + hw, y0, z), P(x + hw, y1, z), P(x - hw, y1, z), col);
             const live = b => { const zz = zAt(b); return b <= PB && zz > ZN + 0.5 && zz < 330 ? zz : null; };
             for (const e of adjs) { const inward = e === p.xa ? 1 : -1, ex = e + inward * 0.7;
-              // nút dừng khẩn (cột nhỏ, nút đỏ, nhãn trắng): mỗi 50 m dọc mép sân ga [N: khoảng 50 m một nút ở ga Shinkansen Kyushu]
-              for (let k = 0; k < 9; k++) { const zz = live(15 + 50 * k); if (zz === null) continue; sink.push({ z: zz, fn: () => { box(ex, PH, PH + 1.3, 0.04, zz, '#3c4650'); box(ex, PH + 0.9, PH + 1.28, 0.15, zz, redC); box(ex, PH + 1.0, PH + 1.18, 0.09, zz - 0.02, whiteC); } }); }
               // vạch xếp hàng lên tàu trên sàn (hai vạch dọc mỗi cửa toa) và gạch dẫn đường: vạch trong liên tục (内方線) ở mép phía trong dải gạch nổi
               if (e === (isOurs ? adjs[0] : e)) for (let car = 0; car < 16; car++) for (const off of [3.5, 21.5]) { const zz = live(car * 25 + (25 - off)); if (zz === null || zz > 160) continue; sink.push({ z: zz, fn: () => { for (const xo of [1.25, 2.05]) { const a0 = P(e + inward * xo, PH, zz - 1.4), a1 = P(e + inward * (xo + 0.1), PH, zz - 1.4), b0 = P(e + inward * xo, PH, zz + 1.4), b1 = P(e + inward * (xo + 0.1), PH, zz + 1.4); quad(a0, a1, b1, b0, whiteC); } } }); }
             }
+            // nút dừng khẩn gắn thẳng lên cột dầm (29/12/2026), mỗi 50 m [N: khoảng 50 m một nút ở ga Shinkansen Kyushu]; sân đảo hai mặt cột, sân một bên mặt nhìn ra ray; ở đoạn có miệng hầm thì gắn lên hai cột ôm tường
+            { const hasW = !!S.stationWall(L, L.stations[m.i]), Cp = SR && SR.colsAt ? SR.colsAt(st, hasW).find(z => Math.abs(z.lo - Math.min(p.xa, p.xb)) < 0.02) : null;
+              if (Cp) for (let k = 0; k < 9; k++) { const z0 = live(15 + 50 * k); if (z0 === null) continue; const zz = Math.round((T.x + z0) / 5) * 5 - T.x; if (zz <= ZN + 0.6 || inZone(q, zz)) continue;
+                const pit = pitsOf(q).find(h => h.p === p && zz > h.z0 - 0.7 && zz < h.z1 + 0.7), mounts = [];
+                if (Cp.y && adjs.length >= 2) { if (pit) mounts.push([pit.x - SR.PIT.hw - 0.26, -1], [pit.x + SR.PIT.hw + 0.26, 1]); else mounts.push([Cp.xc - 0.2, -1], [Cp.xc + 0.2, 1]); }
+                else if (adjs.length) { const e = adjs[0], col = Cp.y ? Cp.xc : Cp.cols.reduce((u, v) => Math.abs(u - e) < Math.abs(v - e) ? u : v), tx = e < col ? -1 : 1; mounts.push([col + tx * (Cp.y ? 0.2 : 0.15), tx]); }
+                for (const [x, sx] of mounts) sink.push({ z: zz, fn: () => { const x1 = x + sx * 0.16, zf = zz - 0.17, q4 = (a, b, c2, d2, fill) => quad(P(a[0], a[1], a[2]), P(b[0], b[1], b[2]), P(c2[0], c2[1], c2[2]), P(d2[0], d2[1], d2[2]), fill);
+                  q4([x1, PH + 0.95, zf], [x1, PH + 0.95, zz + 0.17], [x1, PH + 1.45, zz + 0.17], [x1, PH + 1.45, zf], redC); q4([x1, PH + 1.08, zz - 0.1], [x1, PH + 1.08, zz + 0.1], [x1, PH + 1.32, zz + 0.1], [x1, PH + 1.32, zz - 0.1], whiteC);
+                  q4([x, PH + 0.95, zf], [x1, PH + 0.95, zf], [x1, PH + 1.45, zf], [x, PH + 1.45, zf], redC); q4([x + sx * 0.03, PH + 1.08, zf], [x + sx * 0.13, PH + 1.08, zf], [x + sx * 0.13, PH + 1.32, zf], [x + sx * 0.03, PH + 1.32, zf], whiteC); } }); } }
+            // miệng hầm đi xuống: tường đặc ba mặt, miệng quay về phía miệng kia, biển 出口 treo cao; neo theo toạ độ ga
+            for (const h of pitsOf(q)) { if (h.p !== p || h.z1 <= ZN + 0.3 || h.z0 > 420) continue; const PIT = SR.PIT;
+              sink.push({ z: Math.max(h.z0, ZN + 0.01), fn: () => { const za = Math.max(h.z0, ZN + 0.05), zb = h.z1, sd = h.x > c.lane ? 1 : -1, xn = h.x - sd * PIT.hw, xf = h.x + sd * PIT.hw, xni = h.x - sd * PIT.iw, xfi = h.x + sd * PIT.iw, top = PH + PIT.h;
+                const q4 = (a, b, c2, d2, fill) => quad(P(a[0], a[1], a[2]), P(b[0], b[1], b[2]), P(c2[0], c2[1], c2[2]), P(d2[0], d2[1], d2[2]), fill), tone = (nl, lit, dayc) => mixc(lerpA(nl, lit, stL * 0.85), dayc, day * (1 - wx * 0.3));
+                const wallF = tone([34, 38, 44], [182, 182, 176], [204, 205, 200]), wallI = tone([20, 24, 30], [112, 114, 112], [122, 125, 126]), wallE = tone([14, 16, 22], [82, 84, 84], [88, 92, 96]), capC = tone([40, 46, 56], [120, 132, 148], [128, 138, 154]), colC = tone([34, 40, 50], [96, 104, 118], [122, 132, 146]);
+                const pole = (x, z, y1, w, col2) => { if (z > ZN + 0.3) q4([x - w, PH, z], [x + w, PH, z], [x + w, y1, z], [x - w, y1, z], col2); };
+                const posts = x => { if (adjs.length < 2) return; for (let k = Math.ceil((T.x + h.z0 - 0.7) / 5), z = k * 5 - T.x; z < h.z1 + 0.7; k++, z = k * 5 - T.x) pole(x, z, 5.4, 0.12, colC); };      // sân đảo: hai cột thẳng thay cột chữ Y
+                posts(h.x + sd * (PIT.hw + 0.14));
+                // lòng hầm nhìn qua lỗ trên mặt sân: vách xa, vách cuối và các bậc đi xuống
+                ctx.save(); ctx.beginPath(); [[xni, za], [xfi, za], [xfi, zb], [xni, zb]].forEach(([x, z], n) => { const v = P(x, PH + 0.004, z); n ? ctx.lineTo(v[0], v[1]) : ctx.moveTo(v[0], v[1]); }); ctx.closePath(); ctx.clip();
+                q4([xni, PH, za], [xfi, PH, za], [xfi, PH, zb], [xni, PH, zb], tone([10, 12, 16], [40, 42, 46], [44, 48, 54]));
+                const zIn = h.nearOpen ? h.z0 : h.z1, dir = h.nearOpen ? 1 : -1;
+                for (let n = 13; n >= 0; n--) { const u0 = zIn + dir * n * 0.55, u1 = u0 + dir * 0.55, y = PH - (n + 1) * 0.3; if (Math.min(u0, u1) < ZN + 0.1) continue; q4([xni, y, u0], [xfi, y, u0], [xfi, y, u1], [xni, y, u1], tone([20, 22, 28], [112, 108, 98], [118, 122, 128])); q4([xni, y, u0], [xfi, y, u0], [xfi, y + 0.05, u0], [xni, y + 0.05, u0], tone([70, 60, 24], [220, 190, 76], [222, 192, 70])); }
+                q4([xfi, PH - 3.2, za], [xfi, PH - 3.2, zb], [xfi, PH, zb], [xfi, PH, za], wallI);
+                ctx.restore();
+                q4([xfi, PH, za], [xfi, PH, zb], [xfi, top, zb], [xfi, top, za], wallI); q4([xfi, top, za], [xfi, top, zb], [xf, top, zb], [xf, top, za], capC);      // tường dài phía xa
+                if (h.nearOpen) { q4([xn, PH, zb - 0.2], [xf, PH, zb - 0.2], [xf, top, zb - 0.2], [xn, top, zb - 0.2], wallE); q4([xn, top, zb - 0.2], [xf, top, zb - 0.2], [xf, top, zb], [xn, top, zb], capC); }
+                q4([xn, PH, za], [xn, PH, zb], [xn, top, zb], [xn, top, za], wallF); q4([xn, top, za], [xn, top, zb], [xni, top, zb], [xni, top, za], capC);      // tường dài phía gần
+                if (!h.nearOpen && h.z0 > ZN + 0.3) { q4([xn, PH, za], [xf, PH, za], [xf, top, za], [xn, top, za], wallF); q4([xn, top, za], [xf, top, za], [xf, top, za + 0.2], [xn, top, za + 0.2], capC); }      // tường bịt đầu phía tàu tới
+                if (zIn > ZN + 0.3) for (const x of [xf, xn]) pole(x + (x === xf ? -sd : sd) * 0.1, zIn, PH + 1.5, 0.09, capC);
+                posts(h.x - sd * (PIT.hw + 0.14));
+              } });
+              { const zs = h.nearOpen ? h.z0 - 0.3 : h.z1 + 0.3; if (zs > ZN + 0.5 && zs < 330) sink.push({ z: zs, fn: () => { for (const dx of [-0.55, 0.55]) box(h.x + dx, 5.05, 5.4, 0.025, zs, '#2c3d52'); tag(h.x - 0.75, h.x + 0.75, 4.32, 5.07, zs, yellowC, '#10151c', '出口', 5); } }); } }
             if (isOurs && adjs.length) { const e = adjs[0], inward = e === p.xa ? 1 : -1;
               // biển dừng của lái tàu (停止位置目標): treo dưới mái ở mép kề đường, ghi số toa của đoàn; một biển đúng vạch dừng
               { const zz = live(0); if (zz !== null) sink.push({ z: zz, fn: () => { box(e + inward * 0.5, 4.95, 5.2, 0.02, zz, '#2c3d52'); tag(e + inward * 0.5 - 0.7, e + inward * 0.5 + 0.7, 4.2, 4.95, zz, yellowC, '#10151c', String(T.veh.cars), 6); } }); }
@@ -615,11 +652,11 @@
               const l1 = isOurs ? W.trip.label : hhmm((((W.trip.t0 + W.t) % 86400) + 86400) % 86400), l2 = isOurs ? (last.jp || last.name) + '  ' + hm : ''; let fs = hh * 0.36; ctx.font = 'bold ' + fs + 'px system-ui'; const t1 = ctx.measureText(l1).width; if (t1 > w2 * 0.92) { fs *= w2 * 0.92 / t1; ctx.font = 'bold ' + fs + 'px system-ui'; } ctx.fillText(l1, (a[0] + bb[0]) / 2, a[1] + hh * 0.42);
               if (l2) { ctx.fillStyle = '#9fe8a8'; let f2 = hh * 0.34; ctx.font = 'bold ' + f2 + 'px system-ui'; const t2 = ctx.measureText(l2).width; if (t2 > w2 * 0.92) { f2 *= w2 * 0.92 / t2; ctx.font = 'bold ' + f2 + 'px system-ui'; } ctx.fillText(l2, (a[0] + bb[0]) / 2, a[1] + hh * 0.84); } } }); }
             // thùng rác (ở mép giữa sân ga, so le với ghế), loa phát thanh và camera giám sát gắn trên cột mái
-            for (let k = 0; k < 7; k++) { const zz = live(37 + 60 * k); if (zz === null || zz > 260) continue; const bx = xm + (hash(k * 7 + sd) < 0.5 ? -1 : 1) * Math.min(wdt * 0.2, 1.4); if (onStair(q, bx, zz)) continue; sink.push({ z: zz, fn: () => { box(bx, PH, PH + 0.85, 0.28, zz, binC); box(bx, PH + 0.85, PH + 0.95, 0.31, zz, '#2f3a34'); } }); }
+            for (let k = 0; k < 7; k++) { const zz = live(37 + 60 * k); if (zz === null || zz > 260) continue; const bx = xm + (hash(k * 7 + sd) < 0.5 ? -1 : 1) * Math.min(wdt * 0.2, 1.4); if (onStair(q, bx, zz) || inPit(q, bx, zz)) continue; sink.push({ z: zz, fn: () => { box(bx, PH, PH + 0.85, 0.28, zz, binC); box(bx, PH + 0.85, PH + 0.95, 0.31, zz, '#2f3a34'); } }); }
             for (let k = 0; k < 14; k++) { const zz = live(15 + 30 * k); if (zz === null || inZone(q, zz)) continue; sink.push({ z: zz, fn: () => { box(xm, 4.6, 5.1, 0.3, zz - 0.4, '#3b4655'); if (k % 3 === 0) { box(xm, 5.15, 5.45, 0.18, zz - 0.3, '#1a1f26'); const lp = P(xm, 5.3, zz - 0.32), s = c.f / zz; ctx.fillStyle = '#6fb0ff'; ctx.beginPath(); ctx.arc(lp[0], lp[1], Math.max(0.8, 0.05 * s), 0, 7); ctx.fill(); } } }); }
           }
           if (isOurs) {                // biển số đường (番線) treo dưới mái và nhân viên sân ga (đồng phục xanh, găng trắng, giơ tay chỉ tay xác nhận khi tàu vào)
-            const zb = SR ? SR.signZ(T.x, q.d - sgR * 140) : q.d - sgR * 140, nth = Math.max(1, st.stops.indexOf(st.ours) + 1) + (hash(i * 31) < 0.5 ? 0 : 1);
+            const zb = SR ? SR.signZ(T.x, q.d - sgR * 230) : q.d - sgR * 230, nth = Math.max(1, st.stops.indexOf(st.ours) + 1) + (hash(i * 31) < 0.5 ? 0 : 1);
             if (zb > ZN + 2 && zb < 420 && !inZone(q, zb)) sink.push({ z: zb, fn: () => { const a = P(xm - 1.6, 4.9, zb), b = P(xm + 1.6, 4.0, zb), w2 = Math.abs(b[0] - a[0]); if (w2 < 6) return; const hh = b[1] - a[1]; ctx.fillStyle = '#103a6a'; ctx.fillRect(Math.min(a[0], b[0]), a[1], w2, hh); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = 'bold ' + hh * 0.6 + 'px system-ui'; ctx.fillText(nth + '番線', (a[0] + b[0]) / 2, a[1] + hh * 0.72); } });
             const zs = q.d - sgR * 10, zs2 = q.d - sgR * 180;
             for (const [zz, pt] of [[zs, 1], [zs2, 0]]) if (zz > ZN + 0.5 && zz < 320) { const ex = adjs[0] === undefined ? xm : adjs[0] + (adjs[0] === p.xa ? 1 : -1) * 1.1;
@@ -629,24 +666,38 @@
           if (isOurs) for (const zq of [q.d - sgR * 60, q.d - sgR * 180, q.d - sgR * 300, q.d + sgR * 60].map(z => SR ? SR.signZ(T.x, z) : z).filter(z => !inZone(q, z))) if (zq > ZN + 0.5 && (q.d - zq) * sgR < PB && (zq - q.d) * sgR < st.pf - 3) sink.push({ z: zq, fn: () => { const x0 = xm - 0.2, b = P(x0, PH, zq), t = P(x0, 3.1, zq), s = c.f / zq; ctx.strokeStyle = dark; ctx.lineWidth = Math.max(1, 0.12 * s); ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(t[0], t[1]); ctx.stroke(); const cx2 = t[0], cy2 = t[1] - 0.45 * s; ctx.fillStyle = '#f4f4ee'; ctx.beginPath(); ctx.arc(cx2, cy2, 0.42 * s, 0, 7); ctx.fill(); ctx.strokeStyle = '#222'; ctx.lineWidth = Math.max(1, 0.05 * s); ctx.beginPath(); ctx.arc(cx2, cy2, 0.42 * s, 0, 7); ctx.moveTo(cx2, cy2); ctx.lineTo(cx2 + 0.25 * s * Math.sin(now / 60000 * 6.283), cy2 - 0.25 * s * Math.cos(now / 60000 * 6.283)); ctx.stroke(); } });       // đồng hồ cột (cố định trên sân ga, không đi theo camera)
         }
       }
-      // cửa chắn kính, cửa tàu, tên ga, vạch dừng và biển khoảng cách ở sân ga kề đường dừng của ta
+      // cửa chắn sân ga (29/12/2026) [I: chốt qua mockup ga_tieu_chuan_3d.html]: tường trắng dày, ĐẶC, cao 1,3 m ở mọi mép sân kề đường dừng; chỉ cánh trượt là kính. Cửa đơn ở đầu và đuôi đoàn, chỗ nối hai toa dùng chung một cửa rộng 8,5 m.
+      // Tường chia đoạn 5 m, mỗi đoạn xếp lớp theo mép GẦN nhất: mọi vật phía sau tường ở độ sâu lớn hơn đã vẽ trước nên bị che đúng, không nhìn xuyên. Đoạn mini không có cửa chắn.
+      if (zExit === null && !S.miniStation(L, L.stations[m.i])) {
+        const FH = 1.3, Xe = st.plat ? st.ours.x + st.platSign * PEDGE : null, kd = day * (1 - wx * 0.3), open = openDoors ? clamp((T.openT || 0) / 1.2, 0, 1) : 0;
+        const hex = SR && SR.lineColorOf ? SR.lineColorOf(L, L.stations[m.i]) : '#2f7fc0', rgb = [1, 3, 5].map(n => parseInt(hex.slice(n, n + 2), 16));
+        const white = mixc(lerpA([62, 68, 78], [206, 212, 222], stL * 0.85), [232, 235, 238], kd), cap = mixc(lerpA([46, 52, 60], [164, 172, 184], stL * 0.85), [184, 190, 196], kd), base = mixc(lerpA([34, 38, 46], [118, 126, 138], stL * 0.85), [150, 158, 165], kd), stripe = mixc(lerpA(rgb.map(v => v * 0.25), rgb.map(v => v * 0.8), stL * 0.85), rgb, kd), glass = day > 0.4 ? 'rgba(125,185,228,.5)' : 'rgba(170,205,235,' + (0.2 + 0.2 * stL).toFixed(2) + ')';
+        const q4 = (a, b, c2, d2, fill) => quad(P(a[0], a[1], a[2]), P(b[0], b[1], b[2]), P(c2[0], c2[1], c2[2]), P(d2[0], d2[1], d2[2]), fill);
+        const opens = []; for (let k = 1; k <= 15; k++) opens.push([25 * k, 8.5]); opens.push([3.5, 1.9], [396.5, 1.9]);
+        const ops = opens.filter(([bb, w]) => bb + w / 2 < st.pb - 0.6).sort((u, v) => u[0] - v[0]);
+        const NEAR = zMin > ZN ? zMin : 0.8;      // tường kéo sát tới camera để phủ hết rìa màn hình (các vật khác cắt ở ZN)
+        for (const p of st.plats) for (const e of [p.xa, p.xb]) { if (!st.tracks.some(t => !t.virt && Math.abs(Math.abs(t.x - e) - PEDGE) < 0.01)) continue;
+          const inward = e === p.xa ? 1 : -1, x1 = e + inward * 0.15, x2 = e + inward * 0.47, nx = Math.abs(x1 - c.lane) < Math.abs(x2 - c.lane) ? x1 : x2, fx = nx === x1 ? x2 : x1, xm = e + inward * 0.31, mine = Xe !== null && !m.mainStop && Math.abs(e - Xe) < 0.01, u = mine ? open : 0;
+          let from = -st.pf + 0.6; const segs = []; for (const [bb, w] of ops) { segs.push([from, bb - w / 2]); from = bb + w / 2; } segs.push([from, st.pb - 0.6]);
+          for (const [b0, b1] of segs) { const s0 = d - b1, s1 = d - b0; if (s1 <= NEAR || s0 > 700 || s1 - s0 < 0.05) continue;
+            const step = Math.max(s0, ZN) - s0 > 260 || s0 > 260 ? 20 : 5;
+            for (let k = 0; s0 + k * step < s1 - 0.01; k++) { const a0 = s0 + k * step, zb = Math.min(s1, a0 + step), za = Math.max(a0, NEAR); if (zb <= za + 0.01 || za > 700) continue;
+              sink.push({ z: Math.max(za, ZN + 0.01), fn: () => { q4([nx, PH, za], [nx, PH, zb], [nx, PH + FH, zb], [nx, PH + FH, za], white);
+                q4([nx, PH, za], [nx, PH, zb], [nx, PH + 0.16, zb], [nx, PH + 0.16, za], base); q4([nx, PH + FH - 0.26, za], [nx, PH + FH - 0.26, zb], [nx, PH + FH - 0.16, zb], [nx, PH + FH - 0.16, za], stripe);
+                q4([nx, PH + FH, za], [nx, PH + FH, zb], [fx, PH + FH, zb], [fx, PH + FH, za], cap);
+                if (k === 0 && a0 > NEAR) q4([nx, PH, za], [fx, PH, za], [fx, PH + FH, za], [nx, PH + FH, za], base); } }); } }
+          for (const [bb, w] of ops) { const s0 = d - bb - w / 2, s1 = d - bb + w / 2, mid = d - bb; if (s1 <= NEAR + 0.1 || s0 > 500) continue;
+            sink.push({ z: Math.max(s0, ZN + 0.01), fn: () => { const jamb = z => { if (z - 0.07 <= NEAR) return; q4([x1, PH, z - 0.07], [x2, PH, z - 0.07], [x2, PH + FH + 0.08, z - 0.07], [x1, PH + FH + 0.08, z - 0.07], base); q4([nx, PH, z - 0.07], [nx, PH, z + 0.07], [nx, PH + FH + 0.08, z + 0.07], [nx, PH + FH + 0.08, z - 0.07], cap); };
+              jamb(s1);
+              for (const [pa0, pb] of [[mid + u * w / 2, s1], [s0, mid - u * w / 2]]) { const pa = Math.max(pa0, NEAR); if (pb - pa < 0.05) continue;      // cánh trượt vào trong tường
+                q4([xm, PH + 0.3, pa], [xm, PH + 0.3, pb], [xm, PH + FH - 0.16, pb], [xm, PH + FH - 0.16, pa], glass);
+                q4([xm, PH + 0.06, pa], [xm, PH + 0.06, pb], [xm, PH + 0.3, pb], [xm, PH + 0.3, pa], white); q4([xm, PH + FH - 0.16, pa], [xm, PH + FH - 0.16, pb], [xm, PH + FH - 0.06, pb], [xm, PH + FH - 0.06, pa], white);
+                const nm = Math.max(1, Math.round((pb - pa) / 1.4)); if (s0 < 120) for (let i = nm; i >= 0; i--) { const z = pa + (pb - pa) * i / nm; q4([xm, PH + 0.3, Math.max(pa, z - 0.04)], [xm, PH + 0.3, Math.min(pb, z + 0.04)], [xm, PH + FH - 0.16, Math.min(pb, z + 0.04)], [xm, PH + FH - 0.16, Math.max(pa, z - 0.04)], white); } }
+              jamb(s0); } }); } }
+      }
+      // biển tên ga ở sân ga kề đường dừng của ta (vạch đích xanh và biển 300/200/100/50/25/10 m đã bỏ, 29/12/2026)
       if (st.plat && !m.mainStop) {
-        const sg = st.platSign, Xe = st.ours.x + sg * PEDGE;
-        // cửa chắn sân ga nửa chiều cao (1,4 m) ở MỌI mép sân ga kề đường ray: đế, kính cố định, thanh ngang trên (vẽ theo đoạn 30 m cùng danh sách sắp theo độ xa) và cột đứng ở ranh giữa các cửa; cánh cửa (mở/đóng theo cửa tàu) chỉ ở mép kề đường dừng của ta
-        const doorZ = []; for (let car = 0; car < 16 && car * 25 < PB; car++) for (const off of [3.5, 21.5]) doorZ.push(q.d - sgR * (car * 25 + (25 - off)));
-        const glassC = day > 0.4 ? 'rgba(160,210,235,.20)' : 'rgba(' + lerpA([70, 100, 130], [215, 230, 245], stL * 0.8).map(Math.round).join(',') + ',' + (0.22 + 0.12 * stL).toFixed(2) + ')', baseC = mixc(lerpA([30, 34, 40], [78, 86, 98], stL * 0.85), [112, 118, 124], day * (1 - wx * 0.3)), railC = mixc(lerpA([40, 46, 54], [230, 238, 250], stL * 0.9), [176, 184, 190], day * (1 - wx * 0.3)), postC = mixc(lerpA([36, 42, 50], [120, 128, 140], stL * 0.85), [138, 146, 152], day * (1 - wx * 0.3)), openC = 'rgba(8,12,18,.88)';      // cửa chắn sân ga phát sáng về đêm: kính trắng lạnh, thanh ngang trên sáng như dải đèn, chân và cột sáng vừa
-        if (!S.miniStation(L, L.stations[m.i])) for (const p of st.plats) for (const e of [p.xa, p.xb]) { if (!st.tracks.some(t => !t.thr && Math.abs(Math.abs(t.x - e) - PEDGE) < 0.01)) continue;      // ga đoạn mini Yamagata/Akita không có cửa chắn sân ga (29/12/2026)
-          const inward = e === p.xa ? 1 : -1, xd = e + inward * 0.2, mine = Math.abs(e - Xe) < 0.01;
-          for (let za = z0; za < z1; za += 30) { const zb = Math.min(z1, za + 30); sink.push({ z: zb, fn: () => { wall(() => xd, PH, PH + 0.3, za, zb + 0.4, baseC); wall(() => xd, PH + 0.3, PH + 1.35, za, zb + 0.4, glassC); wall(() => xd, PH + 1.35, PH + 1.45, za, zb + 0.4, railC); } }); }
-          for (const zz of doorZ) { if (zz < ZN || zz > 700) continue;
-            sink.push({ z: zz, fn: () => { const hw = 0.8;
-              if (mine && openDoors) wall(() => xd, PH + 0.3, PH + 1.35, zz - hw, zz + hw, openC);                                                              // cửa chắn mở cùng cửa tàu
-              for (const zp of [zz - hw, zz + hw]) quad(P(xd - 0.07, PH, zp - 0.06), P(xd + 0.07, PH, zp - 0.06), P(xd + 0.07, PH + 1.45, zp - 0.06), P(xd - 0.07, PH + 1.45, zp - 0.06), postC); } }); } }
         if (q.stopHere || q.isT || (SR && SR.drawSign)) for (const zz of [q.d - sgR * 70, q.d - sgR * 170, q.d - sgR * 270, q.d + sgR * 30].map(z => SR ? SR.signZ(T.x, z) : z).filter(z => !inZone(q, z))) if (zz > ZN + 0.5 && (q.d - zz) * sgR < PB && (zz - q.d) * sgR < st.pf - 3) sink.push({ z: zz, fn: () => { if (SR && SR.drawSign) { SR.drawSign(SRenv, q, zz); return; } const xc = (st.plat.xa + st.plat.xb) / 2, a = P(xc + 3.4, 4.6, zz), b = P(xc - 3.4, 3.7, zz), x0 = Math.min(a[0], b[0]), ww = Math.abs(b[0] - a[0]); if (ww < 8) return; ctx.fillStyle = '#1f6f4a'; ctx.fillRect(x0, a[1], ww, b[1] - a[1]); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; const label = I18N.lang === 'ja' && m.jp ? m.jp + (root.STATION_KANA && root.STATION_KANA[m.jp] ? '【' + root.STATION_KANA[m.jp] + '】' : '') : (m.jp || '') + '  ' + m.name; let fs = Math.max(7, (b[1] - a[1]) * 0.42); ctx.font = 'bold ' + fs + 'px system-ui'; const tw = ctx.measureText(label).width; if (tw > ww * 0.92) { fs *= ww * 0.92 / tw; ctx.font = 'bold ' + fs + 'px system-ui'; } ctx.fillText(label, x0 + ww / 2, a[1] + (b[1] - a[1]) * 0.66); } });
-        if (q.isT) { const d = q.dm;
-          sink.push({ z: d, fn: () => { const x1 = Xe, x2 = Xe + sg * 7; quad(P(x1, PH, d), P(x2, PH, d), P(x2, PH, d + 0.4), P(x1, PH, d + 0.4), '#4cd68a'); const a = P(Xe + sg * 1.3, PH + 3.6, d), b = P(Xe + sg * 1.3, PH, d); ctx.strokeStyle = '#4cd68a'; ctx.lineWidth = Math.max(1, 0.12 * c.f / d); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); const pl = P(Xe + sg * 0.4, PH + 3.8, d), pr = P(Xe + sg * 2.6, PH + 3.0, d); ctx.fillStyle = '#4cd68a'; ctx.fillRect(Math.min(pl[0], pr[0]), pl[1], Math.abs(pr[0] - pl[0]), pr[1] - pl[1]); const hh = pr[1] - pl[1]; if (hh > 5) { ctx.fillStyle = '#082016'; ctx.textAlign = 'center'; ctx.font = 'bold ' + hh * 0.62 + 'px system-ui'; ctx.fillText(_t('VẠCH'), (pl[0] + pr[0]) / 2, pl[1] + hh * 0.72); } } });
-          for (const mm of [300, 200, 100, 50, 25, 10]) { const zz = d - sgR * mm; if (zz < ZN) continue; sink.push({ z: zz, fn: () => { const onP = zz > q.d - PB, Yb = onP ? PH : 0, X = onP ? Xe + sg * 1.1 : st.ours.x + sg * 1.6, a = P(X, Yb + 2.3, zz), b = P(X, Yb + 1.3, zz), wpx = (b[1] - a[1]) * 1.2; ctx.strokeStyle = '#7a8ea5'; ctx.lineWidth = Math.max(1, 0.07 * c.f / zz); const bt = P(X, Yb, zz); ctx.beginPath(); ctx.moveTo(bt[0], bt[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.fillStyle = '#ffc247'; ctx.fillRect(a[0] - wpx / 2, a[1], wpx, b[1] - a[1]); if (b[1] - a[1] > 7) { ctx.fillStyle = '#10151c'; ctx.textAlign = 'center'; ctx.font = 'bold ' + (b[1] - a[1]) * 0.62 + 'px system-ui'; ctx.fillText(mm, a[0], b[1] - (b[1] - a[1]) * 0.25); } } }); }
-        }
       }
     }
     };
@@ -984,7 +1035,7 @@
       sink = []; if (stIn.length) drawStations(); sink.sort((a, b) => b.z - a.z); for (const it of sink) if (it.z >= zMin && it.z <= zLim) it.fn();      // chi ve ha tang ga khi ga nam TRONG ham (ga ngam): ga o ngoai ham thi tuong rao co ga khong duoc thoi vao long ham
       zMin = ZN; zLim = ZF; sink = items; ctx.restore();
       // viền khung cửa
-      ctx.strokeStyle = mixc([40, 46, 56], [150, 156, 166], day * (1 - wx * 0.3)); ctx.lineWidth = Math.max(2, 0.45 * c.f / ent); ctx.beginPath(); poly.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.stroke();
+      ctx.strokeStyle = mixc([40, 46, 56], [150, 156, 166], day * (1 - wx * 0.3)); ctx.lineWidth = Math.max(2, 0.45 * c.f / ent); ctx.beginPath(); poly.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.stroke();      // đường hở: không vẽ thanh đáy (nó đè lên đường ray)
       }
       if (inTun && opX) ctx.restore();
     }
