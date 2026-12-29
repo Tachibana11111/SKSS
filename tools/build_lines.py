@@ -1,5 +1,5 @@
 # Tạo prototype/drive/data-lines.js: ga (km thực), tuyến và lịch tàu thật cho game.
-# Nguồn: docs/data (JR East 2610 ngày thường; JR West 20/10/2026) + km thực từ Wikipedia tiếng Nhật (tra 21/10/2026). Chỉ dùng cá nhân.
+# Nguồn: docs/data (JR East 2610 ngày thường; JR West 20/10/2026, bổ sung 19/1/2027) + km thực từ Wikipedia tiếng Nhật (tra 21/10/2026). Chỉ dùng cá nhân.
 # Tuyến 'tsk' = Tokaido + Sanyo + Kyushu liền nhau (Tokyo - Kagoshima-Chuo); tuyến 'toh' = Tohoku (Tokyo - Shin-Aomori).
 # Chạy: python -X utf8 tools/build_lines.py
 import csv, json, os, re, sys
@@ -200,16 +200,21 @@ def read_east():
     return out
 
 def read_west():
-    tr = {r['train_id']: r for r in csv.DictReader(open(os.path.join(D, 'jrwest-trains-20261020.csv'), encoding='utf-8'))}
-    st = {}
-    for r in csv.DictReader(open(os.path.join(D, 'jrwest-stops-20261020.csv'), encoding='utf-8')): st.setdefault(r['train_id'], []).append(r)
     out = []
-    for tid, t in tr.items():
-        m = re.search(r'(のぞみ|ひかり|こだま|みずほ|さくら|つばめ)(\d+)号', t['name'])
-        if not m: continue
-        rows = sorted(st[tid], key=lambda r: int(r['seq']))
-        raw = [(r['station'], sec(r['arr']) if r['arr'] else None, sec(r['dep']) if r['dep'] else None, r['pass'] == 'Y') for r in rows]
-        out.append((TYPE[m.group(1)], m.group(2), raw, ''))
+    # bản chính (chuyến rời Shin-Osaka, 20/10/2026) và bản bổ sung (Sanyo–Kyushu chiều lên + Tsubame, 19/1/2027; tools/crawl_jrwest_up.py)
+    for ftr, fst in (('jrwest-trains-20261020.csv', 'jrwest-stops-20261020.csv'), ('jrwest-up-trains-20270119.csv', 'jrwest-up-stops-20270119.csv')):
+        tr = {r['train_id']: r for r in csv.DictReader(open(os.path.join(D, ftr), encoding='utf-8'))}
+        st = {}
+        for r in csv.DictReader(open(os.path.join(D, fst), encoding='utf-8')): st.setdefault(r['train_id'], []).append(r)
+        for tid, t in tr.items():
+            m = re.search(r'(のぞみ|ひかり|こだま|みずほ|さくら|つばめ)(\d+)号', t['name'])
+            if not m: continue
+            rows = sorted(st[tid], key=lambda r: int(r['seq']))
+            while rows and not (rows[0]['arr'] or rows[0]['dep']): rows.pop(0)      # trang liệt kê cả ga trước ga xuất phát (không có giờ)
+            if ftr.startswith('jrwest-up'):
+                while rows and not (rows[-1]['arr'] or rows[-1]['dep']): rows.pop()
+            raw = [(r['station'], sec(r['arr']) if r['arr'] else None, sec(r['dep']) if r['dep'] else None, r['pass'] == 'Y') for r in rows]
+            out.append((TYPE[m.group(1)], m.group(2), raw, t.get('equip', '') if m.group(1) == 'つばめ' else ''))      # loại tàu chỉ cần cho Tsubame (800 hay N700 8 toa)
     return out
 
 east, west = read_east(), read_west()
@@ -250,47 +255,7 @@ def read_nks():
             raw[0] = (raw[0][0], None, raw[0][2], False); a = raw[-1]; raw[-1] = (a[0], a[2], None, False)          # ga cuối: chỉ có giờ đến (cột 着)
             add('nks', 'Kamome', m.group(1), raw, '', 'P')
 read_nks()
-# Kyushu Shinkansen, chuyến Tsubame (Kagoshima-Chuo/Kumamoto <-> Hakata, có chuyến đi tiếp tới Kokura): bảng giờ PDF chiều lên (docs/data/raw-pdf/parsed-kyushu-up.csv, 22 chuyến); chỉ có giờ khởi hành ở ga giữa -> giờ đến = giờ đi trừ 60 s [I]
-def read_kyushu_tsubame():
-    order = ['鹿児島中央', '川内', '出水', '新水俣', '新八代', '熊本', '新玉名', '新大牟田', '筑後船小屋', '久留米', '新鳥栖', '博多']
-    rows = list(csv.DictReader(open(os.path.join(D, 'raw-pdf', 'parsed-kyushu-up.csv'), encoding='utf-8'))); tr = {}
-    for r in rows:
-        if r['name'].startswith('つばめ'): tr.setdefault((r['name'], r['series'] + ' ' + r['cars']), {})[(r['row'], r['kind'])] = r['value']
-    good = lambda v: v not in ('‥', '', 'ㇾ')
-    for (name, equip), cells in tr.items():
-        no = re.sub(r'\D', '', name); raw = []; prev = -1
-        # sửa lỗi gõ giờ trong PDF trước khi nối qua nửa đêm: một giờ vọt lên quá 90 phút so với cả ga trước lẫn ga sau (vd. 23:12 thay vì 20:12 ở Tsubame 334) là giá trị sai, thay bằng trung điểm; không sửa thì các ga sau bị cộng thêm 24 giờ và đoàn "chạy" tới 44:44
-        pts = []
-        for j in order:
-            dep, arr = cells.get((j, '発'), '‥'), cells.get((j, '着'), '‥')
-            if good(dep) or good(arr): pts.append([j, sec(arr) if good(arr) else None, sec(dep) if good(dep) else None])
-        rep = lambda e: e[2] if e[2] is not None else e[1]
-        for q in range(1, len(pts) - 1):
-            x0, x1, x2 = rep(pts[q - 1]), rep(pts[q]), rep(pts[q + 1])
-            if x1 - x0 > 5400 and x1 - x2 > 5400:
-                dlt = (x0 + x2) // 2 - x1
-                for k in (1, 2):
-                    if pts[q][k] is not None: pts[q][k] += dlt
-        fixed = {p[0]: p for p in pts}
-        for j in order:
-            dep, arr = cells.get((j, '発'), '‥'), cells.get((j, '着'), '‥')
-            if not good(dep) and not good(arr):
-                if dep == 'ㇾ': raw.append((j, None, None, True))
-                continue
-            ta = fixed[j][1]; td = fixed[j][2]
-            t = td if td is not None else ta
-            while t < prev - 600: t += 86400
-            if td is not None and td < t: td = t
-            if ta is None and raw and td is not None: ta = td - 60
-            prev = t; raw.append((j, ta, td, False))
-        if len(raw) < 2: continue
-        m = re.match(r'(\S+)\s+(\d+:\d+)', cells.get(('終着駅 時刻', ''), '‥'))
-        if m and raw[-1][0] == '博多':      # đi tiếp tới ga cuối ngoài Hakata (Kokura)
-            a = raw[-1]; raw[-1] = (a[0], a[1], (a[1] or a[2]) + 60, False); raw.append((m.group(1), sec(m.group(2)), None, False))
-        else: a = raw[-1]; raw[-1] = (a[0], a[1] if a[1] is not None else a[2], None, False)
-        raw[0] = (raw[0][0], None, raw[0][2] if raw[0][2] is not None else raw[0][1], False)
-        add('tsk', 'Tsubame', no, raw, equip, 'P')
-read_kyushu_tsubame()
+# Kyushu Shinkansen, chuyến Tsubame: từ 29/12/2026 dùng lịch thật JR West (jrwest-up-*, có giờ đến từng ga); bảng PDF chiều lên không còn dùng
 # mini-Shinkansen: Tsubasa (Yamagata) và Komachi (Akita). Trang JR East chỉ có giờ ở phần Shinkansen thật (và giờ đầu/cuối của Tsubasa chạy một mình chiều lên);
 # phần đường sắt thường được ước tính [I] theo tốc độ trung bình; phần Shinkansen chiều lên của tàu ghép lấy giờ của tàu Yamabiko cùng số (nếu có) hoặc ước tính.
 MINI_SET = {'yam': {j for j, *_ in YAM_MINI}, 'aki': {j for j, *_ in AKI_MINI}}
@@ -426,7 +391,6 @@ for line, veh, typ, no0 in INSPECT:
     for k, (nm, t0) in enumerate([(names, 20 * 60), (names[::-1], 23 * 3600 + 35 * 60)]):
         seq = make_seq(line, synth_run(line, nm, t0, vv, dwell=0))
         if seq: d_ = 'down' if seq[-1][0] > seq[0][0] else 'up'; trains[line][(typ, str(no0 + k), d_)] = dict(t=typ, n=str(no0 + k), d=d_, v=veh, s=seq, src='I', mir=0)
-# chiều lên cho các chuyến Sanyo-Kyushu nội tuyến chỉ có chiều xuống: tạo bản đối xứng, đánh dấu mir=1
 # bỏ chuyến trùng chỗ (chuyến ◆ chỉ chạy một số ngày được xếp cùng giờ với chuyến định kỳ): cùng ga đầu và giờ khởi hành ±60 s, hoặc cùng ga cuối và giờ đến ±60 s -> giữ chuyến có số hiệu nhỏ hơn
 def _no(t): return int(t['n']) if t['n'].isdigit() else 10**6
 for line in trains:
@@ -442,25 +406,7 @@ for line in trains:
 out = {}
 for line in trains:
     lst = sorted(trains[line].values(), key=lambda x: (x['s'][0][2] if x['s'][0][2] is not None else x['s'][0][1], x['n']))
-    # chiều lên đối xứng cho tuyến tsk phần Sanyo–Kyushu nếu chưa có chuyến chiều lên thật nào bắt đầu ở phía tây
-    if line == 'tsk':
-        real_up = [t for t in lst if t['d'] == 'up']
-        for t in [t for t in lst if t['d'] == 'down' and t['s'][0][0] >= 16 and t['s'][0][0] != 0]:
-            s = t['s']; t0 = s[0][2] if s[0][2] is not None else s[0][1]; tEnd = s[-1][1] if s[-1][1] is not None else s[-1][2]
-            if t0 is None or tEnd is None: continue
-            up = []
-            for e in reversed(s):
-                i, a, d, p = e
-                up.append([i, (t0 + (tEnd - d)) if d is not None else None, (t0 + (tEnd - a)) if a is not None else None, p])
-            up[0][1] = None; up[-1][2] = None
-            lst.append(dict(t=t['t'], n=str(int(t['n']) + 1) if t['n'].isdigit() else t['n'], d='up', v=t['v'], s=up, src='M', mir=1))
-        for t in [t for t in list(lst) if t['t'] == 'Tsubame' and t['d'] == 'up' and t['src'] == 'P']:      # Tsubame chiều xuống: đối xứng chuyến lên, khởi hành sau khi chuyến lên tới ga cuối 15 phút (quay đầu) [I]
-            s = t['s']; tEnd = s[-1][1] if s[-1][1] is not None else s[-1][2]; t0 = s[0][2] if s[0][2] is not None else s[0][1]
-            if tEnd is None or t0 is None: continue
-            base = tEnd + 900
-            down = [[i, (base + (tEnd - d)) if d is not None else None, (base + (tEnd - a)) if a is not None else None, p] for i, a, d, p in reversed(s)]
-            down[0][1] = None; down[-1][2] = None
-            lst.append(dict(t='Tsubame', n=str(int(t['n']) - 1) if t['n'].isdigit() else t['n'], d='down', v=t['v'], s=down, src='M', mir=1))
+    # (29/12/2026) đã bỏ các chuyến lật đối xứng (mir): Sanyo–Kyushu chiều lên và Tsubame chiều xuống nay dùng lịch thật của JR West
     out[line] = dict(LINES[line], trains=[dict(dict(t=x['t'], n=x['n'], d=x['d'], v=x['v'], s=x['s'], src=x['src'], mir=x['mir']), **({'cp': x['cp']} if 'cp' in x else {})) for x in lst])
 # ---- kiểm tra dữ liệu trước khi ghi: lỗi gõ giờ trong nguồn (PDF/HTML) từng làm một chuyến "chạy" tới 44:44 mà không ai biết (Tsubame 334, 11/2026)
 def validate_lines(out):

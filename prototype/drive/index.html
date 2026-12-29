@@ -432,7 +432,7 @@ $('line').onchange = trainList; $('dir').onchange = trainList; $('train').onchan
 // ---- Hoạt ảnh đoàn tàu ở màn thiết lập chuyến đi: tàu tiến vào đúng tư thế ảnh tĩnh (mũi tàu + toa kế sau, trong khung xem trước), đổi mẫu thì tàu cũ lùi ra rồi tàu mới tiến vào,
 // bấm Bắt đầu (Enter) thì tàu chạy hết cả đoàn; khi đuôi tàu hiện ra thì mép màn hình lái tàu bám theo đuôi và trượt vào (Enter lần nữa để bỏ qua). Ảnh đoàn: assets/mt_*.png + mt.js (tools/build_menu_trains.py).
 const PV = (function () {
-  const MAP = { N700: 'n700', N700S: 'n700s', 'N700-8': 'n700s', S800: 's800', E5: 'e5', E7: 'e7', H5: 'h5', E6: 'e6', E8: 'e8', T4: 't4', E926: 'e926', E2: 'e2', 'N700S-6': 'kamome' };
+  const MAP = { N700: 'n700', N700S: 'n700s', 'N700-8': 'n700', S800: 's800', E5: 'e5', E7: 'e7', H5: 'h5', E6: 'e6', E8: 'e8', T4: 't4', E926: 'e926', E2: 'e2', 'N700S-6': 'kamome' };
   const A_IN = 700, A_OUT = 900, A_GO = 420, GAP = 0;      // gia tốc (px/s²): vào ga hãm đều, lùi ra, và tăng tốc khi bắt đầu chuyến (cùng gia tốc nên đoàn dài mất nhiều thời gian hơn)
   let cur = null, tok = 0, gen = 0, busyGo = false, skipReq = false, raf = 0;
   const box = () => $('mTrainPrev'), still = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;

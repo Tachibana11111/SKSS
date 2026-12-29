@@ -1104,9 +1104,9 @@ if (section('30. Chế độ thực tế (realmode.js + sim.js): giờ Nhật, l
 }
 
 if (section('31. Đợt sửa tháng 11: Tsubame/S800, 8 toa, nhắc đóng cửa, tên đoàn ghép, đường đơn mini')) {
-  // Tsubame (Kyushu Shinkansen) từ bảng giờ PDF: 22 chuyến lên + 22 chuyến xuống suy ra; chủ yếu dùng 800 (6 toa)
+  // Tsubame (Kyushu Shinkansen) theo lịch thật JR West (19/1/2027): 22 chuyến lên, 20 chuyến xuống; chủ yếu dùng 800 (6 toa)
   { const L = Sim.lineOf('tsk'), ts = L.trains.filter(t => t.t === 'Tsubame'), up = ts.filter(t => t.d === 'up'), dn = ts.filter(t => t.d === 'down');
-    ok(up.length === 22 && dn.length === 22, 'tsk có 22 chuyến Tsubame chiều lên (PDF) và 22 chiều xuống (suy ra)', up.length + '/' + dn.length);
+    ok(up.length === 22 && dn.length === 20, 'tsk có 22 chuyến Tsubame chiều lên và 20 chiều xuống (lịch thật)', up.length + '/' + dn.length);
     ok(ts.filter(t => t.v === 'S800').length >= 30 && ts.every(t => t.v === 'S800' || t.v === 'N700-8'), 'Tsubame dùng 800 (S800), vài chuyến N700 8 toa');
     const r = dn.find(t => t.v === 'S800'), st = r.s.filter(e => !e[3]).map(e => e[0]), run = runAuto('tsk', r, st[0], st[st.length - 1], { diff: 'easy', events: false }, 20000);
     ok(run.T.finished && !run.T.failed && run.T.veh.key === 'S800', 'chạy trọn một chuyến Tsubame chiều xuống bằng S800', [run.T.finished, run.T.failed]);
@@ -2455,7 +2455,7 @@ if (section('25f. Tên tuyến theo từng chuyến (Tokaido / Sanyo / Kyushu / 
   const L0 = I18N.lang, T = Sim.lineOf('tsk'), H = Sim.lineOf('toh'), cnt = (L, f) => { const c = {}; for (const r of L.trains) { if (Sim.INSPECT[r.v]) continue; const k = Sim.svcKey(L, r) || 'none'; c[k] = (c[k] || 0) + 1; } return c; };
   const ct = cnt(T), ch = cnt(H); ok(!ct.none && !ch.none, 'mọi chuyến Tokaido–Sanyo–Kyushu và Tohoku–Hokkaido đều phân loại được', JSON.stringify([ct, ch]));
   ok(T.trains.filter(r => r.t === 'Tsubame').every(r => Sim.svcKey(T, r) === 'ky'), 'mọi chuyến Tsubame là Kyushu');
-  ok(T.trains.filter(r => Sim.svcKey(T, r) === 'ky').every(r => r.s.filter(e => !e[3]).every(e => e[0] >= 33)), 'chuyến Kyushu chỉ dừng từ Kokura trở xuống');
+  ok(T.trains.filter(r => Sim.svcKey(T, r) === 'ky').every(r => r.s.filter(e => !e[3]).every(e => e[0] >= 32)), 'chuyến Kyushu chỉ dừng từ Shin-Shimonoseki trở xuống (Tsubame 321 xuất phát từ đó)');
   ok(['tk', 'ts', 'sy', 'sk', 'ky'].every(k => ct[k] > 0) && ['to', 'th', 'hk'].every(k => ch[k] > 0 || k === 'hk'), 'có chuyến ở các nhóm chính', JSON.stringify([ct, ch]));
   const pick = (L, k) => L.trains.find(r => Sim.svcKey(L, r) === k);
   const exp = { tk: ['Tokaido Shinkansen', '東海道新幹線'], ts: ['Tokaido-Sanyo Shinkansen', '東海道・山陽新幹線'], sy: ['Sanyo Shinkansen', '山陽新幹線'], sk: ['Sanyo-Kyushu Shinkansen', '山陽・九州新幹線'], ky: ['Kyushu Shinkansen', '九州新幹線'] };
