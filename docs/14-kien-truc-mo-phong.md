@@ -412,7 +412,8 @@ Nguồn và phân tích từng nét: `docs/data/haisen/tokaido_plan.html` (sinh 
 ## Ga tiêu chuẩn: cửa chắn đặc, cửa hầm, ghế, nút khẩn (29/12/2026)
 
 - [I: người dùng chốt qua mockup `docs/mockups/ga_tieu_chuan_3d.html`] Cửa chắn trắng đặc cao 1,3 m ở mọi mép sân có đường chạy sát (kể cả đường đánh dấu thông qua, như sân giữa ở Tokyo), kéo tới sát camera để phủ hết rìa màn hình; chỉ cánh trượt là kính. Cửa đơn cách vạch dừng 3,5 m và 396,5 m, chỗ nối toa (25 m, 50 m, …) một cửa rộng 8,5 m.
-- Thứ tự vẽ: tường chia đoạn 5 m, `z` xếp lớp = mép gần nhất của đoạn, nên mọi vật phía sau tường đã vẽ trước và bị che đúng.
+- Thứ tự vẽ (30/12/2026): cửa chắn mà sân ga nằm SAU nó (nhìn từ camera) xếp theo mép gần, nên che đúng mọi vật trên sân. Cửa ở mép bên kia (sân ga nằm giữa camera và cửa) xếp theo đúng độ sâu của tường và chia mảnh dài ~18% khoảng cách: cột, người, ghế đè lên nó, còn tường ga phía sau bị nó che.
+- Cho nhẹ: mỗi đoạn giữa hai cửa vẽ một mảng, ngoài 220 m coi như tường liền; `quad` bỏ hình nhỏ dưới ~4 px² hoặc nằm ngoài khung. Card đồ hoạ tích hợp tốn theo số hình: hạ độ phân giải hay gộp nhiều mảnh vào một đường đều không giúp (đã đo).
 - Mỗi sân (rộng từ 5,5 m) có hai cửa hầm đi xuống: `StnRoof.PIT` (cách vạch dừng 273,6–282 m và 133–141,4 m), tường đặc 1,3 m, miệng quay vào nhau, biển 出口. Không có ở đoạn mini và ga ngầm. Ở sân đảo, khung có miệng hầm thay cột chữ Y bằng hai cột thẳng.
 - Ghế năm chỗ mỗi 25 m (sân đảo đôi quay lưng); ghế mini giữ ba chỗ. Nút dừng khẩn gắn lên cột dầm mỗi 50 m ở mọi ga (`StnRoof.colsAt`).
 - Mọi vật trên sân ga neo theo toạ độ ga, không chạy theo tàu.

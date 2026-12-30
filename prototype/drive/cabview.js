@@ -125,7 +125,9 @@
     ctx.save(); ctx.beginPath(); ctx.rect(px, py, pw, ph); ctx.clip();
     ctx.save();
     const P = (X, Y, Z) => proj(c, X, Y, Z), PG = (X, Y, Z) => proj(c, X, Y - elAt(Z), Z);     // PG: vật nằm trên mặt đất (thấp hơn mặt ray khi tuyến đi trên cao)
-    const quad = (a, b, d, e, fill) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(d[0], d[1]); ctx.lineTo(e[0], e[1]); ctx.closePath(); ctx.fill(); };
+    // bỏ hình không nhìn thấy (30/12/2026): nhỏ dưới ~4 px² hoặc nằm hẳn ngoài khung (chừa 300 px cho khung nghiêng theo đường cong); card đồ hoạ yếu tốn theo SỐ hình nhiều hơn số điểm ảnh
+    const qL = px - 300, qR = px + pw + 300, qB = py + ph + 300;
+    const quad = (a, b, d, e, fill) => { if (Math.abs((d[0] - a[0]) * (e[1] - b[1]) - (d[1] - a[1]) * (e[0] - b[0])) < 8 || (a[0] < qL && b[0] < qL && d[0] < qL && e[0] < qL) || (a[0] > qR && b[0] > qR && d[0] > qR && e[0] > qR) || (a[1] > qB && b[1] > qB && d[1] > qB && e[1] > qB)) return; ctx.fillStyle = fill; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(d[0], d[1]); ctx.lineTo(e[0], e[1]); ctx.closePath(); ctx.fill(); };
     // lưới điểm lấy mẫu chung theo khoảng cách: mọi dải/tường dùng cùng điểm nên khớp nhau kể cả ở đường cong gấp (không lệch hàng mét như khi mỗi dải tự chia)
     // lưới mịn để đường cong của ghi (dịch ngang vài mét trên 60–150 m) không bị thành các đoạn thẳng nối nhau
     const zgrid = []; { let z = ZN; while (z < ZF) { zgrid.push(z); z += z < 60 ? 4 : z < 200 ? 8 : z < 600 ? 14 : z < 1400 ? 30 : 80; } zgrid.push(ZF); }
@@ -672,28 +674,35 @@
         const FH = 1.3, Xe = st.plat ? st.ours.x + st.platSign * PEDGE : null, kd = day * (1 - wx * 0.3), open = openDoors ? clamp((T.openT || 0) / 1.2, 0, 1) : 0;
         const hex = SR && SR.lineColorOf ? SR.lineColorOf(L, L.stations[m.i]) : '#2f7fc0', rgb = [1, 3, 5].map(n => parseInt(hex.slice(n, n + 2), 16));
         const white = mixc(lerpA([62, 68, 78], [206, 212, 222], stL * 0.85), [232, 235, 238], kd), cap = mixc(lerpA([46, 52, 60], [164, 172, 184], stL * 0.85), [184, 190, 196], kd), base = mixc(lerpA([34, 38, 46], [118, 126, 138], stL * 0.85), [150, 158, 165], kd), stripe = mixc(lerpA(rgb.map(v => v * 0.25), rgb.map(v => v * 0.8), stL * 0.85), rgb, kd), glass = day > 0.4 ? 'rgba(125,185,228,.5)' : 'rgba(170,205,235,' + (0.2 + 0.2 * stL).toFixed(2) + ')';
-        const q4 = (a, b, c2, d2, fill) => quad(P(a[0], a[1], a[2]), P(b[0], b[1], b[2]), P(c2[0], c2[1], c2[2]), P(d2[0], d2[1], d2[2]), fill);
         const opens = []; for (let k = 1; k <= 15; k++) opens.push([25 * k, 8.5]); opens.push([3.5, 1.9], [396.5, 1.9]);
         const ops = opens.filter(([bb, w]) => bb + w / 2 < st.pb - 0.6).sort((u, v) => u[0] - v[0]);
         const NEAR = zMin > ZN ? zMin : 0.8;      // tường kéo sát tới camera để phủ hết rìa màn hình (các vật khác cắt ở ZN)
         for (const p of st.plats) for (const e of [p.xa, p.xb]) { if (!st.tracks.some(t => !t.virt && Math.abs(Math.abs(t.x - e) - PEDGE) < 0.01)) continue;
           const inward = e === p.xa ? 1 : -1, x1 = e + inward * 0.15, x2 = e + inward * 0.47, nx = Math.abs(x1 - c.lane) < Math.abs(x2 - c.lane) ? x1 : x2, fx = nx === x1 ? x2 : x1, xm = e + inward * 0.31, mine = Xe !== null && !m.mainStop && Math.abs(e - Xe) < 0.01, u = mine ? open : 0;
+          // thứ tự xếp lớp: sân ga nằm SAU tường (nhìn từ camera) thì tường xếp theo mép gần, vẽ sau mọi vật trên sân. Sân ga nằm GIỮA camera và tường (mép bên kia) thì tường phải vẽ trước cột, ghế, người trên sân
+          // nhưng sau tường ga phía sau: xếp theo đúng độ sâu của tường, chia mảnh ngắn khi ở gần (mảnh dài ~18% khoảng cách)
+          const behind = Math.abs((p.xa + p.xb) / 2 - c.lane) < Math.abs(e - c.lane), key = (za, zb) => Math.max(behind ? za + 0.15 * (zb - za) : za, ZN + 0.01);
+          // gộp để nhẹ (30/12/2026): mỗi đoạn tường giữa hai cửa là một mảng, các hình cùng màu tô chung một lượt; càng xa càng bỏ chi tiết, ngoài FAR m coi như tường liền (cửa không còn phân biệt được)
+          const FAR = 220, cut = d - st.pb + 0.6 < FAR ? FAR : Math.max(NEAR, d - st.pb + 0.6);
+          const fill = (list, col) => { ctx.fillStyle = col; ctx.beginPath(); for (const v of list) v.forEach((pt, n) => { const q = P(pt[0], pt[1], pt[2]); n ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.fill(); };      // các hình không chồng nhau ngược chiều nên gộp một đường vẫn đúng
+          const face = (x, y0, y1, za, zb) => [[x, y0, za], [x, y0, zb], [x, y1, zb], [x, y1, za]], wall1 = (za, zb, endCap) => { fill([face(nx, PH, PH + FH, za, zb)], white); if (za < 140) fill([face(nx, PH, PH + 0.16, za, zb)], base); fill([face(nx, PH + FH - 0.26, PH + FH - 0.16, za, zb)], stripe); fill([[[nx, PH + FH, za], [nx, PH + FH, zb], [fx, PH + FH, zb], [fx, PH + FH, za]]], cap);
+            if (endCap && za < 90) fill([[[nx, PH, za], [fx, PH, za], [fx, PH + FH, za], [nx, PH + FH, za]]], base); };
+          const run = (za, zb, endCap) => { if (!behind) { sink.push({ z: key(za, zb), fn: () => wall1(za, zb, endCap) }); return; }
+            for (let a = za; a < zb - 0.05;) { const b = Math.min(zb, a + clamp(a * 0.18, 2, 40)), a1 = a, b1 = b < zb ? b + 0.05 : b, first = a === za; sink.push({ z: key(a1, b), fn: () => wall1(a1, b1, endCap && first) }); a = b; } };      // gối nhau 5 cm để không hở khe giữa các mảnh
+          { const za = Math.max(cut, NEAR), zb = Math.min(d + st.pf - 0.6, 700); if (zb > za + 0.5) run(za, zb, false); }
           let from = -st.pf + 0.6; const segs = []; for (const [bb, w] of ops) { segs.push([from, bb - w / 2]); from = bb + w / 2; } segs.push([from, st.pb - 0.6]);
-          for (const [b0, b1] of segs) { const s0 = d - b1, s1 = d - b0; if (s1 <= NEAR || s0 > 700 || s1 - s0 < 0.05) continue;
-            const step = Math.max(s0, ZN) - s0 > 260 || s0 > 260 ? 20 : 5;
-            for (let k = 0; s0 + k * step < s1 - 0.01; k++) { const a0 = s0 + k * step, zb = Math.min(s1, a0 + step), za = Math.max(a0, NEAR); if (zb <= za + 0.01 || za > 700) continue;
-              sink.push({ z: Math.max(za, ZN + 0.01), fn: () => { q4([nx, PH, za], [nx, PH, zb], [nx, PH + FH, zb], [nx, PH + FH, za], white);
-                q4([nx, PH, za], [nx, PH, zb], [nx, PH + 0.16, zb], [nx, PH + 0.16, za], base); q4([nx, PH + FH - 0.26, za], [nx, PH + FH - 0.26, zb], [nx, PH + FH - 0.16, zb], [nx, PH + FH - 0.16, za], stripe);
-                q4([nx, PH + FH, za], [nx, PH + FH, zb], [fx, PH + FH, zb], [fx, PH + FH, za], cap);
-                if (k === 0 && a0 > NEAR) q4([nx, PH, za], [fx, PH, za], [fx, PH + FH, za], [nx, PH + FH, za], base); } }); } }
-          for (const [bb, w] of ops) { const s0 = d - bb - w / 2, s1 = d - bb + w / 2, mid = d - bb; if (s1 <= NEAR + 0.1 || s0 > 500) continue;
-            sink.push({ z: Math.max(s0, ZN + 0.01), fn: () => { const jamb = z => { if (z - 0.07 <= NEAR) return; q4([x1, PH, z - 0.07], [x2, PH, z - 0.07], [x2, PH + FH + 0.08, z - 0.07], [x1, PH + FH + 0.08, z - 0.07], base); q4([nx, PH, z - 0.07], [nx, PH, z + 0.07], [nx, PH + FH + 0.08, z + 0.07], [nx, PH + FH + 0.08, z - 0.07], cap); };
-              jamb(s1);
+          for (const [b0, b1] of segs) { const s0 = d - b1, za = Math.max(s0, NEAR), zb = Math.min(d - b0, cut); if (zb <= za + 0.05) continue;
+            run(za, zb, s0 > NEAR); }
+          for (const [bb, w] of ops) { const s0 = d - bb - w / 2, s1 = d - bb + w / 2, mid = d - bb; if (s1 <= NEAR + 0.1 || s0 >= cut) continue;
+            sink.push({ z: key(s0, s1), fn: () => { const glassQ = [], whiteQ = [], near = s0 < 120;
               for (const [pa0, pb] of [[mid + u * w / 2, s1], [s0, mid - u * w / 2]]) { const pa = Math.max(pa0, NEAR); if (pb - pa < 0.05) continue;      // cánh trượt vào trong tường
-                q4([xm, PH + 0.3, pa], [xm, PH + 0.3, pb], [xm, PH + FH - 0.16, pb], [xm, PH + FH - 0.16, pa], glass);
-                q4([xm, PH + 0.06, pa], [xm, PH + 0.06, pb], [xm, PH + 0.3, pb], [xm, PH + 0.3, pa], white); q4([xm, PH + FH - 0.16, pa], [xm, PH + FH - 0.16, pb], [xm, PH + FH - 0.06, pb], [xm, PH + FH - 0.06, pa], white);
-                const nm = Math.max(1, Math.round((pb - pa) / 1.4)); if (s0 < 120) for (let i = nm; i >= 0; i--) { const z = pa + (pb - pa) * i / nm; q4([xm, PH + 0.3, Math.max(pa, z - 0.04)], [xm, PH + 0.3, Math.min(pb, z + 0.04)], [xm, PH + FH - 0.16, Math.min(pb, z + 0.04)], [xm, PH + FH - 0.16, Math.max(pa, z - 0.04)], white); } }
-              jamb(s0); } }); } }
+                glassQ.push(face(xm, PH + 0.3, PH + FH - 0.16, pa, pb)); whiteQ.push(face(xm, PH + FH - 0.16, PH + FH - 0.06, pa, pb));
+                whiteQ.push(face(xm, PH + 0.06, PH + 0.3, pa, pb));      // thanh dưới luôn vẽ (cùng một lượt tô) để không hở chân cửa
+                if (near) { const nm = Math.max(1, Math.round((pb - pa) / 1.4)); for (let i = 0; i <= nm; i++) { const z = pa + (pb - pa) * i / nm; whiteQ.push(face(xm, PH + 0.3, PH + FH - 0.16, Math.max(pa, z - 0.04), Math.min(pb, z + 0.04))); } } }
+              const jz = s0 < 90 ? [s1, s0].filter(z => z - 0.07 > NEAR) : [];
+              if (jz.includes(s1)) { fill([[[x1, PH, s1 - 0.07], [x2, PH, s1 - 0.07], [x2, PH + FH + 0.08, s1 - 0.07], [x1, PH + FH + 0.08, s1 - 0.07]]], base); fill([face(nx, PH, PH + FH + 0.08, s1 - 0.07, s1 + 0.07)], cap); }      // trụ xa trước, rồi cánh cửa, rồi trụ gần
+              if (glassQ.length) fill(glassQ, glass); if (whiteQ.length) fill(whiteQ, white);
+              if (jz.includes(s0)) { fill([[[x1, PH, s0 - 0.07], [x2, PH, s0 - 0.07], [x2, PH + FH + 0.08, s0 - 0.07], [x1, PH + FH + 0.08, s0 - 0.07]]], base); fill([face(nx, PH, PH + FH + 0.08, s0 - 0.07, s0 + 0.07)], cap); } } }); } }
       }
       // biển tên ga ở sân ga kề đường dừng của ta (vạch đích xanh và biển 300/200/100/50/25/10 m đã bỏ, 29/12/2026)
       if (st.plat && !m.mainStop) {
